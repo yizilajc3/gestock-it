@@ -35,7 +35,7 @@ const PHASES = [
   'Tests et sécurisation',
   'Déploiement avec Docker',
 ];
-const CURRENT_PHASE = 5;
+const CURRENT_PHASE = 6;
 
 function StatusRow({ icon: Icon, label, status, detail }: { icon: typeof Server; label: string; status: Status; detail: string }) {
   return (

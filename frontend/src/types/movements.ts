@@ -1,0 +1,62 @@
+import type { ArticleNature } from './stock';
+
+export type MovementType = 'ENTREE' | 'SORTIE' | 'REGULARISATION';
+export type MovementStatus = 'VALIDE' | 'ANNULE';
+export type StockDirection = 'ENTRANT' | 'SORTANT';
+
+interface UserRef { id: string; firstName: string; lastName: string; email: string }
+interface OrgRef { id: string; code: string; name: string }
+
+export interface MovementItem {
+  id: string;
+  articleId: string;
+  direction: StockDirection;
+  quantity: number;
+  unitPrice: string | null;
+  stockBefore: number;
+  stockAfter: number;
+  observation: string | null;
+  article: {
+    id: string; code: string; designation: string; reference: string | null; nature: ArticleNature;
+    unitOfMeasure: { abbreviation: string; name: string };
+  };
+}
+
+export interface Movement {
+  id: string;
+  number: string;
+  type: MovementType;
+  status: MovementStatus;
+  movementDate: string;
+  invoiceNumber: string | null;
+  reason: string | null;
+  observation: string | null;
+  createdAt: string;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  supplier: { id: string; code: string; name: string; contactPerson: string | null; phone: string | null } | null;
+  beneficiary: { id: string; matricule: string; lastName: string; middleName: string | null; firstName: string; jobTitle: string | null } | null;
+  department: OrgRef | null;
+  direction: OrgRef | null;
+  unit: OrgRef | null;
+  service: OrgRef | null;
+  createdBy: UserRef;
+  cancelledBy: UserRef | null;
+  attachments: { id: string; originalName: string; mimeType: string; sizeBytes: number; createdAt: string }[];
+  items: MovementItem[];
+  totals: { lines: number; quantity: number; value: number | null };
+}
+
+export const MOVEMENT_META: Record<MovementType, {
+  label: string; plural: string; endpoint: string; listPath: string; newPath: string;
+  voucher: string; createPermission: string;
+}> = {
+  ENTREE: { label: 'Entrée', plural: 'Entrées de stock', endpoint: '/entries', listPath: '/entrees', newPath: '/entrees/nouvelle', voucher: "Bon d'entrée", createPermission: 'entries.create' },
+  SORTIE: { label: 'Sortie', plural: 'Sorties de stock', endpoint: '/exits', listPath: '/sorties', newPath: '/sorties/nouvelle', voucher: 'Bon de sortie', createPermission: 'exits.create' },
+  REGULARISATION: { label: 'Régularisation', plural: 'Régularisations', endpoint: '/adjustments', listPath: '/regularisations', newPath: '/regularisations/nouvelle', voucher: 'Bon de régularisation', createPermission: 'adjustments.create' },
+};
+
+export const fmtDateTime = (d: string | null | undefined) =>
+  d ? new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+export const fmtMoney = (n: number | null | undefined) =>
+  n === null || n === undefined ? '—' : n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

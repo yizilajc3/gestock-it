@@ -88,7 +88,7 @@ gestok-it/
 | 3 | Authentification et rôles | ✅ |
 | 4 | Organisation administrative | ✅ |
 | 5 | Gestion des articles | ✅ |
-| 6 | Gestion des entrées | à venir |
+| 6 | Gestion des entrées | ✅ |
 | 7 | Gestion des sorties | à venir |
 | 8 | Calcul et état du stock | à venir |
 | 9 | Tableau de bord | à venir |

@@ -23,6 +23,7 @@ export default defineConfig({
       JWT_ACCESS_SECRET: 'test_access_secret_0123456789_0123456789',
       JWT_REFRESH_SECRET: 'test_refresh_secret_0123456789_0123456789',
       LOGIN_RATE_LIMIT: '10000',
+      UPLOAD_DIR: 'uploads-test',
     },
   },
 });

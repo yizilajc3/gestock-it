@@ -16,6 +16,9 @@ import { OrgLevelPage } from '@/pages/organization/OrgLevelPage';
 import { ArticleDetailPage } from '@/pages/stock/articles/ArticleDetailPage';
 import { ArticlesPage } from '@/pages/stock/articles/ArticlesPage';
 import { ReferentialPage } from '@/pages/stock/referentials/ReferentialPage';
+import { EntryFormPage } from '@/pages/movements/EntryFormPage';
+import { MovementDetailPage } from '@/pages/movements/MovementDetailPage';
+import { MovementsListPage } from '@/pages/movements/MovementsListPage';
 
 /** Écrans déjà livrés ; les autres modules du menu affichent une page d'attente. */
 const IMPLEMENTED: Record<string, ReactElement> = {
@@ -27,6 +30,8 @@ const IMPLEMENTED: Record<string, ReactElement> = {
   '/services': <OrgLevelPage key="service" level="service" />,
   '/beneficiaires': <BeneficiariesPage />,
   '/articles': <ArticlesPage />,
+  '/entrees': <MovementsListPage key="entrees" type="ENTREE" title="Entrées de stock" description="Réceptions de marchandises validées par le gestionnaire." />,
+  '/bons-entree': <MovementsListPage key="bons-entree" type="ENTREE" vouchers title="Bons d'entrée" description="Consultation et impression des bons d'entrée (PDF)." />,
   '/categories': <ReferentialPage key="categories" kind="categories" />,
   '/marques': <ReferentialPage key="brands" kind="brands" />,
   '/unites-mesure': <ReferentialPage key="units-of-measure" kind="units-of-measure" />,
@@ -63,6 +68,14 @@ export default function App() {
           <Route
             path="articles/:id"
             element={<RequirePermission permission="articles.view"><ArticleDetailPage /></RequirePermission>}
+          />
+          <Route
+            path="entrees/nouvelle"
+            element={<RequirePermission permission="entries.create"><EntryFormPage /></RequirePermission>}
+          />
+          <Route
+            path="mouvements/:id"
+            element={<RequirePermission permission="movements.view"><MovementDetailPage /></RequirePermission>}
           />
           <Route path="mon-compte/mot-de-passe" element={<AccountPasswordPage />} />
           <Route path="*" element={<NotFoundPage />} />

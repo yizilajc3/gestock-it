@@ -1,0 +1,86 @@
+import { z } from 'zod';
+import { paginationSchema, searchParam } from '../../utils/pagination';
+import { optionalText, optionalUuid } from '../../utils/schemas';
+
+const movementDate = z.coerce
+  .date({ message: 'Date invalide' })
+  .optional()
+  .refine((d) => !d || d.getTime() <= Date.now() + 5 * 60_000, 'La date ne peut pas être dans le futur')
+  .refine((d) => !d || d.getFullYear() >= 2000, 'Date trop ancienne');
+
+const lineBase = {
+  articleId: z.uuid('Article invalide'),
+  quantity: z.coerce
+    .number({ message: 'Quantité invalide' })
+    .int('La quantité doit être un nombre entier')
+    .positive('La quantité doit être supérieure à zéro')
+    .max(1_000_000, 'Quantité trop élevée'),
+  observation: optionalText(500, "L'observation de ligne"),
+};
+
+/** Une même article ne peut figurer qu'une fois par bon. */
+const uniqueArticles = (lines: { articleId: string }[]) => new Set(lines.map((l) => l.articleId)).size === lines.length;
+const uniqueMessage = { message: 'Un même article ne peut apparaître qu’une seule fois dans le bon : regroupez les quantités' };
+
+export const entrySchema = z.object({
+  movementDate,
+  supplierId: z.uuid('Choisissez le fournisseur'),
+  invoiceNumber: optionalText(100, 'Le numéro de facture'),
+  observation: optionalText(2000, "L'observation"),
+  attachmentIds: z.array(z.uuid()).max(10, '10 pièces justificatives maximum').default([]),
+  lines: z
+    .array(
+      z.object({
+        ...lineBase,
+        unitPrice: z.coerce
+          .number({ message: 'Prix unitaire invalide' })
+          .min(0, 'Le prix unitaire ne peut pas être négatif')
+          .max(1_000_000_000, 'Prix unitaire trop élevé')
+          .multipleOf(0.01, 'Deux décimales maximum')
+          .optional()
+          .nullable(),
+      }),
+    )
+    .min(1, 'Ajoutez au moins un article')
+    .max(200, '200 lignes maximum par bon')
+    .refine(uniqueArticles, uniqueMessage),
+});
+
+export const exitSchema = z.object({
+  movementDate,
+  beneficiaryId: z.uuid('Choisissez le bénéficiaire'),
+  reason: z.string().trim().min(3, 'Le motif de sortie est requis').max(500),
+  observation: optionalText(2000, "L'observation"),
+  lines: z.array(z.object(lineBase)).min(1, 'Ajoutez au moins un article').max(200, '200 lignes maximum par bon').refine(uniqueArticles, uniqueMessage),
+});
+
+export const adjustmentSchema = z.object({
+  movementDate,
+  reason: z.string().trim().min(10, 'La justification doit comporter au moins 10 caractères').max(1000),
+  observation: optionalText(2000, "L'observation"),
+  attachmentIds: z.array(z.uuid()).max(10).default([]),
+  lines: z
+    .array(z.object({ ...lineBase, direction: z.enum(['ENTRANT', 'SORTANT'], { message: 'Sens invalide' }) }))
+    .min(1, 'Ajoutez au moins un article')
+    .max(200)
+    .refine(uniqueArticles, uniqueMessage),
+});
+
+export const cancelSchema = z.object({
+  reason: z.string().trim().min(10, "Le motif d'annulation doit comporter au moins 10 caractères").max(1000),
+});
+
+export const listMovementsQuery = paginationSchema.extend({
+  search: searchParam,
+  type: z.enum(['ENTREE', 'SORTIE', 'REGULARISATION']).optional(),
+  status: z.enum(['VALIDE', 'ANNULE']).optional(),
+  from: z.coerce.date({ message: 'Date de début invalide' }).optional(),
+  to: z.coerce.date({ message: 'Date de fin invalide' }).optional(),
+  supplierId: optionalUuid,
+  beneficiaryId: optionalUuid,
+  articleId: optionalUuid,
+  departmentId: optionalUuid,
+  serviceId: optionalUuid,
+  createdById: optionalUuid,
+  order: z.enum(['asc', 'desc']).default('desc'),
+});

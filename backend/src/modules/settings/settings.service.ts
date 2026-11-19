@@ -1,0 +1,30 @@
+import { prisma } from '../../config/prisma';
+
+/** Valeurs par défaut si un paramètre est absent en base. */
+export const SETTING_DEFAULTS = {
+  'organization.name': 'Mon Organisation',
+  'organization.address': '',
+  'organization.phone': '',
+  'documents.entryPrefix': 'BE',
+  'documents.exitPrefix': 'BS',
+  'documents.adjustmentPrefix': 'RG',
+  'stock.defaultMinThreshold': 5,
+  'stock.defaultCriticalThreshold': 2,
+  'security.sessionTimeoutMinutes': 30,
+  'app.timezone': 'Africa/Kinshasa',
+} as const;
+
+export type SettingKey = keyof typeof SETTING_DEFAULTS;
+
+/** Lit un paramètre système (avec valeur par défaut typée). */
+export async function getSetting<K extends SettingKey>(key: K): Promise<(typeof SETTING_DEFAULTS)[K]> {
+  const row = await prisma.systemSetting.findUnique({ where: { key } });
+  return (row?.value ?? SETTING_DEFAULTS[key]) as (typeof SETTING_DEFAULTS)[K];
+}
+
+export async function getSettings<K extends SettingKey>(keys: K[]) {
+  const rows = await prisma.systemSetting.findMany({ where: { key: { in: keys } } });
+  return Object.fromEntries(keys.map((k) => [k, rows.find((r) => r.key === k)?.value ?? SETTING_DEFAULTS[k]])) as {
+    [P in K]: (typeof SETTING_DEFAULTS)[P];
+  };
+}

@@ -10,3 +10,4 @@ uploads/*
 backups/
 .DS_Store
 .vscode/
+uploads-test/

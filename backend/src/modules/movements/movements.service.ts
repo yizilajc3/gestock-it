@@ -1,0 +1,289 @@
+import type { MovementType, Prisma, StockDirection } from '@prisma/client';
+import type { z } from 'zod';
+import { prisma } from '../../config/prisma';
+import type { AuthUser } from '../../types/express';
+import { AppError } from '../../utils/AppError';
+import { pageMeta, paginate } from '../../utils/pagination';
+import type { ClientInfo } from '../../utils/request';
+import { writeAudit } from '../audit/audit.service';
+import { getSetting } from '../settings/settings.service';
+import type { adjustmentSchema, entrySchema, exitSchema, listMovementsQuery } from './movements.schemas';
+
+const userRef = { select: { id: true, firstName: true, lastName: true, email: true } } as const;
+const orgRef = { select: { id: true, code: true, name: true } } as const;
+
+export const movementInclude = {
+  supplier: { select: { id: true, code: true, name: true, contactPerson: true, phone: true } },
+  beneficiary: { select: { id: true, matricule: true, lastName: true, middleName: true, firstName: true, jobTitle: true } },
+  department: orgRef,
+  direction: orgRef,
+  unit: orgRef,
+  service: orgRef,
+  createdBy: userRef,
+  cancelledBy: userRef,
+  attachments: { select: { id: true, originalName: true, mimeType: true, sizeBytes: true, createdAt: true } },
+  items: {
+    orderBy: { article: { designation: 'asc' } },
+    include: {
+      article: {
+        select: {
+          id: true, code: true, designation: true, reference: true, nature: true,
+          unitOfMeasure: { select: { abbreviation: true, name: true } },
+        },
+      },
+    },
+  },
+} satisfies Prisma.StockMovementInclude;
+
+export type MovementFull = Prisma.StockMovementGetPayload<{ include: typeof movementInclude }>;
+
+const LABELS: Record<MovementType, { name: string; the: string; action: 'ENTREE_STOCK' | 'SORTIE_STOCK' | 'REGULARISATION'; prefix: 'documents.entryPrefix' | 'documents.exitPrefix' | 'documents.adjustmentPrefix' }> = {
+  ENTREE: { name: 'Entrée', the: "le bon d'entrée", action: 'ENTREE_STOCK', prefix: 'documents.entryPrefix' },
+  SORTIE: { name: 'Sortie', the: 'le bon de sortie', action: 'SORTIE_STOCK', prefix: 'documents.exitPrefix' },
+  REGULARISATION: { name: 'Régularisation', the: 'la régularisation', action: 'REGULARISATION', prefix: 'documents.adjustmentPrefix' },
+};
+
+/** Totaux d'un bon (quantité, valeur si prix renseignés). */
+export function totalsOf(m: Pick<MovementFull, 'items'>) {
+  const quantity = m.items.reduce((s, i) => s + i.quantity, 0);
+  const priced = m.items.filter((i) => i.unitPrice !== null);
+  const value = priced.reduce((s, i) => s + Number(i.unitPrice) * i.quantity, 0);
+  return { lines: m.items.length, quantity, value: priced.length ? Math.round(value * 100) / 100 : null };
+}
+
+const present = (m: MovementFull) => ({ ...m, totals: totalsOf(m) });
+
+// ---------------------------------------------------------------------------
+// Validations communes
+// ---------------------------------------------------------------------------
+
+/** Les articles doivent exister et être actifs. Renvoie les articles indexés par id. */
+async function loadArticles(ids: string[]) {
+  const articles = await prisma.article.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, code: true, designation: true, status: true },
+  });
+  const byId = new Map(articles.map((a) => [a.id, a]));
+  const missing = ids.filter((id) => !byId.has(id));
+  if (missing.length) throw AppError.badRequest(`${missing.length} article(s) introuvable(s)`);
+  const inactive = articles.filter((a) => a.status !== 'ACTIF');
+  if (inactive.length) {
+    throw AppError.badRequest(`Article(s) désactivé(s) : ${inactive.map((a) => `${a.code} - ${a.designation}`).join(', ')}`);
+  }
+  return byId;
+}
+
+async function linkAttachments(tx: Prisma.TransactionClient, ids: string[], movementId: string, actorId: string) {
+  if (!ids.length) return;
+  const { count } = await tx.attachment.updateMany({
+    where: { id: { in: ids }, movementId: null, uploadedById: actorId },
+    data: { movementId },
+  });
+  if (count !== ids.length) throw AppError.badRequest('Pièce justificative introuvable ou déjà rattachée à un autre bon');
+}
+
+interface LineInput { articleId: string; quantity: number; direction: StockDirection; unitPrice?: number | null; observation?: string | null }
+
+/**
+ * Création transactionnelle d'un mouvement validé.
+ *  - verrouille les soldes concernés (ordre fixe = pas d'interblocage) ;
+ *  - pour une sortie, contrôle TOUTES les lignes et liste les ruptures dans un message clair ;
+ *  - le trigger PostgreSQL applique le stock et calcule stock avant/après (filet de sécurité) ;
+ *  - une ligne d'audit par article.
+ */
+async function createMovement(
+  type: MovementType,
+  header: Omit<Prisma.StockMovementUncheckedCreateInput, 'number' | 'type' | 'createdById' | 'items' | 'movementDate'> & { movementDate?: Date },
+  lines: LineInput[],
+  attachmentIds: string[],
+  actor: AuthUser,
+  client: ClientInfo,
+) {
+  const articles = await loadArticles(lines.map((l) => l.articleId));
+  const label = LABELS[type];
+  const prefix = await getSetting(label.prefix);
+  const sorted = [...lines].sort((a, b) => a.articleId.localeCompare(b.articleId));
+  const date = header.movementDate ?? new Date();
+
+  const movement = await prisma.$transaction(
+    async (tx) => {
+      // Verrou des soldes + contrôle de disponibilité (le client n'est jamais cru sur parole)
+      const balances = await tx.$queryRaw<{ article_id: string; quantity: number }[]>`
+        SELECT article_id, quantity FROM stock_balances
+        WHERE article_id = ANY(${sorted.map((l) => l.articleId)}::uuid[])
+        ORDER BY article_id
+        FOR UPDATE`;
+      const stockOf = new Map(balances.map((b) => [b.article_id, b.quantity]));
+      const shortages = sorted
+        .filter((l) => l.direction === 'SORTANT' && (stockOf.get(l.articleId) ?? 0) < l.quantity)
+        .map((l) => {
+          const a = articles.get(l.articleId)!;
+          return { articleId: a.id, code: a.code, designation: a.designation, disponible: stockOf.get(l.articleId) ?? 0, demande: l.quantity };
+        });
+      if (shortages.length) {
+        throw new AppError(
+          409,
+          `Stock insuffisant : ${shortages.map((s) => `${s.code} (disponible ${s.disponible}, demandé ${s.demande})`).join(' ; ')}`,
+          'STOCK_INSUFFISANT',
+          { lignes: shortages },
+        );
+      }
+
+      const [{ n }] = await tx.$queryRaw<{ n: string }[]>`SELECT gestock_next_document_number(${prefix}, ${date}::timestamptz) AS n`;
+      const created = await tx.stockMovement.create({
+        data: {
+          ...header,
+          movementDate: date,
+          number: n,
+          type,
+          createdById: actor.id,
+          items: {
+            create: sorted.map((l) => ({
+              articleId: l.articleId, quantity: l.quantity, direction: l.direction,
+              unitPrice: l.unitPrice ?? null, observation: l.observation ?? null,
+            })),
+          },
+        },
+        include: movementInclude,
+      });
+      await linkAttachments(tx, attachmentIds, created.id, actor.id);
+
+      for (const item of created.items) {
+        await writeAudit({
+          actor, client, action: label.action, category: 'MOUVEMENT',
+          description: `${label.name} ${created.number} : ${item.direction === 'ENTRANT' ? '+' : '-'}${item.quantity} ${item.article.unitOfMeasure.abbreviation} - ${item.article.code} ${item.article.designation}`,
+          entityType: 'StockMovement', entityId: created.id, articleId: item.articleId,
+          quantityBefore: item.stockBefore, quantityAfter: item.stockAfter,
+          movementRef: created.number, reason: created.reason ?? undefined,
+        }, tx);
+      }
+      return created;
+    },
+    { timeout: 20_000 },
+  );
+
+  return getMovement(movement.id);
+}
+
+// ---------------------------------------------------------------------------
+// API publique
+// ---------------------------------------------------------------------------
+
+export async function createEntry(input: z.infer<typeof entrySchema>, actor: AuthUser, client: ClientInfo) {
+  const supplier = await prisma.supplier.findUnique({ where: { id: input.supplierId } });
+  if (!supplier) throw AppError.badRequest('Fournisseur introuvable');
+  if (supplier.status !== 'ACTIF') throw AppError.badRequest(`Le fournisseur « ${supplier.name} » est désactivé`);
+
+  return createMovement(
+    'ENTREE',
+    { movementDate: input.movementDate, supplierId: supplier.id, invoiceNumber: input.invoiceNumber, observation: input.observation },
+    input.lines.map((l) => ({ ...l, direction: 'ENTRANT' as const })),
+    input.attachmentIds,
+    actor,
+    client,
+  );
+}
+
+export async function createExit(input: z.infer<typeof exitSchema>, actor: AuthUser, client: ClientInfo) {
+  const b = await prisma.beneficiary.findUnique({
+    where: { id: input.beneficiaryId },
+    include: { department: true, direction: true, unit: true, service: true },
+  });
+  if (!b) throw AppError.badRequest('Bénéficiaire introuvable');
+  if (b.status !== 'ACTIF') throw AppError.badRequest(`Le bénéficiaire ${b.lastName} ${b.firstName} est désactivé`);
+  const inactiveOrg = [b.department, b.direction, b.unit, b.service].find((o) => o.status !== 'ACTIF');
+  if (inactiveOrg) throw AppError.badRequest(`Le rattachement du bénéficiaire est désactivé (${inactiveOrg.name}) : mettez sa fiche à jour`);
+
+  // Rattachement repris automatiquement de la fiche du bénéficiaire (jamais du client)
+  return createMovement(
+    'SORTIE',
+    {
+      movementDate: input.movementDate, beneficiaryId: b.id, reason: input.reason, observation: input.observation,
+      departmentId: b.departmentId, directionId: b.directionId, unitId: b.unitId, serviceId: b.serviceId,
+    },
+    input.lines.map((l) => ({ ...l, direction: 'SORTANT' as const })),
+    [],
+    actor,
+    client,
+  );
+}
+
+export async function createAdjustment(input: z.infer<typeof adjustmentSchema>, actor: AuthUser, client: ClientInfo) {
+  return createMovement(
+    'REGULARISATION',
+    { movementDate: input.movementDate, reason: input.reason, observation: input.observation },
+    input.lines,
+    input.attachmentIds,
+    actor,
+    client,
+  );
+}
+
+export async function getMovement(id: string, type?: MovementType) {
+  const m = await prisma.stockMovement.findUnique({ where: { id }, include: movementInclude });
+  if (!m || (type && m.type !== type)) throw AppError.notFound('Mouvement introuvable');
+  return present(m);
+}
+
+export async function listMovements(q: z.infer<typeof listMovementsQuery>) {
+  const to = q.to ? new Date(q.to.getTime() + (q.to.getUTCHours() === 0 && q.to.getUTCMinutes() === 0 ? 24 * 3600_000 - 1 : 0)) : undefined;
+  const where: Prisma.StockMovementWhereInput = {
+    type: q.type,
+    status: q.status,
+    movementDate: q.from || to ? { gte: q.from, lte: to } : undefined,
+    supplierId: q.supplierId,
+    beneficiaryId: q.beneficiaryId,
+    departmentId: q.departmentId,
+    serviceId: q.serviceId,
+    createdById: q.createdById,
+    items: q.articleId ? { some: { articleId: q.articleId } } : undefined,
+    OR: q.search
+      ? [
+          { number: { contains: q.search, mode: 'insensitive' } },
+          { invoiceNumber: { contains: q.search, mode: 'insensitive' } },
+          { reason: { contains: q.search, mode: 'insensitive' } },
+          { supplier: { name: { contains: q.search, mode: 'insensitive' } } },
+          { beneficiary: { lastName: { contains: q.search, mode: 'insensitive' } } },
+          { beneficiary: { matricule: { contains: q.search, mode: 'insensitive' } } },
+          { items: { some: { article: { designation: { contains: q.search, mode: 'insensitive' } } } } },
+          { items: { some: { article: { code: { contains: q.search, mode: 'insensitive' } } } } },
+        ]
+      : undefined,
+  };
+  const [total, rows] = await prisma.$transaction([
+    prisma.stockMovement.count({ where }),
+    prisma.stockMovement.findMany({
+      where,
+      include: movementInclude,
+      orderBy: [{ movementDate: q.order }, { number: q.order }],
+      ...paginate(q.page, q.pageSize),
+    }),
+  ]);
+  return { data: rows.map(present), meta: pageMeta(q.page, q.pageSize, total) };
+}
+
+/** Annulation tracée : le trigger PostgreSQL restitue le stock (ou refuse si impossible). */
+export async function cancelMovement(id: string, reason: string, actor: AuthUser, client: ClientInfo) {
+  const m = await getMovement(id);
+  if (m.status === 'ANNULE') throw AppError.conflict(`${LABELS[m.type].the.charAt(0).toUpperCase() + LABELS[m.type].the.slice(1)} ${m.number} est déjà annulé(e)`);
+
+  await prisma.$transaction(async (tx) => {
+    await tx.stockMovement.update({
+      where: { id },
+      data: { status: 'ANNULE', cancelledAt: new Date(), cancelledById: actor.id, cancelReason: reason },
+    });
+    const items = await tx.stockMovementItem.findMany({ where: { movementId: id }, include: { article: { select: { code: true, designation: true } } } });
+    const balances = await tx.stockBalance.findMany({ where: { articleId: { in: items.map((i) => i.articleId) } } });
+    for (const item of items) {
+      const after = balances.find((b) => b.articleId === item.articleId)!.quantity;
+      const delta = item.direction === 'ENTRANT' ? -item.quantity : item.quantity;
+      await writeAudit({
+        actor, client, action: 'ANNULATION', category: 'MOUVEMENT', reason,
+        description: `Annulation ${m.number} : ${delta > 0 ? '+' : ''}${delta} - ${item.article.code} ${item.article.designation}`,
+        entityType: 'StockMovement', entityId: id, articleId: item.articleId,
+        quantityBefore: after - delta, quantityAfter: after, movementRef: m.number,
+      }, tx);
+    }
+  });
+  return getMovement(id);
+}
