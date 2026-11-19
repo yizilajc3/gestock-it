@@ -4,7 +4,7 @@ Application web de gestion de stock informatique : articles, entrées, sorties, 
 alertes, rapports et audit, avec contrôle d'accès par rôles (Super Administrateur, Administrateur
 en lecture seule, Gestionnaire des matériels - GESMAT).
 
-> **État : Phase 2 / 15 - Schéma PostgreSQL et migrations Prisma.** Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) et [docs/BASE-DE-DONNEES.md](docs/BASE-DE-DONNEES.md).
+> **État : Phase 3 / 15 - Authentification et rôles.** Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/BASE-DE-DONNEES.md](docs/BASE-DE-DONNEES.md) et [docs/AUTHENTIFICATION.md](docs/AUTHENTIFICATION.md).
 
 ## Stack
 

@@ -12,8 +12,8 @@ describe('API - socle', () => {
     expect(res.body.api).toBe('ok');
   });
 
-  it('renvoie une 404 en français pour une route inconnue', async () => {
-    const res = await request(app).get('/api/inexistant');
+  it('renvoie une 404 en français pour une route inconnue hors API', async () => {
+    const res = await request(app).get('/inexistant');
     expect(res.status).toBe(404);
     expect(res.body.success).toBe(false);
     expect(res.body.message).toMatch(/Route introuvable/);

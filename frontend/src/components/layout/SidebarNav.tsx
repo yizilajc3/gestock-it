@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { PackageOpen } from 'lucide-react';
 import { navigation } from '@/config/navigation';
+import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
@@ -11,6 +12,12 @@ interface SidebarNavProps {
 
 /** Contenu du menu latéral (partagé entre la version bureau et le tiroir mobile). */
 export function SidebarNav({ collapsed = false, onNavigate }: SidebarNavProps) {
+  const { can } = useAuth();
+  // Seuls les modules autorisés pour le rôle sont affichés
+  const sections = navigation
+    .map((s) => ({ ...s, items: s.items.filter((i) => can(i.permission)) }))
+    .filter((s) => s.items.length > 0);
+
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       <div className={cn('flex h-14 shrink-0 items-center gap-2 border-b border-sidebar-border px-4', collapsed && 'justify-center px-0')}>
@@ -26,7 +33,7 @@ export function SidebarNav({ collapsed = false, onNavigate }: SidebarNavProps) {
       </div>
 
       <nav className="flex-1 overflow-y-auto px-2 py-3" aria-label="Menu principal">
-        {navigation.map((section) => (
+        {sections.map((section) => (
           <div key={section.title} className="mb-3">
             {!collapsed && section.items.length > 1 && (
               <div className="px-2 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-sidebar-muted">

@@ -85,7 +85,7 @@ gestok-it/
 |---|---|---|
 | 1 | Architecture du projet | ✅ |
 | 2 | Schéma PostgreSQL et migrations Prisma | ✅ |
-| 3 | Authentification et rôles | à venir |
+| 3 | Authentification et rôles | ✅ |
 | 4 | Organisation administrative | à venir |
 | 5 | Gestion des articles | à venir |
 | 6 | Gestion des entrées | à venir |

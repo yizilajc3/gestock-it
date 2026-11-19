@@ -4,6 +4,7 @@ import { Search } from 'lucide-react';
 import { allNavItems } from '@/config/navigation';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/AuthContext';
 
 function normalize(s: string) {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -16,6 +17,7 @@ function normalize(s: string) {
  */
 export function GlobalSearch() {
   const navigate = useNavigate();
+  const { can } = useAuth();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -25,9 +27,10 @@ export function GlobalSearch() {
     const q = normalize(query.trim());
     if (!q) return [];
     return allNavItems
+      .filter((i) => can(i.permission))
       .filter((i) => normalize(i.label).includes(q) || normalize(i.description).includes(q))
       .slice(0, 8);
-  }, [query]);
+  }, [query, can]);
 
   function go(path: string) {
     navigate(path);

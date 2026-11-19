@@ -191,17 +191,23 @@ model User {
   @@map("users")
 }
 
-/// Sessions de rafraîchissement JWT (le jeton est stocké haché, jamais en clair)
+/// Session de connexion. Le jeton de rafraîchissement est stocké haché (SHA-256),
+/// jamais en clair, et change à chaque rafraîchissement (rotation). Présenter
+/// l'ancien jeton après la période de grâce = vol présumé → session révoquée.
 model UserSession {
-  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId           String    @map("user_id") @db.Uuid
-  refreshTokenHash String    @unique @map("refresh_token_hash") @db.VarChar(128)
-  ipAddress        String?   @map("ip_address") @db.VarChar(64)
-  userAgent        String?   @map("user_agent") @db.VarChar(500)
-  expiresAt        DateTime  @map("expires_at") @db.Timestamptz(3)
-  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(3)
-  lastUsedAt       DateTime? @map("last_used_at") @db.Timestamptz(3)
-  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  refreshTokenHash  String    @unique @map("refresh_token_hash") @db.VarChar(128)
+  previousTokenHash String?   @unique @map("previous_token_hash") @db.VarChar(128)
+  rotatedAt         DateTime? @map("rotated_at") @db.Timestamptz(3)
+  ipAddress         String?   @map("ip_address") @db.VarChar(64)
+  userAgent         String?   @map("user_agent") @db.VarChar(500)
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(3)
+  /// DECONNEXION, INACTIVITE, REUTILISATION, MOT_DE_PASSE, DESACTIVATION, ADMINISTRATEUR
+  revokedReason     String?   @map("revoked_reason") @db.VarChar(30)
+  lastUsedAt        DateTime? @map("last_used_at") @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

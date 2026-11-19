@@ -10,6 +10,7 @@ Tous les identifiants principaux sont des UUID générés par PostgreSQL (`gen_r
 | `schema_initial` | Tables, clés, index, énumérations (généré par Prisma) |
 | `integrite_stock_et_audit` | SQL écrit à la main : contraintes CHECK, triggers, vue, numérotation |
 | `hierarchie_sortie_champs_manquants` | Correctif : message d'erreur exact pour une sortie incomplète |
+| `sessions_rotation_jetons` | Rotation des jetons de session et motif de révocation (phase 3) |
 
 Les règles de la 2ᵉ migration sont invisibles pour Prisma (qui ne gère ni triggers ni CHECK) ;
 elles ne sont donc jamais supprimées par une migration ultérieure.

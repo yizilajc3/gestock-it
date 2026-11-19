@@ -16,6 +16,10 @@ const envSchema = z.object({
   JWT_REFRESH_EXPIRES_DAYS: z.coerce.number().int().positive().default(7),
   LOGIN_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
   LOGIN_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
+  /** Nombre maximal de tentatives de connexion par adresse IP et par fenêtre */
+  LOGIN_RATE_LIMIT: z.coerce.number().int().positive().default(20),
+  /** Déconnexion après inactivité si aucun paramètre n'est défini en base */
+  SESSION_IDLE_MINUTES: z.coerce.number().int().positive().default(30),
   UPLOAD_DIR: z.string().default('uploads'),
   UPLOAD_MAX_SIZE_MB: z.coerce.number().positive().default(5),
 });

@@ -1,23 +1,52 @@
+import type { ReactElement } from 'react';
 import { Route, Routes } from 'react-router-dom';
+import { RequireAuth, RequirePermission } from '@/components/auth/RouteGuards';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { allNavItems } from '@/config/navigation';
+import { AccountPasswordPage } from '@/pages/account/AccountPasswordPage';
+import { RolesPage } from '@/pages/admin/RolesPage';
+import { UsersPage } from '@/pages/admin/users/UsersPage';
+import { ChangePasswordPage } from '@/pages/auth/ChangePasswordPage';
+import { LoginPage } from '@/pages/auth/LoginPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { ModulePendingPage } from '@/pages/ModulePendingPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 
-// Les modules non encore livrés pointent vers une page d'attente.
-// Chaque phase remplacera ces routes par les vrais écrans.
-const pendingRoutes = allNavItems.filter((i) => i.path !== '/');
+/** Écrans déjà livrés ; les autres modules du menu affichent une page d'attente. */
+const IMPLEMENTED: Record<string, ReactElement> = {
+  '/admin/utilisateurs': <UsersPage />,
+  '/admin/roles': <RolesPage />,
+};
 
 export default function App() {
   return (
     <Routes>
-      <Route element={<AppLayout />}>
-        <Route index element={<DashboardPage />} />
-        {pendingRoutes.map((item) => (
-          <Route key={item.path} path={item.path.slice(1)} element={<ModulePendingPage item={item} />} />
-        ))}
-        <Route path="*" element={<NotFoundPage />} />
+      <Route path="/connexion" element={<LoginPage />} />
+
+      <Route element={<RequireAuth />}>
+        <Route path="/changer-mot-de-passe" element={<ChangePasswordPage />} />
+
+        <Route element={<AppLayout />}>
+          <Route
+            index
+            element={<RequirePermission permission="dashboard.view"><DashboardPage /></RequirePermission>}
+          />
+          {allNavItems
+            .filter((i) => i.path !== '/')
+            .map((item) => (
+              <Route
+                key={item.path}
+                path={item.path.slice(1)}
+                element={
+                  <RequirePermission permission={item.permission}>
+                    {IMPLEMENTED[item.path] ?? <ModulePendingPage item={item} />}
+                  </RequirePermission>
+                }
+              />
+            ))}
+          <Route path="mon-compte/mot-de-passe" element={<AccountPasswordPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
       </Route>
     </Routes>
   );
