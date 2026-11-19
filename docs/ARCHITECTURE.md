@@ -22,9 +22,10 @@ gestok-it/
 │   ├── Dockerfile
 │   ├── .env.example
 │   ├── prisma/
-│   │   ├── schema.prisma       # modèle relationnel (phase 2)
-│   │   ├── migrations/         # migrations Prisma (phase 2)
-│   │   └── seed.ts             # Super Admin + données de démonstration (phase 2)
+│   │   ├── schema.prisma       # modèle relationnel (27 tables)
+│   │   ├── migrations/         # migrations Prisma + SQL d'intégrité (triggers, CHECK, vue)
+│   │   ├── seed.ts, seed/      # référence, Super Admin, démonstration
+│   │   └── create-super-admin.ts
 │   ├── src/
 │   │   ├── server.ts           # démarrage HTTP + arrêt propre
 │   │   ├── app.ts              # helmet, CORS, rate-limit, routes, erreurs
@@ -83,7 +84,7 @@ gestok-it/
 | # | Phase | État |
 |---|---|---|
 | 1 | Architecture du projet | ✅ |
-| 2 | Schéma PostgreSQL et migrations Prisma | à venir |
+| 2 | Schéma PostgreSQL et migrations Prisma | ✅ |
 | 3 | Authentification et rôles | à venir |
 | 4 | Organisation administrative | à venir |
 | 5 | Gestion des articles | à venir |

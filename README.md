@@ -4,7 +4,7 @@ Application web de gestion de stock informatique : articles, entrées, sorties, 
 alertes, rapports et audit, avec contrôle d'accès par rôles (Super Administrateur, Administrateur
 en lecture seule, Gestionnaire des matériels - GESMAT).
 
-> **État : Phase 1 / 15 - Architecture du projet.** Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+> **État : Phase 2 / 15 - Schéma PostgreSQL et migrations Prisma.** Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) et [docs/BASE-DE-DONNEES.md](docs/BASE-DE-DONNEES.md).
 
 ## Stack
 
@@ -34,8 +34,9 @@ docker compose up -d db
 cd backend
 npm install
 npm approve-scripts @prisma/client @prisma/engines prisma argon2 esbuild   # npm >= 11 uniquement
-npx prisma generate
-npm run dev            # http://localhost:4000/api
+npx prisma migrate deploy   # crée les tables, triggers et la vue d'état de stock
+npm run seed                # rôles, permissions, Super Admin + données de démonstration
+npm run dev                 # http://localhost:4000/api
 
 # 4. Frontend (dans un autre terminal)
 cd frontend
@@ -45,6 +46,18 @@ npm run dev            # http://localhost:5173
 
 > Le mot de passe PostgreSQL de `.env` (`POSTGRES_PASSWORD`) doit correspondre à celui de
 > `DATABASE_URL` dans `backend/.env`.
+
+### Comptes créés par le seed
+
+| Rôle | Email | Mot de passe |
+|---|---|---|
+| Super Administrateur | `SUPERADMIN_EMAIL` | `SUPERADMIN_PASSWORD` (changement exigé à la 1ʳᵉ connexion) |
+| GESMAT (démo) | `gesmat@gestock.local` | `DEMO_PASSWORD` |
+| Administrateur (démo) | `admin@gestock.local` | `DEMO_PASSWORD` |
+
+Valeurs définies dans `backend/.env`, **à changer** avant toute mise en service.
+En production : `npm run seed:base` (sans données de démonstration).
+Détails : [docs/BASE-DE-DONNEES.md](docs/BASE-DE-DONNEES.md).
 
 En développement, Vite redirige `/api` vers `http://localhost:4000`, le frontend n'a donc
 besoin d'aucune configuration d'URL.
@@ -61,7 +74,7 @@ Le tableau de bord affiche l'état réel de l'API et de PostgreSQL (bouton « V�
 ## Tests
 
 ```bash
-cd backend && npm test        # Vitest + Supertest
+cd backend && npm test        # Vitest + Supertest, base dédiée gestock_it_test (créée automatiquement)
 cd frontend && npm run build  # contrôle des types + build de production
 ```
 
@@ -82,4 +95,8 @@ docker compose --profile full up -d --build
 | `npm test` | Tests |
 | `npm run prisma:migrate` | Créer / appliquer une migration (dev) |
 | `npm run prisma:studio` | Explorer la base |
-| `npm run seed` | Données de démonstration (phase 2) |
+| `npm run seed` | Référence + Super Admin + données de démonstration |
+| `npm run seed:base` | Référence + Super Admin uniquement (production) |
+| `npm run create:superadmin` | Créer le premier Super Administrateur |
+| `npm run db:reset` | Base vide + migrations + seed (**efface tout**, développement) |
+| `npm run typecheck` | Contrôle des types (code, seed, tests) |

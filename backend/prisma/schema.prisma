@@ -1,7 +1,14 @@
 // ==========================================================
-// GESTOCK IT - Schéma Prisma
-// Phase 1 : configuration de la source de données uniquement.
-// Le modèle relationnel complet est ajouté en Phase 2.
+// GESTOCK IT - Schéma Prisma (PostgreSQL)
+//
+// Conventions :
+//  - Modèles en PascalCase, tables et colonnes en snake_case (@@map / @map)
+//  - Identifiants UUID générés par PostgreSQL (gen_random_uuid())
+//  - Quantités en entiers (pièce, rame, boîte, rouleau...)
+//
+// Règles d'intégrité NON exprimables en Prisma (contraintes CHECK, triggers,
+// vue d'état de stock, fonction de numérotation) : voir la migration
+// "integrite_stock_et_audit" (fichier SQL écrit à la main).
 // ==========================================================
 
 generator client {
@@ -11,4 +18,709 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+// ----------------------------------------------------------
+// Énumérations
+// ----------------------------------------------------------
+
+enum RoleCode {
+  SUPER_ADMIN
+  ADMIN
+  GESMAT
+}
+
+/// Statut générique d'un enregistrement (référentiels, utilisateurs, bénéficiaires...)
+enum RecordStatus {
+  ACTIF
+  INACTIF
+}
+
+/// Distinction consommables / équipements durables
+enum ArticleNature {
+  CONSOMMABLE
+  DURABLE
+}
+
+enum MovementType {
+  ENTREE
+  SORTIE
+  REGULARISATION
+}
+
+enum MovementStatus {
+  VALIDE
+  ANNULE
+}
+
+/// Sens d'une ligne de mouvement (une régularisation peut être dans les deux sens)
+enum StockDirection {
+  ENTRANT
+  SORTANT
+}
+
+enum AlertType {
+  STOCK_FAIBLE
+  RUPTURE
+  FORTE_CONSOMMATION
+  RAPPORT_PERIODIQUE
+}
+
+enum AlertStatus {
+  ACTIVE
+  RESOLUE
+}
+
+enum NotificationLevel {
+  INFO
+  SUCCES
+  AVERTISSEMENT
+  CRITIQUE
+}
+
+enum AuditCategory {
+  AUTHENTIFICATION
+  UTILISATEUR
+  ORGANISATION
+  REFERENTIEL
+  ARTICLE
+  MOUVEMENT
+  ALERTE
+  PARAMETRE
+  RAPPORT
+  SYSTEME
+}
+
+enum AuditAction {
+  CONNEXION
+  DECONNEXION
+  ECHEC_CONNEXION
+  CHANGEMENT_MOT_DE_PASSE
+  CREATION
+  MODIFICATION
+  ACTIVATION
+  DESACTIVATION
+  SUPPRESSION
+  ENTREE_STOCK
+  SORTIE_STOCK
+  REGULARISATION
+  ANNULATION
+  MODIFICATION_PARAMETRES
+  EXPORT
+  ENVOI_EMAIL
+}
+
+// ----------------------------------------------------------
+// Utilisateurs, rôles, permissions, sessions
+// ----------------------------------------------------------
+
+model Role {
+  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code        RoleCode         @unique
+  name        String           @db.VarChar(100)
+  description String?
+  /// Rôle système : non supprimable
+  isSystem    Boolean          @default(true) @map("is_system")
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  users       User[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Code technique, ex. "articles.create"
+  code        String           @unique @db.VarChar(100)
+  /// Module fonctionnel, ex. "Articles"
+  module      String           @db.VarChar(100)
+  description String           @db.VarChar(255)
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String     @map("role_id") @db.Uuid
+  permissionId String     @map("permission_id") @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model User {
+  id                 String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email              String       @unique @db.VarChar(255)
+  firstName          String       @map("first_name") @db.VarChar(100)
+  lastName           String       @map("last_name") @db.VarChar(100)
+  phone              String?      @db.VarChar(30)
+  passwordHash       String       @map("password_hash")
+  roleId             String       @map("role_id") @db.Uuid
+  status             RecordStatus @default(ACTIF)
+  mustChangePassword Boolean      @default(false) @map("must_change_password")
+  failedLoginCount   Int          @default(0) @map("failed_login_count")
+  lockedUntil        DateTime?    @map("locked_until") @db.Timestamptz(3)
+  lastLoginAt        DateTime?    @map("last_login_at") @db.Timestamptz(3)
+  passwordChangedAt  DateTime?    @map("password_changed_at") @db.Timestamptz(3)
+  createdById        String?      @map("created_by_id") @db.Uuid
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  role      Role  @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  createdBy User? @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  createdUsers        User[]          @relation("UserCreatedBy")
+  sessions            UserSession[]
+  notifications       Notification[]
+  createdArticles     Article[]       @relation("ArticleCreatedBy")
+  updatedArticles     Article[]       @relation("ArticleUpdatedBy")
+  createdMovements    StockMovement[] @relation("MovementCreatedBy")
+  cancelledMovements  StockMovement[] @relation("MovementCancelledBy")
+  uploadedAttachments Attachment[]
+  auditLogs           AuditLog[]
+  updatedSettings     SystemSetting[]
+  updatedEmailSetting EmailSetting[]
+
+  @@index([roleId])
+  @@index([status])
+  @@map("users")
+}
+
+/// Sessions de rafraîchissement JWT (le jeton est stocké haché, jamais en clair)
+model UserSession {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  refreshTokenHash String    @unique @map("refresh_token_hash") @db.VarChar(128)
+  ipAddress        String?   @map("ip_address") @db.VarChar(64)
+  userAgent        String?   @map("user_agent") @db.VarChar(500)
+  expiresAt        DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(3)
+  lastUsedAt       DateTime? @map("last_used_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("user_sessions")
+}
+
+// ----------------------------------------------------------
+// Structure organisationnelle : DÉPARTEMENT → DIRECTION → UNITÉ → SERVICE
+// ----------------------------------------------------------
+
+model Department {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code        String       @unique @db.VarChar(30)
+  name        String       @unique @db.VarChar(150)
+  description String?
+  status      RecordStatus @default(ACTIF)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  directions    Direction[]
+  beneficiaries Beneficiary[]
+  movements     StockMovement[]
+
+  @@map("departments")
+}
+
+model Direction {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  departmentId String       @map("department_id") @db.Uuid
+  code         String       @unique @db.VarChar(30)
+  name         String       @db.VarChar(150)
+  description  String?
+  status       RecordStatus @default(ACTIF)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  department    Department      @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  units         Unit[]
+  beneficiaries Beneficiary[]
+  movements     StockMovement[]
+
+  @@unique([departmentId, name])
+  @@index([departmentId])
+  @@map("directions")
+}
+
+model Unit {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  directionId String       @map("direction_id") @db.Uuid
+  code        String       @unique @db.VarChar(30)
+  name        String       @db.VarChar(150)
+  description String?
+  status      RecordStatus @default(ACTIF)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  direction     Direction       @relation(fields: [directionId], references: [id], onDelete: Restrict)
+  services      Service[]
+  beneficiaries Beneficiary[]
+  movements     StockMovement[]
+
+  @@unique([directionId, name])
+  @@index([directionId])
+  @@map("units")
+}
+
+model Service {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  unitId      String       @map("unit_id") @db.Uuid
+  code        String       @unique @db.VarChar(30)
+  name        String       @db.VarChar(150)
+  description String?
+  status      RecordStatus @default(ACTIF)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  unit          Unit            @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  beneficiaries Beneficiary[]
+  movements     StockMovement[]
+
+  @@unique([unitId, name])
+  @@index([unitId])
+  @@map("services")
+}
+
+/// Agent bénéficiaire des sorties. La cohérence Département/Direction/Unité/Service
+/// est garantie par un trigger PostgreSQL.
+model Beneficiary {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  matricule    String       @unique @db.VarChar(50)
+  lastName     String       @map("last_name") @db.VarChar(100)
+  middleName   String?      @map("middle_name") @db.VarChar(100) /// Postnom
+  firstName    String       @map("first_name") @db.VarChar(100)
+  jobTitle     String?      @map("job_title") @db.VarChar(150) /// Fonction
+  email        String?      @db.VarChar(255)
+  phone        String?      @db.VarChar(30)
+  departmentId String       @map("department_id") @db.Uuid
+  directionId  String       @map("direction_id") @db.Uuid
+  unitId       String       @map("unit_id") @db.Uuid
+  serviceId    String       @map("service_id") @db.Uuid
+  status       RecordStatus @default(ACTIF)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  department Department      @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  direction  Direction       @relation(fields: [directionId], references: [id], onDelete: Restrict)
+  unit       Unit            @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  service    Service         @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  movements  StockMovement[]
+
+  @@index([departmentId])
+  @@index([directionId])
+  @@index([unitId])
+  @@index([serviceId])
+  @@index([lastName, firstName])
+  @@map("beneficiaries")
+}
+
+// ----------------------------------------------------------
+// Référentiels du stock
+// ----------------------------------------------------------
+
+model Category {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code          String        @unique @db.VarChar(30)
+  name          String        @unique @db.VarChar(150)
+  description   String?
+  /// Nature proposée par défaut aux articles de la catégorie
+  defaultNature ArticleNature @default(CONSOMMABLE) @map("default_nature")
+  status        RecordStatus  @default(ACTIF)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  articles Article[]
+
+  @@map("categories")
+}
+
+model Brand {
+  id        String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String       @unique @db.VarChar(100)
+  status    RecordStatus @default(ACTIF)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  articles Article[]
+
+  @@map("brands")
+}
+
+model UnitOfMeasure {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String       @unique @db.VarChar(50)
+  abbreviation String       @unique @db.VarChar(15)
+  status       RecordStatus @default(ACTIF)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  articles Article[]
+
+  @@map("units_of_measure")
+}
+
+model Supplier {
+  id            String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code          String       @unique @db.VarChar(30)
+  name          String       @unique @db.VarChar(150)
+  contactPerson String?      @map("contact_person") @db.VarChar(150)
+  phone         String?      @db.VarChar(30)
+  email         String?      @db.VarChar(255)
+  address       String?
+  /// Numéro d'identification fiscale / RCCM
+  taxId         String?      @map("tax_id") @db.VarChar(50)
+  notes         String?
+  status        RecordStatus @default(ACTIF)
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  articles  Article[]
+  movements StockMovement[]
+
+  @@map("suppliers")
+}
+
+model StorageLocation {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code        String       @unique @db.VarChar(30)
+  name        String       @unique @db.VarChar(150)
+  description String?
+  status      RecordStatus @default(ACTIF)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  articles Article[]
+
+  @@map("storage_locations")
+}
+
+// ----------------------------------------------------------
+// Articles et stock
+// ----------------------------------------------------------
+
+model Article {
+  id                String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code              String        @unique @db.VarChar(30)
+  reference         String?       @db.VarChar(100)
+  designation       String        @db.VarChar(200)
+  description       String?
+  categoryId        String        @map("category_id") @db.Uuid
+  brandId           String?       @map("brand_id") @db.Uuid
+  model             String?       @db.VarChar(100)
+  unitOfMeasureId   String        @map("unit_of_measure_id") @db.Uuid
+  nature            ArticleNature @default(CONSOMMABLE)
+  /// Stock initial : figé après création (toute correction passe par une régularisation)
+  initialStock      Int           @default(0) @map("initial_stock")
+  minThreshold      Int           @default(0) @map("min_threshold")
+  criticalThreshold Int           @default(0) @map("critical_threshold")
+  defaultSupplierId String?       @map("default_supplier_id") @db.Uuid
+  storageLocationId String?       @map("storage_location_id") @db.Uuid
+  status            RecordStatus  @default(ACTIF)
+  createdById       String?       @map("created_by_id") @db.Uuid
+  updatedById       String?       @map("updated_by_id") @db.Uuid
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  category        Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  brand           Brand?           @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  unitOfMeasure   UnitOfMeasure    @relation(fields: [unitOfMeasureId], references: [id], onDelete: Restrict)
+  defaultSupplier Supplier?        @relation(fields: [defaultSupplierId], references: [id], onDelete: SetNull)
+  storageLocation StorageLocation? @relation(fields: [storageLocationId], references: [id], onDelete: SetNull)
+  createdBy       User?            @relation("ArticleCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy       User?            @relation("ArticleUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  balance       StockBalance?
+  movementItems StockMovementItem[]
+  alertLogs     AlertLog[]
+  auditLogs     AuditLog[]
+
+  @@index([categoryId])
+  @@index([brandId])
+  @@index([status])
+  @@index([nature])
+  @@index([designation])
+  @@map("articles")
+}
+
+/// Solde de stock par article, maintenu EXCLUSIVEMENT par les triggers PostgreSQL.
+/// quantity = stock initial + entrées - sorties + régularisations (mouvements validés).
+/// Contrainte CHECK : quantity >= 0.
+model StockBalance {
+  articleId        String    @id @map("article_id") @db.Uuid
+  quantity         Int       @default(0)
+  totalEntries     Int       @default(0) @map("total_entries")
+  totalExits       Int       @default(0) @map("total_exits")
+  /// Somme algébrique des régularisations (positive ou négative)
+  totalAdjustments Int       @default(0) @map("total_adjustments")
+  lastMovementAt   DateTime? @map("last_movement_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@index([quantity])
+  @@map("stock_balances")
+}
+
+/// En-tête d'un mouvement (bon d'entrée, bon de sortie ou régularisation).
+/// Un mouvement validé n'est jamais supprimé ni modifié : il peut seulement être annulé (trigger).
+model StockMovement {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Numéro de bon : BE-AAAA-00001, BS-AAAA-00001, RG-AAAA-00001
+  number        String         @unique @db.VarChar(30)
+  type          MovementType
+  status        MovementStatus @default(VALIDE)
+  movementDate  DateTime       @map("movement_date") @db.Timestamptz(3)
+  // --- Entrée ---
+  supplierId    String?        @map("supplier_id") @db.Uuid
+  invoiceNumber String?        @map("invoice_number") @db.VarChar(100)
+  // --- Sortie : bénéficiaire et rattachement figé au moment de la sortie ---
+  beneficiaryId String?        @map("beneficiary_id") @db.Uuid
+  departmentId  String?        @map("department_id") @db.Uuid
+  directionId   String?        @map("direction_id") @db.Uuid
+  unitId        String?        @map("unit_id") @db.Uuid
+  serviceId     String?        @map("service_id") @db.Uuid
+  /// Motif de sortie ou justification de régularisation
+  reason        String?
+  observation   String?
+  // --- Traçabilité ---
+  createdById   String         @map("created_by_id") @db.Uuid
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  cancelledById String?        @map("cancelled_by_id") @db.Uuid
+  cancelledAt   DateTime?      @map("cancelled_at") @db.Timestamptz(3)
+  cancelReason  String?        @map("cancel_reason")
+
+  supplier    Supplier?    @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  beneficiary Beneficiary? @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict)
+  department  Department?  @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  direction   Direction?   @relation(fields: [directionId], references: [id], onDelete: Restrict)
+  unit        Unit?        @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  service     Service?     @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  createdBy   User         @relation("MovementCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  cancelledBy User?        @relation("MovementCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict)
+
+  items       StockMovementItem[]
+  attachments Attachment[]
+
+  @@index([type, status, movementDate])
+  @@index([movementDate])
+  @@index([supplierId])
+  @@index([beneficiaryId])
+  @@index([departmentId])
+  @@index([directionId])
+  @@index([unitId])
+  @@index([serviceId])
+  @@index([createdById])
+  @@map("stock_movements")
+}
+
+/// Ligne d'un mouvement. stock_before / stock_after sont calculés par trigger
+/// sous verrou de ligne : ils ne proviennent jamais du client.
+model StockMovementItem {
+  id          String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  movementId  String         @map("movement_id") @db.Uuid
+  articleId   String         @map("article_id") @db.Uuid
+  direction   StockDirection
+  /// Quantité strictement positive ; le sens est donné par "direction"
+  quantity    Int
+  unitPrice   Decimal?       @map("unit_price") @db.Decimal(14, 2)
+  stockBefore Int            @default(0) @map("stock_before")
+  stockAfter  Int            @default(0) @map("stock_after")
+  observation String?
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  movement StockMovement @relation(fields: [movementId], references: [id], onDelete: Restrict)
+  article  Article       @relation(fields: [articleId], references: [id], onDelete: Restrict)
+
+  @@unique([movementId, articleId])
+  @@index([articleId])
+  @@map("stock_movement_items")
+}
+
+/// Pièces justificatives (factures, bons de livraison...)
+model Attachment {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  movementId   String?  @map("movement_id") @db.Uuid
+  originalName String   @map("original_name") @db.VarChar(255)
+  storedName   String   @unique @map("stored_name") @db.VarChar(255)
+  mimeType     String   @map("mime_type") @db.VarChar(100)
+  sizeBytes    Int      @map("size_bytes")
+  sha256       String   @db.VarChar(64)
+  uploadedById String   @map("uploaded_by_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  movement   StockMovement? @relation(fields: [movementId], references: [id], onDelete: Restrict)
+  uploadedBy User           @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([movementId])
+  @@map("attachments")
+}
+
+/// Compteurs de numérotation des bons (verrouillés pendant l'incrément)
+model DocumentSequence {
+  key       String   @id @db.VarChar(30) /// ex. "BE-2026"
+  lastValue Int      @default(0) @map("last_value")
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  @@map("document_sequences")
+}
+
+// ----------------------------------------------------------
+// Alertes et notifications
+// ----------------------------------------------------------
+
+model AlertRule {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  type            AlertType @unique
+  name            String    @db.VarChar(150)
+  description     String?
+  enabled         Boolean   @default(true)
+  notifyInApp     Boolean   @default(true) @map("notify_in_app")
+  notifyEmail     Boolean   @default(false) @map("notify_email")
+  /// Expression node-cron de vérification
+  cronSchedule    String    @default("0 * * * *") @map("cron_schedule") @db.VarChar(50)
+  /// Paramètres propres au type (ex. { "periodDays": 15, "increasePercent": 50 })
+  parameters      Json      @default("{}")
+  /// Destinataires email supplémentaires
+  emailRecipients String[]  @default([]) @map("email_recipients")
+  lastRunAt       DateTime? @map("last_run_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  logs AlertLog[]
+
+  @@map("alert_rules")
+}
+
+/// Historique des alertes déclenchées.
+/// Anti-doublon : "open_key" vaut la clé de déduplication tant que l'alerte est
+/// ACTIVE (unicité garantie), puis NULL une fois RÉSOLUE.
+model AlertLog {
+  id                String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ruleId            String?     @map("rule_id") @db.Uuid
+  type              AlertType
+  status            AlertStatus @default(ACTIVE)
+  articleId         String?     @map("article_id") @db.Uuid
+  dedupKey          String      @map("dedup_key") @db.VarChar(200)
+  openKey           String?     @unique @map("open_key") @db.VarChar(200)
+  title             String      @db.VarChar(200)
+  message           String
+  payload           Json?
+  quantityAtTrigger Int?        @map("quantity_at_trigger")
+  emailSentAt       DateTime?   @map("email_sent_at") @db.Timestamptz(3)
+  emailError        String?     @map("email_error")
+  triggeredAt       DateTime    @default(now()) @map("triggered_at") @db.Timestamptz(3)
+  resolvedAt        DateTime?   @map("resolved_at") @db.Timestamptz(3)
+
+  rule    AlertRule? @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  article Article?   @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@index([type, status])
+  @@index([articleId])
+  @@index([dedupKey])
+  @@index([triggeredAt])
+  @@map("alert_logs")
+}
+
+model Notification {
+  id        String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String            @map("user_id") @db.Uuid
+  level     NotificationLevel @default(INFO)
+  title     String            @db.VarChar(200)
+  message   String
+  /// Lien interne de l'application (ex. /alertes/ruptures)
+  link      String?           @db.VarChar(300)
+  alertType AlertType?        @map("alert_type")
+  readAt    DateTime?         @map("read_at") @db.Timestamptz(3)
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+// ----------------------------------------------------------
+// Audit (immuable : UPDATE et DELETE bloqués par trigger)
+// ----------------------------------------------------------
+
+model AuditLog {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String?       @map("user_id") @db.Uuid
+  /// Identité figée au moment de l'action (reste lisible même si le compte évolue)
+  userName       String?       @map("user_name") @db.VarChar(200)
+  userEmail      String?       @map("user_email") @db.VarChar(255)
+  userRole       RoleCode?     @map("user_role")
+  action         AuditAction
+  category       AuditCategory
+  description    String
+  entityType     String?       @map("entity_type") @db.VarChar(50)
+  entityId       String?       @map("entity_id") @db.VarChar(64)
+  articleId      String?       @map("article_id") @db.Uuid
+  quantityBefore Int?          @map("quantity_before")
+  quantityAfter  Int?          @map("quantity_after")
+  movementRef    String?       @map("movement_ref") @db.VarChar(30)
+  reason         String?
+  oldData        Json?         @map("old_data")
+  newData        Json?         @map("new_data")
+  ipAddress      String?       @map("ip_address") @db.VarChar(64)
+  userAgent      String?       @map("user_agent") @db.VarChar(500)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user    User?    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  article Article? @relation(fields: [articleId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@index([action, createdAt])
+  @@index([category, createdAt])
+  @@index([articleId])
+  @@index([entityType, entityId])
+  @@index([movementRef])
+  @@map("audit_logs")
+}
+
+// ----------------------------------------------------------
+// Paramètres
+// ----------------------------------------------------------
+
+model SystemSetting {
+  key         String   @id @db.VarChar(100)
+  value       Json
+  description String?
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("system_settings")
+}
+
+/// Configuration SMTP (une seule ligne active). Le mot de passe est chiffré par l'application.
+model EmailSetting {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  enabled           Boolean  @default(false)
+  host              String?  @db.VarChar(255)
+  port              Int      @default(587)
+  secure            Boolean  @default(false)
+  username          String?  @db.VarChar(255)
+  passwordEncrypted String?  @map("password_encrypted")
+  fromName          String   @default("GESTOCK IT") @map("from_name") @db.VarChar(150)
+  fromEmail         String?  @map("from_email") @db.VarChar(255)
+  /// Destinataires des alertes et rapports périodiques
+  recipients        String[] @default([])
+  updatedById       String?  @map("updated_by_id") @db.Uuid
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("email_settings")
 }

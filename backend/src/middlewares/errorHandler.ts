@@ -4,6 +4,18 @@ import { Prisma } from '@prisma/client';
 import { AppError } from '../utils/AppError';
 import { isProd } from '../config/env';
 
+const DB_RULE_PATTERN = /GESTOCK\[([A-Z_]+)\]\s*([^\n"`]+)/;
+
+/**
+ * Extrait une règle métier levée par la base (triggers de la migration
+ * "integrite_stock_et_audit"), quel que soit le type d'erreur Prisma qui l'enveloppe.
+ */
+export function parseDatabaseRule(err: unknown): { code: string; message: string } | null {
+  const text = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  const match = DB_RULE_PATTERN.exec(text);
+  return match ? { code: match[1], message: match[2].trim() } : null;
+}
+
 /** Route inconnue → 404 en français. */
 export const notFound: RequestHandler = (req, _res, next) => {
   next(AppError.notFound(`Route introuvable : ${req.method} ${req.originalUrl}`));
@@ -23,6 +35,13 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
       message: 'Les données envoyées sont invalides',
       details: err.issues.map((i) => ({ champ: i.path.join('.'), message: i.message })),
     });
+    return;
+  }
+
+  // Règle métier levée par un trigger PostgreSQL : GESTOCK[CODE] message
+  const dbRule = parseDatabaseRule(err);
+  if (dbRule) {
+    res.status(409).json({ success: false, code: dbRule.code, message: dbRule.message });
     return;
   }
 
