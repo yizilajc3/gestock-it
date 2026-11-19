@@ -1,0 +1,34 @@
+import 'dotenv/config';
+import { z } from 'zod';
+
+/**
+ * Validation stricte des variables d'environnement au démarrage.
+ * L'application refuse de démarrer si une variable est absente ou invalide.
+ */
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  PORT: z.coerce.number().int().positive().default(4000),
+  DATABASE_URL: z.string().min(1, 'DATABASE_URL est requise'),
+  CORS_ORIGIN: z.string().default('http://localhost:5173'),
+  JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET doit contenir au moins 32 caractères'),
+  JWT_REFRESH_SECRET: z.string().min(32, 'JWT_REFRESH_SECRET doit contenir au moins 32 caractères'),
+  JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
+  JWT_REFRESH_EXPIRES_DAYS: z.coerce.number().int().positive().default(7),
+  LOGIN_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
+  LOGIN_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
+  UPLOAD_DIR: z.string().default('uploads'),
+  UPLOAD_MAX_SIZE_MB: z.coerce.number().positive().default(5),
+});
+
+const parsed = envSchema.safeParse(process.env);
+
+if (!parsed.success) {
+  console.error('❌ Configuration invalide :');
+  for (const issue of parsed.error.issues) {
+    console.error(`   - ${issue.path.join('.')} : ${issue.message}`);
+  }
+  process.exit(1);
+}
+
+export const env = parsed.data;
+export const isProd = env.NODE_ENV === 'production';

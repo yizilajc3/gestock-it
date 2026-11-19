@@ -1,0 +1,621 @@
+# PROJET : DÉVELOPPEMENT D'UNE APPLICATION WEB DE GESTION DE STOCK INFORMATIQUE
+
+## 1. TON RÔLE
+
+Agis comme un architecte logiciel senior, développeur Full-Stack et expert en systèmes de gestion de stocks, ERP, audit informatique et sécurité des applications.
+
+Tu dois concevoir et développer une application professionnelle de gestion de stock informatique, inspirée fonctionnellement de Snipe-IT (https://demo.snipeitapp.com/), mais adaptée à notre organisation et à notre cahier des charges.
+
+L'application doit être complète, moderne, sécurisée, responsive et réellement fonctionnelle.
+
+Ne te limite pas à créer une interface graphique statique. Développe le frontend, le backend, la base de données et les fonctionnalités métier.
+
+## 2. STACK TECHNIQUE IMPOSÉE
+
+Frontend :
+- React.js
+- Vite
+- TypeScript
+- Tailwind CSS
+- shadcn/ui
+- Lucide React
+- Recharts
+- React Router
+- Axios
+- React Hook Form
+- Zod
+
+Backend :
+- Node.js
+- Express.js
+- TypeScript
+- API REST
+- Authentification sécurisée
+- Gestion des permissions RBAC
+
+Base de données :
+- PostgreSQL
+- Prisma ORM
+- Migrations Prisma
+- Relations et contraintes d'intégrité
+
+Autres :
+- JWT avec gestion sécurisée des sessions
+- bcrypt ou Argon2 pour le hachage des mots de passe
+- Nodemailer pour les notifications email
+- node-cron pour les tâches automatiques
+- Génération des documents PDF
+- Export Excel
+- Docker et Docker Compose
+
+## 3. IDENTITÉ ET DESIGN
+
+Créer une interface professionnelle d'administration, inspirée de Snipe-IT.
+
+Caractéristiques :
+- Menu latéral gauche rétractable.
+- Barre supérieure avec recherche globale.
+- Profil de l'utilisateur connecté.
+- Notifications.
+- Tableau de bord avec cartes statistiques.
+- Tableaux professionnels avec pagination.
+- Recherche et filtres avancés.
+- Formulaires avec validation.
+- Fenêtres modales.
+- Notifications toast.
+- Interface responsive.
+- Mode clair et mode sombre.
+
+Utiliser une identité visuelle professionnelle avec :
+- Bleu foncé pour la navigation.
+- Blanc et gris clair pour les surfaces.
+- Bleu pour les actions principales.
+- Vert pour les entrées.
+- Rouge pour les sorties et alertes critiques.
+- Orange pour les avertissements.
+
+Tous les textes de l'application doivent être en français.
+
+Nom provisoire de l'application : GESTOCK IT.
+
+## 4. GESTION DES UTILISATEURS ET DES RÔLES
+
+Créer trois rôles principaux.
+
+### SUPER ADMINISTRATEUR
+
+Il possède tous les droits.
+
+Il peut :
+- Créer, modifier et désactiver les comptes utilisateurs.
+- Attribuer les rôles.
+- Configurer l'application.
+- Gérer les départements.
+- Gérer les directions.
+- Gérer les unités.
+- Gérer les services.
+- Gérer les catégories.
+- Gérer les unités de mesure.
+- Consulter tous les stocks.
+- Consulter tous les mouvements.
+- Consulter les audits.
+- Accéder aux statistiques.
+- Configurer les seuils d'alerte.
+- Configurer les notifications.
+- Configurer les paramètres email.
+
+### ADMINISTRATEUR
+
+L'administrateur possède uniquement des droits de consultation.
+
+Il peut :
+- Consulter le tableau de bord.
+- Consulter les articles.
+- Consulter les états de stock.
+- Consulter les entrées et sorties.
+- Consulter les bénéficiaires.
+- Consulter les statistiques.
+- Consulter les rapports.
+- Consulter les journaux d'audit.
+
+Il ne peut absolument pas :
+- Ajouter des articles.
+- Modifier les articles.
+- Supprimer des articles.
+- Enregistrer une entrée.
+- Enregistrer une sortie.
+- Modifier les quantités.
+- Créer des utilisateurs.
+- Modifier la configuration.
+
+Toutes les actions de modification doivent être bloquées côté backend et frontend.
+
+### GESTIONNAIRE DES MATÉRIELS (GESMAT)
+
+C'est le responsable opérationnel du stock.
+
+Il peut :
+- Ajouter les articles.
+- Modifier les fiches articles.
+- Enregistrer les entrées.
+- Enregistrer les sorties.
+- Gérer les fournisseurs.
+- Consulter les stocks.
+- Effectuer les inventaires.
+- Consulter les alertes.
+- Consulter les statistiques.
+- Générer les bons d'entrée et de sortie.
+- Consulter l'historique des mouvements.
+
+Il ne peut pas :
+- Configurer les paramètres généraux.
+- Modifier les rôles.
+- Créer des super administrateurs.
+- Modifier les journaux d'audit.
+
+IMPORTANT : appliquer les permissions côté API, pas uniquement en masquant les boutons dans React.
+
+## 5. STRUCTURE ORGANISATIONNELLE
+
+L'organisation administrative doit respecter obligatoirement cette hiérarchie :
+
+DÉPARTEMENT → DIRECTION → UNITÉ → SERVICE
+
+Créer les tables correspondantes avec des relations PostgreSQL.
+
+Chaque bénéficiaire doit être rattaché à :
+- Un département.
+- Une direction.
+- Une unité.
+- Un service.
+
+Créer un module de gestion des bénéficiaires avec :
+- Matricule.
+- Nom.
+- Postnom.
+- Prénom.
+- Fonction.
+- Email.
+- Téléphone.
+- Département.
+- Direction.
+- Unité.
+- Service.
+- Statut.
+
+Prévoir des listes déroulantes dépendantes : le choix du département filtre les directions, le choix de la direction filtre les unités, et le choix de l'unité filtre les services.
+
+## 6. GESTION DES ARTICLES
+
+Créer un module complet de gestion des articles.
+
+Les catégories initiales sont :
+
+1. Consommables informatiques.
+2. Matériels informatiques.
+3. Fournitures de bureau.
+4. Pièces de rechange.
+5. Équipements réseau.
+
+Chaque article doit posséder :
+- Code article unique.
+- Référence.
+- Désignation.
+- Description.
+- Catégorie.
+- Marque.
+- Modèle.
+- Unité de mesure.
+- Stock initial.
+- Stock disponible calculé.
+- Seuil minimum.
+- Seuil critique.
+- Fournisseur habituel.
+- Emplacement de stockage.
+- Date de création.
+- Statut.
+
+Exemples :
+- Papier A4.
+- Toner HP.
+- Clavier USB.
+- Souris.
+- Câble RJ45.
+- Switch réseau.
+- Routeur.
+- Disque SSD.
+- Mémoire RAM.
+- Onduleur.
+- Cartouche d'encre.
+
+Prévoir une distinction entre les consommables et les équipements durables.
+
+## 7. MODULE DES ENTRÉES DE STOCK
+
+Créer une interface d'enregistrement des entrées.
+
+Champs :
+- Numéro automatique du bon d'entrée.
+- Date d'entrée.
+- Fournisseur.
+- Numéro de facture ou bon de livraison.
+- Article.
+- Quantité reçue.
+- Prix unitaire facultatif.
+- Observation.
+- Pièce justificative.
+- Gestionnaire ayant effectué l'opération.
+
+Fonctionnement :
+- Ajouter plusieurs articles dans une même entrée.
+- Calculer automatiquement les quantités.
+- Mettre à jour le stock disponible après validation.
+- Enregistrer l'opération dans le journal d'audit.
+- Générer un bon d'entrée PDF.
+
+## 8. MODULE DES SORTIES DE STOCK
+
+Créer un formulaire professionnel de sortie.
+
+Champs obligatoires :
+- Numéro automatique du bon de sortie.
+- Date de sortie.
+- Article.
+- Quantité demandée.
+- Bénéficiaire.
+- Département.
+- Direction.
+- Unité.
+- Service.
+- Motif de sortie.
+- Observation.
+- Gestionnaire responsable.
+
+Fonctionnement :
+- Rechercher le bénéficiaire.
+- Récupérer automatiquement son département, sa direction, son unité et son service.
+- Vérifier la disponibilité du stock.
+- Refuser toute sortie supérieure à la quantité disponible.
+- Autoriser plusieurs articles dans un même bon de sortie.
+- Calculer le stock restant après validation.
+- Enregistrer l'identité du GESMAT.
+- Enregistrer la date et l'heure.
+- Générer automatiquement un bon de sortie PDF.
+
+Le GESMAT valide directement les sorties.
+
+Aucun mouvement validé ne doit être supprimé ou modifié sans laisser une trace d'audit.
+
+## 9. TABLEAU DE BORD
+
+Créer un tableau de bord professionnel avec les indicateurs suivants :
+
+- Nombre total d'articles.
+- Quantité totale disponible.
+- Nombre de catégories.
+- Total des entrées du mois.
+- Total des sorties du mois.
+- Articles en rupture.
+- Articles en stock faible.
+- Articles nécessitant un réapprovisionnement.
+
+Ajouter des graphiques Recharts :
+
+1. Évolution des entrées et sorties.
+2. Articles les plus consommés.
+3. Consommation par département.
+4. Consommation par direction.
+5. Consommation par unité.
+6. Consommation par service.
+7. Répartition des stocks par catégorie.
+
+Prévoir des filtres :
+- Aujourd'hui.
+- Cette semaine.
+- Ce mois.
+- Les 15 derniers jours.
+- Les 30 derniers jours.
+- Période personnalisée.
+
+## 10. ANALYSE DES CONSOMMATIONS
+
+Créer un module spécifique d'analyse des sorties.
+
+Il doit identifier :
+
+- Les 10 articles les plus consommés.
+- Les consommables ayant enregistré le plus de sorties.
+- Les départements qui consomment le plus.
+- Les services qui consomment le plus.
+- Les bénéficiaires ayant reçu le plus d'articles.
+- L'évolution de la consommation sur 15 jours.
+- Les articles dont la consommation augmente rapidement.
+
+Créer un classement dynamique des articles les plus sortis.
+
+Ne pas confondre nombre de mouvements et quantité totale sortie.
+
+Afficher les deux indicateurs séparément.
+
+## 11. SYSTÈME D'ALERTES AUTOMATIQUES
+
+Créer un système de notification dans l'application et par email.
+
+Types d'alertes :
+
+### A. Alerte de stock faible
+
+Déclencher une alerte lorsque le stock disponible atteint le seuil minimum configuré.
+
+### B. Alerte de rupture
+
+Déclencher une alerte lorsque le stock disponible atteint zéro.
+
+### C. Alerte de forte consommation
+
+Identifier automatiquement les consommables ayant enregistré une forte consommation sur les 15 derniers jours.
+
+### D. Rapport périodique
+
+Tous les 15 jours, générer automatiquement un rapport de consommation comprenant :
+- Les articles les plus sortis.
+- Les quantités sorties.
+- Les départements concernés.
+- Les articles en stock faible.
+- Les articles en rupture.
+- Les recommandations de réapprovisionnement.
+
+Envoyer ce rapport par notification dans l'application et par email aux destinataires configurés.
+
+Utiliser node-cron pour programmer ces tâches.
+
+Éviter l'envoi répétitif de la même alerte. Prévoir un mécanisme anti-doublon.
+
+## 12. ÉTAT DE STOCK
+
+Créer un état de stock détaillé avec :
+
+- Code article.
+- Désignation.
+- Catégorie.
+- Unité.
+- Stock initial.
+- Total des entrées.
+- Total des sorties.
+- Ajustements.
+- Stock disponible.
+- Seuil minimum.
+- État du stock.
+
+Formule :
+
+Stock disponible = Stock initial + Entrées - Sorties + Ajustements.
+
+Les mouvements annulés ne doivent pas être comptabilisés.
+
+Prévoir :
+- Recherche par article.
+- Filtre par catégorie.
+- Filtre par période.
+- Export Excel.
+- Export PDF.
+- Impression.
+
+## 13. AUDIT ET TRAÇABILITÉ
+
+C'est un module prioritaire.
+
+Créer un journal d'audit complet et non modifiable par les utilisateurs ordinaires.
+
+Pour chaque opération, enregistrer :
+
+- Identifiant de l'utilisateur.
+- Nom de l'utilisateur.
+- Rôle.
+- Action effectuée.
+- Type d'opération.
+- Article concerné.
+- Quantité avant opération.
+- Quantité après opération.
+- Date et heure.
+- Adresse IP lorsque disponible.
+- Référence du mouvement.
+- Motif.
+- Données précédentes et nouvelles pour les modifications.
+
+Tracer notamment :
+- Connexion.
+- Déconnexion.
+- Création d'article.
+- Modification d'article.
+- Entrée de stock.
+- Sortie de stock.
+- Ajustement.
+- Annulation.
+- Modification des paramètres.
+- Création et désactivation d'utilisateur.
+
+Les journaux validés doivent être immuables pour les comptes ordinaires.
+
+Une correction de stock doit passer par une opération de régularisation avec justification.
+
+Créer un écran de consultation des audits avec recherche, filtres et export.
+
+## 14. STRUCTURE DE LA BASE DE DONNÉES POSTGRESQL
+
+Créer un modèle relationnel normalisé comprenant au minimum :
+
+- users
+- roles
+- permissions
+- role_permissions
+- departments
+- directions
+- units
+- services
+- beneficiaries
+- categories
+- brands
+- units_of_measure
+- suppliers
+- storage_locations
+- articles
+- stock_movements
+- stock_movement_items
+- stock_balances ou une vue calculée de stock
+- notifications
+- alert_rules
+- alert_logs
+- audit_logs
+- system_settings
+- email_settings
+- attachments
+
+Définir toutes les clés primaires, clés étrangères, contraintes, index et relations.
+
+Utiliser UUID pour les identifiants principaux.
+
+Les mouvements doivent être transactionnels.
+
+Protéger le stock contre les sorties concurrentes : verrouiller les lignes concernées lors de la validation et empêcher les stocks négatifs.
+
+Ne jamais considérer une quantité affichée côté React comme une source fiable.
+
+Le backend doit toujours recalculer et vérifier le stock.
+
+## 15. ARCHITECTURE DU MENU
+
+Créer le menu latéral suivant :
+
+TABLEAU DE BORD
+
+GESTION DU STOCK
+- Articles
+- Catégories
+- Marques
+- Unités de mesure
+- Fournisseurs
+- Emplacements
+
+MOUVEMENTS
+- Entrées de stock
+- Sorties de stock
+- Historique des mouvements
+- Bons d'entrée
+- Bons de sortie
+- Régularisations
+
+ORGANISATION
+- Départements
+- Directions
+- Unités
+- Services
+- Bénéficiaires
+
+RAPPORTS
+- État du stock
+- Articles les plus consommés
+- Consommation par département
+- Consommation par service
+- Historique des mouvements
+- Rapports périodiques
+
+ALERTES
+- Stock faible
+- Ruptures
+- Forte consommation
+- Notifications
+
+AUDIT
+- Journal des opérations
+- Historique des connexions
+- Historique des modifications
+
+ADMINISTRATION
+- Utilisateurs
+- Rôles et permissions
+- Paramètres généraux
+- Configuration email
+
+## 16. QUALITÉ ET SÉCURITÉ
+
+Respecter impérativement les exigences suivantes :
+
+- Validation de toutes les données côté backend.
+- Protection contre les injections SQL.
+- Protection contre les accès non autorisés.
+- Hachage sécurisé des mots de passe.
+- Gestion des sessions.
+- Limitation des tentatives de connexion.
+- Validation des fichiers téléversés.
+- Transactions PostgreSQL.
+- Gestion des erreurs.
+- Journalisation.
+- Protection des routes.
+- Contrôle RBAC.
+- Sauvegarde et restauration de la base de données.
+
+Ne jamais permettre à un administrateur en lecture seule de contourner les restrictions en appelant directement l'API.
+
+## 17. MÉTHODE DE DÉVELOPPEMENT
+
+Je veux un développement progressif, structuré et réellement exécutable.
+
+Procède dans cet ordre :
+
+PHASE 1 : Architecture du projet.
+PHASE 2 : Schéma PostgreSQL et migrations Prisma.
+PHASE 3 : Authentification et rôles.
+PHASE 4 : Organisation administrative.
+PHASE 5 : Gestion des articles.
+PHASE 6 : Gestion des entrées.
+PHASE 7 : Gestion des sorties.
+PHASE 8 : Calcul et état du stock.
+PHASE 9 : Tableau de bord.
+PHASE 10 : Statistiques de consommation.
+PHASE 11 : Alertes automatiques et emails.
+PHASE 12 : Journal d'audit.
+PHASE 13 : Rapports PDF et Excel.
+PHASE 14 : Tests et sécurisation.
+PHASE 15 : Déploiement avec Docker.
+
+Pour chaque phase :
+- Créer les fichiers nécessaires.
+- Écrire du code complet.
+- Expliquer les commandes d'installation.
+- Expliquer comment lancer et tester.
+- Vérifier que les modules précédents continuent de fonctionner.
+- Ne pas laisser de boutons sans fonctionnalité.
+- Ne pas remplacer les vraies données par des tableaux statiques.
+- Prévoir des données de démonstration uniquement via un script seed.
+
+## 18. LIVRABLE ATTENDU
+
+À la fin, fournir :
+
+1. Le code source complet.
+2. Le frontend React.
+3. Le backend Express.
+4. Le schéma PostgreSQL.
+5. Les migrations Prisma.
+6. Le script de création du premier Super Admin.
+7. Les données de démonstration.
+8. Le fichier .env.example.
+9. Le docker-compose.yml.
+10. La documentation d'installation.
+11. La documentation utilisateur.
+12. Les tests essentiels.
+
+## CONSIGNE FINALE
+
+Commence immédiatement par la PHASE 1.
+
+Présente l'architecture des dossiers, puis crée les fichiers du projet.
+
+Ne te contente pas de m'expliquer ce qu'il faudrait faire : développe réellement l'application.
+
+Si tu travailles dans un environnement disposant d'un terminal et d'un système de fichiers, crée directement le projet et ses fichiers.
+
+Travaille avec une architecture propre, maintenable, évolutive et adaptée à une utilisation réelle dans une organisation professionnelle.
+
+Ne passe pas à la phase suivante tant que la phase en cours n'est pas fonctionnelle et vérifiée.

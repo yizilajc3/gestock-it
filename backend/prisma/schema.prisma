@@ -1,0 +1,14 @@
+// ==========================================================
+// GESTOCK IT - Schéma Prisma
+// Phase 1 : configuration de la source de données uniquement.
+// Le modèle relationnel complet est ajouté en Phase 2.
+// ==========================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}

@@ -1,0 +1,43 @@
+import { useState } from 'react';
+import { Outlet } from 'react-router-dom';
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
+import { useSidebarState } from '@/hooks/useSidebarState';
+import { cn } from '@/lib/utils';
+import { SidebarNav } from './SidebarNav';
+import { Topbar } from './Topbar';
+
+/** Gabarit principal : menu latéral rétractable + barre supérieure + contenu. */
+export function AppLayout() {
+  const { collapsed, toggle } = useSidebarState();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  return (
+    <div className="flex h-dvh overflow-hidden bg-background">
+      <aside
+        className={cn(
+          'hidden shrink-0 border-r border-sidebar-border transition-[width] duration-200 md:block',
+          collapsed ? 'w-16' : 'w-64',
+        )}
+      >
+        <SidebarNav collapsed={collapsed} />
+      </aside>
+
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+        <SheetContent side="left" className="w-72 border-0 p-0 [&>button]:text-sidebar-foreground">
+          <SheetTitle className="sr-only">Menu principal</SheetTitle>
+          <SheetDescription className="sr-only">Navigation dans les modules de GESTOCK IT</SheetDescription>
+          <SidebarNav onNavigate={() => setMobileOpen(false)} />
+        </SheetContent>
+      </Sheet>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Topbar collapsed={collapsed} onToggleSidebar={toggle} onOpenMobileMenu={() => setMobileOpen(true)} />
+        <main className="flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-[1600px] p-4 md:p-6">
+            <Outlet />
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}

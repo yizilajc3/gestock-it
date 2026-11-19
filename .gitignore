@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+coverage/
+.env
+.env.local
+*.log
+uploads/*
+!uploads/.gitkeep
+backups/
+.DS_Store
+.vscode/
