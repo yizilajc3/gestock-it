@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticate, requirePasswordChanged } from '../middlewares/authenticate';
+import { analyticsRouter } from '../modules/analytics/analytics.routes';
 import { articlesRouter } from '../modules/articles/articles.routes';
 import { attachmentsRouter } from '../modules/attachments/attachments.routes';
 import { authRouter } from '../modules/auth/auth.routes';
@@ -48,5 +49,6 @@ protectedRouter.use('/exits', exitsRouter);
 protectedRouter.use('/adjustments', adjustmentsRouter);
 protectedRouter.use('/movements', movementsRouter);
 protectedRouter.use('/stock', stockRouter);
+protectedRouter.use('/analytics', analyticsRouter);
 
 apiRouter.use(protectedRouter);

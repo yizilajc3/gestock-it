@@ -103,6 +103,12 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(0.33 0.05 262);
     --sidebar-ring: oklch(0.6 0.16 258);
+    /* Graphiques (paires validées daltonisme, voir docs/TABLEAU-DE-BORD.md) */
+    --viz-in: #0f7a3a;
+    --viz-out: #f2706b;
+    --viz-1: #2a78d6;
+    --viz-grid: oklch(0.91 0.01 255);
+    --viz-axis: oklch(0.52 0.025 257);
 }
 
 .dark {
@@ -143,6 +149,11 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(1 0 0 / 8%);
     --sidebar-ring: oklch(0.64 0.17 258);
+    --viz-in: #30ad66;
+    --viz-out: #be3a34;
+    --viz-1: #3987e5;
+    --viz-grid: oklch(1 0 0 / 8%);
+    --viz-axis: oklch(0.7 0.025 257);
 }
 
 @layer base {
