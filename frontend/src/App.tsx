@@ -11,11 +11,18 @@ import { LoginPage } from '@/pages/auth/LoginPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { ModulePendingPage } from '@/pages/ModulePendingPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { BeneficiariesPage } from '@/pages/organization/BeneficiariesPage';
+import { OrgLevelPage } from '@/pages/organization/OrgLevelPage';
 
 /** Écrans déjà livrés ; les autres modules du menu affichent une page d'attente. */
 const IMPLEMENTED: Record<string, ReactElement> = {
   '/admin/utilisateurs': <UsersPage />,
   '/admin/roles': <RolesPage />,
+  '/departements': <OrgLevelPage key="department" level="department" />,
+  '/directions': <OrgLevelPage key="direction" level="direction" />,
+  '/unites': <OrgLevelPage key="unit" level="unit" />,
+  '/services': <OrgLevelPage key="service" level="service" />,
+  '/beneficiaires': <BeneficiariesPage />,
 };
 
 export default function App() {

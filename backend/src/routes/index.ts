@@ -1,6 +1,10 @@
 import { Router } from 'express';
 import { authenticate, requirePasswordChanged } from '../middlewares/authenticate';
 import { authRouter } from '../modules/auth/auth.routes';
+import { beneficiariesRouter } from '../modules/beneficiaries/beneficiaries.routes';
+import {
+  departmentsRouter, directionsRouter, organizationRouter, servicesRouter, unitsRouter,
+} from '../modules/organization/org.routes';
 import { rolesRouter } from '../modules/roles/roles.routes';
 import { usersRouter } from '../modules/users/users.routes';
 import { healthRouter } from './health.routes';
@@ -22,5 +26,11 @@ const protectedRouter = Router();
 protectedRouter.use(authenticate, requirePasswordChanged);
 protectedRouter.use('/users', usersRouter);
 protectedRouter.use('/roles', rolesRouter);
+protectedRouter.use('/organization', organizationRouter);
+protectedRouter.use('/departments', departmentsRouter);
+protectedRouter.use('/directions', directionsRouter);
+protectedRouter.use('/units', unitsRouter);
+protectedRouter.use('/services', servicesRouter);
+protectedRouter.use('/beneficiaries', beneficiariesRouter);
 
 apiRouter.use(protectedRouter);
