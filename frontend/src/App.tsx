@@ -13,6 +13,9 @@ import { ModulePendingPage } from '@/pages/ModulePendingPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { BeneficiariesPage } from '@/pages/organization/BeneficiariesPage';
 import { OrgLevelPage } from '@/pages/organization/OrgLevelPage';
+import { ArticleDetailPage } from '@/pages/stock/articles/ArticleDetailPage';
+import { ArticlesPage } from '@/pages/stock/articles/ArticlesPage';
+import { ReferentialPage } from '@/pages/stock/referentials/ReferentialPage';
 
 /** Écrans déjà livrés ; les autres modules du menu affichent une page d'attente. */
 const IMPLEMENTED: Record<string, ReactElement> = {
@@ -23,6 +26,12 @@ const IMPLEMENTED: Record<string, ReactElement> = {
   '/unites': <OrgLevelPage key="unit" level="unit" />,
   '/services': <OrgLevelPage key="service" level="service" />,
   '/beneficiaires': <BeneficiariesPage />,
+  '/articles': <ArticlesPage />,
+  '/categories': <ReferentialPage key="categories" kind="categories" />,
+  '/marques': <ReferentialPage key="brands" kind="brands" />,
+  '/unites-mesure': <ReferentialPage key="units-of-measure" kind="units-of-measure" />,
+  '/fournisseurs': <ReferentialPage key="suppliers" kind="suppliers" />,
+  '/emplacements': <ReferentialPage key="storage-locations" kind="storage-locations" />,
 };
 
 export default function App() {
@@ -51,6 +60,10 @@ export default function App() {
                 }
               />
             ))}
+          <Route
+            path="articles/:id"
+            element={<RequirePermission permission="articles.view"><ArticleDetailPage /></RequirePermission>}
+          />
           <Route path="mon-compte/mot-de-passe" element={<AccountPasswordPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

@@ -87,7 +87,7 @@ gestok-it/
 | 2 | Schéma PostgreSQL et migrations Prisma | ✅ |
 | 3 | Authentification et rôles | ✅ |
 | 4 | Organisation administrative | ✅ |
-| 5 | Gestion des articles | à venir |
+| 5 | Gestion des articles | ✅ |
 | 6 | Gestion des entrées | à venir |
 | 7 | Gestion des sorties | à venir |
 | 8 | Calcul et état du stock | à venir |

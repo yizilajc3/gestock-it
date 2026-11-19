@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import { authenticate, requirePasswordChanged } from '../middlewares/authenticate';
+import { articlesRouter } from '../modules/articles/articles.routes';
 import { authRouter } from '../modules/auth/auth.routes';
 import { beneficiariesRouter } from '../modules/beneficiaries/beneficiaries.routes';
 import {
   departmentsRouter, directionsRouter, organizationRouter, servicesRouter, unitsRouter,
 } from '../modules/organization/org.routes';
+import { referentialOptionsRouter, referentialRouters } from '../modules/referentials/referentials.routes';
 import { rolesRouter } from '../modules/roles/roles.routes';
 import { usersRouter } from '../modules/users/users.routes';
 import { healthRouter } from './health.routes';
@@ -32,5 +34,8 @@ protectedRouter.use('/directions', directionsRouter);
 protectedRouter.use('/units', unitsRouter);
 protectedRouter.use('/services', servicesRouter);
 protectedRouter.use('/beneficiaries', beneficiariesRouter);
+protectedRouter.use('/referentials', referentialOptionsRouter);
+for (const [path, router] of Object.entries(referentialRouters)) protectedRouter.use(`/${path}`, router);
+protectedRouter.use('/articles', articlesRouter);
 
 apiRouter.use(protectedRouter);
