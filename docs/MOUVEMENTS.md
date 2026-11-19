@@ -39,6 +39,26 @@ facultatif à 2 décimales). Un article ne peut figurer qu'une fois par bon.
 période), formulaire de saisie avec recherche d'article et aperçu du stock après validation,
 détail du bon, **Bons d'entrée** (accès direct aux PDF).
 
+## Sorties
+
+Champs : date, bénéficiaire (recherche par matricule, nom, postnom, prénom), motif (liste de motifs
+courants ou saisie libre), observation, lignes (article actif, quantité entière > 0).
+
+- Le **département, la direction, l'unité et le service** sont repris automatiquement de la fiche du
+  bénéficiaire au moment de la sortie (les valeurs éventuellement envoyées par le client sont
+  ignorées) et figés sur le bon : les statistiques restent exactes même après une mutation.
+- Un bénéficiaire désactivé, ou rattaché à un élément désactivé, est refusé.
+- L'interface affiche le stock disponible et le stock après sortie, et bloque une quantité
+  supérieure au disponible. L'API refait le contrôle **sous verrou** : si un autre gestionnaire a
+  sorti le même article entre-temps, la sortie est refusée (409 `STOCK_INSUFFISANT`) avec le détail
+  par article, les lignes concernées sont signalées et leur stock relu.
+- Deux sorties simultanées des dernières unités : une seule aboutit (testé).
+- Le GESMAT valide directement ; son identité, la date et l'heure sont enregistrées.
+- Bon de sortie PDF avec rattachement complet du bénéficiaire et signatures gestionnaire / bénéficiaire.
+
+API : `GET/POST /api/exits`, `GET /api/exits/:id`, `GET /api/exits/:id/pdf`,
+`POST /api/exits/:id/cancel`, filtres `beneficiaryId`, `departmentId`, `serviceId`, `articleId`, période.
+
 ## Pièces justificatives
 
 - Formats : PDF, PNG, JPEG, **vérifiés par la signature du fichier** (un exécutable renommé en

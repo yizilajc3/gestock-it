@@ -17,6 +17,7 @@ import { ArticleDetailPage } from '@/pages/stock/articles/ArticleDetailPage';
 import { ArticlesPage } from '@/pages/stock/articles/ArticlesPage';
 import { ReferentialPage } from '@/pages/stock/referentials/ReferentialPage';
 import { EntryFormPage } from '@/pages/movements/EntryFormPage';
+import { ExitFormPage } from '@/pages/movements/ExitFormPage';
 import { MovementDetailPage } from '@/pages/movements/MovementDetailPage';
 import { MovementsListPage } from '@/pages/movements/MovementsListPage';
 
@@ -31,6 +32,8 @@ const IMPLEMENTED: Record<string, ReactElement> = {
   '/beneficiaires': <BeneficiariesPage />,
   '/articles': <ArticlesPage />,
   '/entrees': <MovementsListPage key="entrees" type="ENTREE" title="Entrées de stock" description="Réceptions de marchandises validées par le gestionnaire." />,
+  '/sorties': <MovementsListPage key="sorties" type="SORTIE" title="Sorties de stock" description="Sorties vers les bénéficiaires, validées par le gestionnaire." />,
+  '/bons-sortie': <MovementsListPage key="bons-sortie" type="SORTIE" vouchers title="Bons de sortie" description="Consultation et impression des bons de sortie (PDF)." />,
   '/bons-entree': <MovementsListPage key="bons-entree" type="ENTREE" vouchers title="Bons d'entrée" description="Consultation et impression des bons d'entrée (PDF)." />,
   '/categories': <ReferentialPage key="categories" kind="categories" />,
   '/marques': <ReferentialPage key="brands" kind="brands" />,
@@ -72,6 +75,10 @@ export default function App() {
           <Route
             path="entrees/nouvelle"
             element={<RequirePermission permission="entries.create"><EntryFormPage /></RequirePermission>}
+          />
+          <Route
+            path="sorties/nouvelle"
+            element={<RequirePermission permission="exits.create"><ExitFormPage /></RequirePermission>}
           />
           <Route
             path="mouvements/:id"
