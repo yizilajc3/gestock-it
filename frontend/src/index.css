@@ -159,3 +159,10 @@
     @apply font-sans;
   }
 }
+
+/* Impression des états et rapports : fond blanc, pas de navigation */
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  html, body { background: #fff !important; color: #000 !important; }
+  [data-sonner-toaster] { display: none !important; }
+}

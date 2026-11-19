@@ -18,6 +18,8 @@ import { ArticlesPage } from '@/pages/stock/articles/ArticlesPage';
 import { ReferentialPage } from '@/pages/stock/referentials/ReferentialPage';
 import { EntryFormPage } from '@/pages/movements/EntryFormPage';
 import { ExitFormPage } from '@/pages/movements/ExitFormPage';
+import { AdjustmentFormPage } from '@/pages/movements/AdjustmentFormPage';
+import { StockStatePage } from '@/pages/reports/StockStatePage';
 import { MovementDetailPage } from '@/pages/movements/MovementDetailPage';
 import { MovementsListPage } from '@/pages/movements/MovementsListPage';
 
@@ -34,6 +36,10 @@ const IMPLEMENTED: Record<string, ReactElement> = {
   '/entrees': <MovementsListPage key="entrees" type="ENTREE" title="Entrées de stock" description="Réceptions de marchandises validées par le gestionnaire." />,
   '/sorties': <MovementsListPage key="sorties" type="SORTIE" title="Sorties de stock" description="Sorties vers les bénéficiaires, validées par le gestionnaire." />,
   '/bons-sortie': <MovementsListPage key="bons-sortie" type="SORTIE" vouchers title="Bons de sortie" description="Consultation et impression des bons de sortie (PDF)." />,
+  '/regularisations': <MovementsListPage key="regularisations" type="REGULARISATION" title="Régularisations" description="Corrections de stock justifiées (inventaires, casse, pertes, erreurs)." />,
+  '/mouvements': <MovementsListPage key="mouvements" title="Historique des mouvements" description="Toutes les entrées, sorties et régularisations, validées ou annulées." />,
+  '/rapports/mouvements': <MovementsListPage key="rapport-mouvements" title="Historique des mouvements" description="Rapport des mouvements par période, type et statut." />,
+  '/rapports/etat-stock': <StockStatePage />,
   '/bons-entree': <MovementsListPage key="bons-entree" type="ENTREE" vouchers title="Bons d'entrée" description="Consultation et impression des bons d'entrée (PDF)." />,
   '/categories': <ReferentialPage key="categories" kind="categories" />,
   '/marques': <ReferentialPage key="brands" kind="brands" />,
@@ -79,6 +85,10 @@ export default function App() {
           <Route
             path="sorties/nouvelle"
             element={<RequirePermission permission="exits.create"><ExitFormPage /></RequirePermission>}
+          />
+          <Route
+            path="regularisations/nouvelle"
+            element={<RequirePermission permission="adjustments.create"><AdjustmentFormPage /></RequirePermission>}
           />
           <Route
             path="mouvements/:id"

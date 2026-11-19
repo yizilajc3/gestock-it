@@ -23,7 +23,7 @@ export function Topbar({ collapsed, onToggleSidebar, onOpenMobileMenu }: TopbarP
   const initials = user ? `${user.firstName[0] ?? ''}${user.lastName[0] ?? ''}`.toUpperCase() : '';
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-card/95 px-3 backdrop-blur md:px-4">
+    <header className="sticky top-0 z-30 flex h-14 print:hidden shrink-0 items-center gap-2 border-b bg-card/95 px-3 backdrop-blur md:px-4">
       <Button variant="ghost" size="icon" className="md:hidden" onClick={onOpenMobileMenu} aria-label="Ouvrir le menu">
         <Menu />
       </Button>

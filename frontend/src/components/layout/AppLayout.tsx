@@ -12,10 +12,10 @@ export function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-background">
+    <div className="flex h-dvh overflow-hidden bg-background print:block print:h-auto print:overflow-visible">
       <aside
         className={cn(
-          'hidden shrink-0 border-r border-sidebar-border transition-[width] duration-200 md:block',
+          'hidden shrink-0 border-r border-sidebar-border transition-[width] duration-200 md:block print:hidden',
           collapsed ? 'w-16' : 'w-64',
         )}
       >
@@ -32,7 +32,7 @@ export function AppLayout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar collapsed={collapsed} onToggleSidebar={toggle} onOpenMobileMenu={() => setMobileOpen(true)} />
-        <main className="flex-1 overflow-y-auto">
+        <main className="flex-1 overflow-y-auto print:overflow-visible">
           <div className="mx-auto w-full max-w-[1600px] p-4 md:p-6">
             <Outlet />
           </div>

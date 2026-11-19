@@ -90,7 +90,7 @@ gestok-it/
 | 5 | Gestion des articles | ✅ |
 | 6 | Gestion des entrées | ✅ |
 | 7 | Gestion des sorties | ✅ |
-| 8 | Calcul et état du stock | à venir |
+| 8 | Calcul et état du stock | ✅ |
 | 9 | Tableau de bord | à venir |
 | 10 | Statistiques de consommation | à venir |
 | 11 | Alertes automatiques et emails | à venir |

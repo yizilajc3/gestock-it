@@ -59,6 +59,42 @@ courants ou saisie libre), observation, lignes (article actif, quantité entièr
 API : `GET/POST /api/exits`, `GET /api/exits/:id`, `GET /api/exits/:id/pdf`,
 `POST /api/exits/:id/cancel`, filtres `beneficiaryId`, `departmentId`, `serviceId`, `articleId`, période.
 
+## Régularisations et inventaires
+
+Seule manière de corriger un stock (le stock initial et les bons validés sont immuables).
+Justification d'au moins 10 caractères, pièce justificative possible (PV d'inventaire).
+
+- **Mode inventaire** : on saisit la quantité physiquement comptée ; l'écart avec le stock
+  théorique est calculé (+ ajout / − retrait). Une ligne sans écart est refusée.
+- **Mode correction manuelle** : ajout ou retrait d'une quantité.
+- Un retrait supérieur au disponible est refusé (contrôle sous verrou).
+
+API : `GET/POST /api/adjustments`, `GET /api/adjustments/:id`, `/pdf`, `/cancel`.
+
+## État du stock
+
+`GET /api/stock/state` (`stock.view`) recalcule l'état **depuis les mouvements validés** :
+
+```
+Stock disponible = Stock initial + Entrées − Sorties ± Ajustements
+```
+
+- Colonnes : code, désignation, catégorie, unité, stock initial (ou stock au début de la période),
+  entrées, sorties, ajustements, stock disponible, seuil minimum, état.
+- Filtres : recherche, catégorie, nature, état, statut de l'article, **période** (`from`, `to`) :
+  stock d'ouverture = initial + mouvements antérieurs ; colonnes = mouvements de la période ;
+  disponible = stock à la fin de la période.
+- Totaux et répartition par état ; impression (mise en page A4 paysage).
+- Requête SQL entièrement paramétrée (testée contre l'injection SQL).
+
+`GET /api/stock/integrity` compare le solde maintenu par les triggers au recalcul complet : l'écran
+« État du stock » affiche « Cohérence vérifiée » ou le nombre d'écarts.
+
+## Historique des mouvements
+
+`/mouvements` : toutes les entrées, sorties et régularisations (validées ou annulées), filtres
+type, statut, période, recherche (n°, facture, fournisseur, bénéficiaire, matricule, article).
+
 ## Pièces justificatives
 
 - Formats : PDF, PNG, JPEG, **vérifiés par la signature du fichier** (un exécutable renommé en

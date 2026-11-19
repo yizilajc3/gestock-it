@@ -12,6 +12,7 @@ import {
 } from '../modules/movements/movements.routes';
 import { referentialOptionsRouter, referentialRouters } from '../modules/referentials/referentials.routes';
 import { rolesRouter } from '../modules/roles/roles.routes';
+import { stockRouter } from '../modules/stock/stock.routes';
 import { usersRouter } from '../modules/users/users.routes';
 import { healthRouter } from './health.routes';
 
@@ -46,5 +47,6 @@ protectedRouter.use('/entries', entriesRouter);
 protectedRouter.use('/exits', exitsRouter);
 protectedRouter.use('/adjustments', adjustmentsRouter);
 protectedRouter.use('/movements', movementsRouter);
+protectedRouter.use('/stock', stockRouter);
 
 apiRouter.use(protectedRouter);
