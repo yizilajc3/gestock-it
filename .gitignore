@@ -5,9 +5,9 @@ coverage/
 .env
 .env.local
 *.log
-uploads/*
-!uploads/.gitkeep
+**/uploads/*
+!**/uploads/.gitkeep
 backups/
 .DS_Store
 .vscode/
-uploads-test/
+**/uploads-test/
