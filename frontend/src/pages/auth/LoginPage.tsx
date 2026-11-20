@@ -13,17 +13,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
 import { getErrorMessage } from '@/lib/api';
+import { safeRedirect } from '@/lib/redirect';
 
 const schema = z.object({
   email: z.string().trim().min(1, "L'email est requis").email('Adresse email invalide'),
   password: z.string().min(1, 'Le mot de passe est requis'),
 });
 type Values = z.infer<typeof schema>;
-
-/** N'accepte que des redirections internes (pas de redirection ouverte vers un autre site). */
-function safeRedirect(value: string | null) {
-  return value && value.startsWith('/') && !value.startsWith('//') ? value : '/';
-}
 
 export function LoginPage() {
   const { status, login } = useAuth();

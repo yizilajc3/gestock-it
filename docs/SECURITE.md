@@ -1,0 +1,91 @@
+# Sécurité, tests et sauvegardes
+
+## 1. Mesures de sécurité en place
+
+| Domaine | Mesure |
+|---|---|
+| Mots de passe | Argon2id ; politique 10 caractères, majuscule, minuscule, chiffre (identique côté API et interface) ; changement imposé à la première connexion |
+| Connexion | Limitation de débit sur `/auth/login` ; verrouillage du compte après 5 échecs ; messages d'erreur génériques (pas d'énumération des comptes) |
+| Sessions | Jeton d'accès JWT de 15 min gardé en mémoire (jamais dans `localStorage`) ; jeton de rafraîchissement en cookie `httpOnly`, `SameSite=Strict`, limité à `/api/auth`, stocké haché, à rotation avec détection de réutilisation ; déconnexion après 30 min d'inactivité |
+| Autorisations | Contrôle **côté API** de chaque route d'écriture (`requirePermission`) ; le rôle ADMIN est strictement en lecture seule ; l'interface masque les actions mais ne fait jamais foi |
+| Entrées | Validation Zod de tous les corps et paramètres ; requêtes Prisma paramétrées (pas d'injection SQL) ; corps JSON limité à 1 Mo (413 au-delà) ; JSON malformé → 400 |
+| Fichiers | Type vérifié par les octets magiques (PDF, JPEG, PNG) et non par l'extension ; taille limitée ; noms aléatoires ; servis uniquement après authentification |
+| Intégrité | Déclencheurs PostgreSQL : soldes calculés en base sous verrou, mouvements et journal d'audit non modifiables, stock initial figé ; vue de contrôle `v_stock_state` |
+| Erreurs | Aucune pile ni message interne renvoyé au client (code + message en français) |
+| En-têtes HTTP | API : Helmet. Interface (nginx) : CSP stricte `script-src 'self'` (le script de thème est un fichier, plus aucun script en ligne), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `server_tokens off` |
+| Secrets | Fichiers `.env` jamais versionnés ; mot de passe SMTP chiffré en base (AES-256-GCM) ; secrets masqués dans le journal d'audit |
+
+## 2. Tests automatisés
+
+```bash
+cd backend && npm test      # 160 tests (API + base PostgreSQL de test)
+cd frontend && npm test     # 11 tests (logique pure de l'interface)
+```
+
+`backend/tests/security.test.ts` **parcourt automatiquement toutes les routes d'écriture** de l'application (65 au moment de la Phase 14) et vérifie :
+
+- qu'un compte **ADMIN** reçoit 403 sur chacune d'elles (seules exceptions : connexion, déconnexion, changement de son propre mot de passe, lecture de ses notifications) ;
+- qu'un compte **GESMAT** reçoit 403 sur les routes d'administration (utilisateurs, rôles, paramètres) ;
+- les en-têtes de sécurité, le rejet d'un JSON malformé ou trop volumineux, l'absence de fuite d'erreur interne, la neutralité des recherches face à des tentatives d'injection SQL et le rejet d'un jeton falsifié.
+
+Une nouvelle route ajoutée sans contrôle de permission fait donc échouer la suite.
+
+## 3. Audit des dépendances (`npm audit --omit=dev`)
+
+- **Interface** : 0 vulnérabilité.
+- **API** : 4 alertes « high » qui concernent **uniquement l'outillage de configuration de la CLI Prisma** (`@prisma/config` → `effect`, `deepmerge-ts`). Ce code ne s'exécute qu'au moment des commandes `prisma migrate` / `generate`, avec des fichiers de configuration du projet ; il ne reçoit jamais de données d'utilisateurs. La correction impose Prisma 7 (changement majeur). **Risque accepté**, à réévaluer lors de la montée de version de Prisma.
+- La dépendance `uuid` d'ExcelJS est forcée en version corrigée (`overrides` dans `backend/package.json`).
+
+## 4. Sauvegarde et restauration
+
+Les scripts sont dans `scripts/`, en version Bash (Linux) et PowerShell (Windows).
+
+### Sauvegarder
+
+```bash
+./scripts/backup.sh                                    # vers ./backups
+BACKUP_DIR=/srv/sauvegardes RETENTION_DAYS=60 ./scripts/backup.sh
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\backup.ps1 -BackupDir D:\Sauvegardes -RetentionDays 60
+```
+
+Chaque sauvegarde produit :
+
+- `gestock_AAAAMMJJ_HHMMSS.dump` : la base (format personnalisé `pg_dump`, compressé, relu par `pg_restore --list`) ;
+- `..._uploads.tar.gz` : les pièces justificatives ;
+- `.sha256` : les empreintes de contrôle.
+
+Les fichiers plus anciens que la rétention (30 jours par défaut) sont supprimés.
+
+Planification conseillée : chaque nuit, avec une copie du dossier de sauvegarde **hors du serveur**.
+
+```cron
+# crontab -e (Linux)
+30 2 * * * cd /opt/gestock-it && ./scripts/backup.sh >> backups/backup.log 2>&1
+```
+
+### Vérifier une sauvegarde (sans risque)
+
+```bash
+./scripts/restore.sh backups/gestock_20261120_023000.dump --verify
+```
+
+```powershell
+.\scripts\restore.ps1 -File .\backups\gestock_20261120_023000.dump -Verify
+```
+
+La sauvegarde est restaurée dans une base **temporaire**. Le script compare le nombre d'articles, de mouvements, de lignes d'audit et d'utilisateurs avec la base en service, et contrôle que tous les stocks concordent avec l'historique des mouvements. La base temporaire est ensuite supprimée. À faire au moins une fois par mois.
+
+### Restaurer (remplace la base)
+
+```bash
+./scripts/restore.sh backups/gestock_20261120_023000.dump
+```
+
+Le script :
+
+1. demande de taper `RESTAURER` (`--yes` / `-Force` pour l'automatiser) ;
+2. fait une sauvegarde de sécurité de la base actuelle dans `backups/avant-restauration` ;
+3. arrête l'API, remplace la base et les pièces justificatives, puis redémarre l'API.

@@ -60,9 +60,18 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     }
   }
 
-  // Corps JSON mal formé
+  // Corps JSON mal formé ou trop volumineux
   if (err?.type === 'entity.parse.failed') {
     res.status(400).json({ success: false, code: 'JSON_INVALIDE', message: 'Le corps de la requête est mal formé' });
+    return;
+  }
+  if (err?.type === 'entity.too.large') {
+    res.status(413).json({ success: false, code: 'REQUETE_TROP_VOLUMINEUSE', message: 'Les données envoyées sont trop volumineuses' });
+    return;
+  }
+  // Autres erreurs client signalées par les intergiciels (encodage, type de contenu...)
+  if (typeof err?.status === 'number' && err.status >= 400 && err.status < 500 && err.expose) {
+    res.status(err.status).json({ success: false, code: 'REQUETE_INVALIDE', message: 'Requête invalide' });
     return;
   }
 

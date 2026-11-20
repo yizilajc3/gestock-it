@@ -5,19 +5,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { fmtMoney, type StockDirection } from '@/types/movements';
+import { inventoryGap, lineProblem, parseQty, type EditableLine, type LinesMode } from '@/lib/lines';
 import type { Article } from '@/types/stock';
 import { ArticlePicker } from './ArticlePicker';
-
-export interface EditableLine {
-  article: Article;
-  quantity: string;
-  unitPrice: string;
-  direction: StockDirection;
-  /** Inventaire : quantité physiquement comptée (l'écart donne le sens et la quantité) */
-  counted?: string;
-}
-
-export type LinesMode = 'entry' | 'exit' | 'adjustment';
 
 interface Props {
   mode: LinesMode;
@@ -28,27 +18,6 @@ interface Props {
   lineErrors?: Record<string, string>;
   /** Mode inventaire (régularisation) : saisie de la quantité comptée */
   inventory?: boolean;
-}
-
-export const parseQty = (v: string | undefined) => (v !== undefined && /^\d+$/.test(v.trim()) ? Number(v) : NaN);
-
-/** Écart d'inventaire : compté − disponible (positif = ajout, négatif = retrait). */
-export const inventoryGap = (l: EditableLine) => parseQty(l.counted) - l.article.quantity;
-
-/** Contrôle local d'une ligne (l'API refait TOUJOURS le contrôle sous verrou). */
-export function lineProblem(l: EditableLine, mode: LinesMode, inventory = false): string | null {
-  if (inventory) {
-    const c = parseQty(l.counted);
-    if (!Number.isInteger(c)) return 'Quantité comptée requise (entier ≥ 0)';
-    if (c === l.article.quantity) return 'Aucun écart : retirez cette ligne';
-    return null;
-  }
-  const q = parseQty(l.quantity);
-  if (!Number.isInteger(q) || q <= 0) return 'Quantité entière > 0 requise';
-  const out = mode === 'exit' || (mode === 'adjustment' && l.direction === 'SORTANT');
-  if (out && q > l.article.quantity) return `Stock insuffisant (disponible : ${l.article.quantity})`;
-  if (mode === 'entry' && l.unitPrice.trim() && !/^\d+([.,]\d{1,2})?$/.test(l.unitPrice.trim())) return 'Prix invalide (2 décimales max.)';
-  return null;
 }
 
 export function MovementLinesEditor({ mode, lines, onChange, error, lineErrors = {}, inventory = false }: Props) {
@@ -215,18 +184,4 @@ export function MovementLinesEditor({ mode, lines, onChange, error, lineErrors =
   );
 }
 
-/** Convertit les lignes éditées au format de l'API. */
-export function toApiLines(lines: EditableLine[], mode: LinesMode, inventory = false) {
-  return lines.map((l) => {
-    if (inventory) {
-      const gap = inventoryGap(l);
-      return { articleId: l.article.id, quantity: Math.abs(gap), direction: gap > 0 ? 'ENTRANT' : 'SORTANT' };
-    }
-    return {
-      articleId: l.article.id,
-      quantity: parseQty(l.quantity),
-      ...(mode === 'entry' && l.unitPrice.trim() ? { unitPrice: Number(l.unitPrice.replace(',', '.')) } : {}),
-      ...(mode === 'adjustment' ? { direction: l.direction } : {}),
-    };
-  });
-}
+export { inventoryGap, lineProblem, parseQty, toApiLines, type EditableLine, type LinesMode } from '@/lib/lines';

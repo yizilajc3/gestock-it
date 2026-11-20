@@ -4,7 +4,7 @@ Application web de gestion de stock informatique : articles, entrées, sorties, 
 alertes, rapports et audit, avec contrôle d'accès par rôles (Super Administrateur, Administrateur
 en lecture seule, Gestionnaire des matériels - GESMAT).
 
-> **État : Phase 13 / 15 - Rapports PDF et Excel.** Documentation : [architecture](docs/ARCHITECTURE.md), [base de données](docs/BASE-DE-DONNEES.md), [authentification](docs/AUTHENTIFICATION.md), [organisation](docs/ORGANISATION.md), [articles](docs/ARTICLES.md), [mouvements](docs/MOUVEMENTS.md), [tableau de bord](docs/TABLEAU-DE-BORD.md), [alertes](docs/ALERTES.md), [audit](docs/AUDIT.md), [rapports](docs/RAPPORTS.md).
+> **État : Phase 14 / 15 - Tests, sécurisation et sauvegardes.** Documentation : [architecture](docs/ARCHITECTURE.md), [base de données](docs/BASE-DE-DONNEES.md), [authentification](docs/AUTHENTIFICATION.md), [organisation](docs/ORGANISATION.md), [articles](docs/ARTICLES.md), [mouvements](docs/MOUVEMENTS.md), [tableau de bord](docs/TABLEAU-DE-BORD.md), [alertes](docs/ALERTES.md), [audit](docs/AUDIT.md), [rapports](docs/RAPPORTS.md), [sécurité et sauvegardes](docs/SECURITE.md).
 
 ## Stack
 
