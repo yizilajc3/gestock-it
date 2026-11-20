@@ -56,11 +56,27 @@ if (-not $Force) {
   $answer = Read-Host "La base $dbName va être REMPLACÉE. Tapez RESTAURER pour confirmer"
   if ($answer -ne 'RESTAURER') { Write-Host 'Annulé.'; return }
 }
+Write-Host 'Sauvegarde de sécurité de la base actuelle...'
 & "$PSScriptRoot\backup.ps1" -BackupDir '.\backups\avant-restauration' | Out-Null
+
+$running = (docker compose ps --status running --services) -contains 'backend'
+if ($running) { docker compose stop backend | Out-Null }
+
+Write-Host 'Restauration...'
 Invoke-Psql 'postgres' "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$dbName' AND pid <> pg_backend_pid()" | Out-Null
 Invoke-Psql 'postgres' "DROP DATABASE `"$dbName`"" | Out-Null
 Invoke-Psql 'postgres' "CREATE DATABASE `"$dbName`"" | Out-Null
 Restore-Into $dbName
+
 $uploads = $File -replace '\.dump$', '_uploads.tar.gz'
-if (Test-Path $uploads) { tar -xzf $uploads -C backend }
+if ($running) {
+  docker compose start backend | Out-Null
+  if (Test-Path $uploads) {
+    docker compose cp $uploads "backend:/tmp/uploads.tar.gz" | Out-Null
+    # Le fichier copié appartient à root : extraction en root puis propriété rendue à l'utilisateur de l'API
+    docker compose exec -T -u root backend sh -c 'rm -rf /app/uploads/* && tar -xzf /tmp/uploads.tar.gz -C /app && chown -R app:app /app/uploads && rm -f /tmp/uploads.tar.gz'
+  }
+} elseif (Test-Path $uploads) {
+  tar -xzf $uploads -C backend
+}
 Write-Host "Restauration terminée : $(Get-Counts $dbName)"

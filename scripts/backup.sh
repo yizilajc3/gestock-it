@@ -13,6 +13,8 @@
 # À planifier chaque nuit (cron, Planificateur de tâches Windows).
 # =====================================================================
 set -euo pipefail
+# Git Bash (Windows) : ne pas convertir les chemins des conteneurs (/app...)
+export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/.."
 
 [ -f .env ] && set -a && . ./.env && set +a

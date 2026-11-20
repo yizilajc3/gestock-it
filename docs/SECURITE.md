@@ -6,7 +6,7 @@
 |---|---|
 | Mots de passe | Argon2id ; politique 10 caractères, majuscule, minuscule, chiffre (identique côté API et interface) ; changement imposé à la première connexion |
 | Connexion | Limitation de débit sur `/auth/login` ; verrouillage du compte après 5 échecs ; messages d'erreur génériques (pas d'énumération des comptes) |
-| Sessions | Jeton d'accès JWT de 15 min gardé en mémoire (jamais dans `localStorage`) ; jeton de rafraîchissement en cookie `httpOnly`, `SameSite=Strict`, limité à `/api/auth`, stocké haché, à rotation avec détection de réutilisation ; déconnexion après 30 min d'inactivité |
+| Sessions | Jeton d'accès JWT de 15 min gardé en mémoire (jamais dans `localStorage`) ; jeton de rafraîchissement en cookie `httpOnly`, `SameSite=Strict`, limité à `/api/auth`, stocké haché, à rotation avec détection de réutilisation, attribut `Secure` en production (`COOKIE_SECURE`) ; déconnexion après 30 min d'inactivité |
 | Autorisations | Contrôle **côté API** de chaque route d'écriture (`requirePermission`) ; le rôle ADMIN est strictement en lecture seule ; l'interface masque les actions mais ne fait jamais foi |
 | Entrées | Validation Zod de tous les corps et paramètres ; requêtes Prisma paramétrées (pas d'injection SQL) ; corps JSON limité à 1 Mo (413 au-delà) ; JSON malformé → 400 |
 | Fichiers | Type vérifié par les octets magiques (PDF, JPEG, PNG) et non par l'extension ; taille limitée ; noms aléatoires ; servis uniquement après authentification |

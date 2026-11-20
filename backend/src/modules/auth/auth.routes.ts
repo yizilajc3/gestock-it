@@ -1,6 +1,6 @@
 import { Router, type CookieOptions, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
-import { env, isProd } from '../../config/env';
+import { cookieSecure, env } from '../../config/env';
 import { authenticate } from '../../middlewares/authenticate';
 import { clientInfo, currentUser } from '../../utils/request';
 import { changePasswordSchema, loginSchema } from './auth.schemas';
@@ -11,7 +11,7 @@ export const REFRESH_COOKIE = 'gestock_rt';
 /** Cookie httpOnly : le jeton de rafraîchissement n'est jamais lisible par JavaScript. */
 const cookieOptions: CookieOptions = {
   httpOnly: true,
-  secure: isProd,
+  secure: cookieSecure,
   sameSite: 'strict',
   path: '/api/auth',
 };

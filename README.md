@@ -4,7 +4,8 @@ Application web de gestion de stock informatique : articles, entrées, sorties, 
 alertes, rapports et audit, avec contrôle d'accès par rôles (Super Administrateur, Administrateur
 en lecture seule, Gestionnaire des matériels - GESMAT).
 
-> **État : Phase 14 / 15 - Tests, sécurisation et sauvegardes.** Documentation : [architecture](docs/ARCHITECTURE.md), [base de données](docs/BASE-DE-DONNEES.md), [authentification](docs/AUTHENTIFICATION.md), [organisation](docs/ORGANISATION.md), [articles](docs/ARTICLES.md), [mouvements](docs/MOUVEMENTS.md), [tableau de bord](docs/TABLEAU-DE-BORD.md), [alertes](docs/ALERTES.md), [audit](docs/AUDIT.md), [rapports](docs/RAPPORTS.md), [sécurité et sauvegardes](docs/SECURITE.md).
+> **Version 1.0 - les 15 phases sont terminées.** Mise en service : [installation en production](docs/INSTALLATION.md) · [guide utilisateur](docs/GUIDE-UTILISATEUR.md).
+> Documentation technique : [architecture](docs/ARCHITECTURE.md), [base de données](docs/BASE-DE-DONNEES.md), [authentification](docs/AUTHENTIFICATION.md), [organisation](docs/ORGANISATION.md), [articles](docs/ARTICLES.md), [mouvements](docs/MOUVEMENTS.md), [tableau de bord](docs/TABLEAU-DE-BORD.md), [alertes](docs/ALERTES.md), [audit](docs/AUDIT.md), [rapports](docs/RAPPORTS.md), [sécurité et sauvegardes](docs/SECURITE.md).
 
 ## Stack
 
@@ -75,6 +76,7 @@ Le tableau de bord affiche l'état réel de l'API et de PostgreSQL (bouton « V�
 
 ```bash
 cd backend && npm test        # Vitest + Supertest, base dédiée gestock_it_test (créée automatiquement)
+cd frontend && npm test       # tests de la logique de l'interface
 cd frontend && npm run build  # contrôle des types + build de production
 ```
 
@@ -83,8 +85,12 @@ cd frontend && npm run build  # contrôle des types + build de production
 ```bash
 cp .env.example .env    # puis remplacer TOUS les secrets
 docker compose --profile full up -d --build
-# Application : http://localhost:8080
+# Application : http://localhost:8080 (migrations, données de référence et premier
+# Super Administrateur créés automatiquement au démarrage)
 ```
+
+Procédure complète (HTTPS, mises à jour, exploitation, dépannage) : [docs/INSTALLATION.md](docs/INSTALLATION.md).
+Sauvegardes : `./scripts/backup.sh` / `./scripts/restore.sh` (voir [docs/SECURITE.md](docs/SECURITE.md)).
 
 ## Scripts utiles (backend)
 
@@ -96,7 +102,7 @@ docker compose --profile full up -d --build
 | `npm run prisma:migrate` | Créer / appliquer une migration (dev) |
 | `npm run prisma:studio` | Explorer la base |
 | `npm run seed` | Référence + Super Admin + données de démonstration |
-| `npm run seed:base` | Référence + Super Admin uniquement (production) |
+| `npm run seed:base` | Référence + Super Admin uniquement (production hors Docker) |
 | `npm run create:superadmin` | Créer le premier Super Administrateur |
 | `npm run db:reset` | Base vide + migrations + seed (**efface tout**, développement) |
 | `npm run typecheck` | Contrôle des types (code, seed, tests) |

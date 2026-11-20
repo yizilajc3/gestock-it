@@ -32,8 +32,15 @@ if ($LASTEXITCODE -ne 0) { throw "pg_dump a échoué" }
 docker compose cp "db:/tmp/$dumpName" (Join-Path $BackupDir $dumpName) | Out-Null
 docker compose exec -T db rm -f "/tmp/$dumpName"
 
-if (Test-Path backend\uploads) {
-  tar -czf (Join-Path $BackupDir "gestock_${stamp}_uploads.tar.gz") -C backend uploads
+# Pièces justificatives : volume Docker (déploiement) ou dossier local (développement)
+$uploadsArchive = Join-Path $BackupDir "gestock_${stamp}_uploads.tar.gz"
+$running = docker compose ps --status running --services
+if ($running -contains 'backend') {
+  docker compose exec -T backend tar -czf /tmp/uploads.tar.gz uploads
+  docker compose cp "backend:/tmp/uploads.tar.gz" $uploadsArchive | Out-Null
+  docker compose exec -T backend rm -f /tmp/uploads.tar.gz
+} elseif (Test-Path backend\uploads) {
+  tar -czf $uploadsArchive -C backend uploads
 }
 
 Get-ChildItem $BackupDir -Filter "gestock_$stamp*" | ForEach-Object {

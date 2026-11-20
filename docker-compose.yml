@@ -1,14 +1,23 @@
+# =====================================================================
+# GESTOCK IT
+#   Développement : docker compose up -d db          (PostgreSQL seul)
+#   Production    : docker compose --profile full up -d --build
+# Variables : fichier .env à la racine (voir .env.example)
+# =====================================================================
 services:
   db:
     image: postgres:16-alpine
-    container_name: gestock-db
+    container_name: ${GESTOCK_INSTANCE:-gestock}-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-gestock}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gestock}
       POSTGRES_DB: ${POSTGRES_DB:-gestock_it}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      # Accessible uniquement depuis le serveur lui-même (outils d'administration, sauvegardes)
+      # (IPv4 et IPv6 : « localhost » peut désigner l'une ou l'autre)
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+      - "[::1]:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -19,7 +28,7 @@ services:
 
   backend:
     build: ./backend
-    container_name: gestock-backend
+    container_name: ${GESTOCK_INSTANCE:-gestock}-backend
     restart: unless-stopped
     profiles: ["full"]
     depends_on:
@@ -28,22 +37,40 @@ services:
     environment:
       NODE_ENV: production
       PORT: 4000
+      TZ: ${TZ:-Africa/Kinshasa}
       DATABASE_URL: postgresql://${POSTGRES_USER:-gestock}:${POSTGRES_PASSWORD:-gestock}@db:5432/${POSTGRES_DB:-gestock_it}?schema=public
+      # Adresse publique (navigateur) : CORS et liens dans les emails
+      CORS_ORIGIN: ${PUBLIC_URL:-http://localhost:8080}
+      APP_URL: ${PUBLIC_URL:-http://localhost:8080}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
-      CORS_ORIGIN: http://localhost:${FRONTEND_PORT:-8080}
-    ports:
-      - "${BACKEND_PORT:-4000}:4000"
+      SETTINGS_ENCRYPTION_KEY: ${SETTINGS_ENCRYPTION_KEY:-}
+      SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-30}
+      LOGIN_RATE_LIMIT: ${LOGIN_RATE_LIMIT:-20}
+      UPLOAD_DIR: uploads
+      UPLOAD_MAX_SIZE_MB: ${UPLOAD_MAX_SIZE_MB:-5}
+      MAIL_TRANSPORT: ${MAIL_TRANSPORT:-smtp}
+      JOBS_ENABLED: "true"
+      # Premier Super Administrateur (créé au premier démarrage seulement)
+      SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:-}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-}
+      SUPERADMIN_FIRST_NAME: ${SUPERADMIN_FIRST_NAME:-Super}
+      SUPERADMIN_LAST_NAME: ${SUPERADMIN_LAST_NAME:-Administrateur}
+    # Pas de port publié : l'API n'est joignable qu'à travers nginx (/api)
+    expose:
+      - "4000"
     volumes:
       - uploads:/app/uploads
 
   frontend:
     build: ./frontend
-    container_name: gestock-frontend
+    container_name: ${GESTOCK_INSTANCE:-gestock}-frontend
     restart: unless-stopped
     profiles: ["full"]
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
       - "${FRONTEND_PORT:-8080}:80"
 

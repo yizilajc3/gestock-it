@@ -29,6 +29,8 @@ const envSchema = z.object({
   /** Adresse publique de l'application (liens dans les emails) */
   APP_URL: z.string().url().default('http://localhost:5173'),
   /** Active les tâches planifiées node-cron (désactivées pendant les tests) */
+  /** Cookie de session « Secure » (HTTPS obligatoire). Par défaut : activé en production. */
+  COOKIE_SECURE: z.enum(['true', 'false']).optional(),
   JOBS_ENABLED: z
     .enum(['true', 'false'])
     .default('true')
@@ -47,3 +49,4 @@ if (!parsed.success) {
 
 export const env = parsed.data;
 export const isProd = env.NODE_ENV === 'production';
+export const cookieSecure = env.COOKIE_SECURE ? env.COOKIE_SECURE === 'true' : isProd;

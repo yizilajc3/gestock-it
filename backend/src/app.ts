@@ -25,7 +25,8 @@ export function createApp() {
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: false, limit: '1mb' }));
   app.use(cookieParser());
-  if (env.NODE_ENV !== 'test') app.use(morgan(isProd ? 'combined' : 'dev'));
+  // Journal des requêtes (sauf la sonde de santé appelée toutes les 30 s par Docker)
+  if (env.NODE_ENV !== 'test') app.use(morgan(isProd ? 'combined' : 'dev', { skip: (req) => req.originalUrl === '/api/health' }));
 
   // Limitation globale de débit (protection basique contre les abus)
   app.use(

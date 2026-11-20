@@ -17,9 +17,10 @@ En développement, le serveur Vite (5173) joue le rôle de nginx et redirige `/a
 gestok-it/
 ├── docker-compose.yml          # db (toujours) + backend/frontend (profil "full")
 ├── .env.example                # variables Docker Compose
+├── scripts/                    # backup / restore (.sh et .ps1)
 ├── docs/                       # documentation technique et utilisateur
 ├── backend/
-│   ├── Dockerfile
+│   ├── Dockerfile, docker-entrypoint.sh   # migrations + données de référence au démarrage
 │   ├── .env.example
 │   ├── prisma/
 │   │   ├── schema.prisma       # modèle relationnel (27 tables)
@@ -38,7 +39,7 @@ gestok-it/
 │   │   └── utils/              # AppError...
 │   └── tests/                  # Vitest + Supertest
 └── frontend/
-    ├── Dockerfile, nginx.conf
+    ├── Dockerfile, nginx.conf, security-headers.conf
     ├── components.json         # configuration shadcn/ui
     └── src/
         ├── main.tsx            # thème, tooltips, toasts, routeur
@@ -97,4 +98,4 @@ gestok-it/
 | 12 | Journal d'audit | ✅ |
 | 13 | Rapports PDF et Excel | ✅ |
 | 14 | Tests et sécurisation | ✅ |
-| 15 | Déploiement avec Docker | à venir |
+| 15 | Déploiement avec Docker | ✅ |

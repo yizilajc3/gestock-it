@@ -21,6 +21,19 @@ async function main() {
   const base = await seedBase(prisma);
   console.log(`   ✔ ${base.roles} rôles, ${base.permissions} permissions, règles d'alerte et paramètres`);
 
+  // Démarrage du conteneur : référence à jour à chaque version ; le premier Super Admin
+  // n'est créé que si aucun n'existe (un compte renommé ou supprimé n'est jamais recréé ensuite).
+  if (process.argv.includes('--startup')) {
+    const superAdmins = await prisma.user.count({ where: { role: { code: 'SUPER_ADMIN' } } });
+    if (superAdmins > 0) {
+      console.log('   ✔ Super Administrateur déjà présent');
+    } else {
+      const created = await ensureSuperAdmin(prisma, superAdminFromEnv());
+      console.log(`   ✔ Premier Super Administrateur ${created.email} créé (mot de passe à changer à la première connexion)`);
+    }
+    return;
+  }
+
   const admin = await ensureSuperAdmin(prisma, superAdminFromEnv());
   console.log(`   ✔ Super Administrateur ${admin.email} ${admin.created ? 'créé' : 'déjà présent'}`);
 
