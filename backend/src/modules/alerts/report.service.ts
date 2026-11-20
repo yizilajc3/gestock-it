@@ -4,6 +4,8 @@ import { consumptionByOrg, topArticles } from '../analytics/analytics.service';
 import { localDate, resolvePeriod } from '../analytics/period';
 import { configuredRecipients, emailLayout, emailTable, sendMail } from '../mail/mail.service';
 import { notifyUsersWith } from '../notifications/notifications.service';
+import { toPdf } from '../reports/export';
+import { periodicReportSheets } from '../reports/periodic.sheets';
 import { getSetting } from '../settings/settings.service';
 
 export interface PeriodicReport {
@@ -103,7 +105,12 @@ export async function generatePeriodicReport(opts: { now?: Date; force?: boolean
   if (rule?.notifyEmail !== false) {
     const org = String(await getSetting('organization.name'));
     const to = await configuredRecipients(rule?.emailRecipients ?? []);
-    const result = await sendMail({ to, subject: `[GESTOCK IT] ${title}`, html: emailLayout(title, reportHtml(report), org), text: reportText(report, title) });
+    // Le rapport complet est joint en PDF
+    const pdf = await toPdf(periodicReportSheets(report));
+    const result = await sendMail({
+      to, subject: `[GESTOCK IT] ${title}`, html: emailLayout(title, reportHtml(report), org), text: reportText(report, title),
+      attachments: [{ filename: `rapport-consommation-${report.period.from}-${report.period.to}.pdf`, content: pdf, contentType: 'application/pdf' }],
+    });
     await prisma.alertLog.update({ where: { id: log.id }, data: result.sent ? { emailSentAt: new Date() } : { emailError: result.reason } });
   }
   return { created: true, reason: null, log };

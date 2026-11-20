@@ -1,0 +1,236 @@
+import { Router, type Request, type Response } from 'express';
+import { z } from 'zod';
+import type { PermissionCode } from '../../config/permissions';
+import { prisma } from '../../config/prisma';
+import { requirePermission } from '../../middlewares/authorize';
+import { AppError } from '../../utils/AppError';
+import { clientInfo, currentUser } from '../../utils/request';
+import { idParam } from '../../utils/schemas';
+import type { PeriodicReport } from '../alerts/report.service';
+import * as analytics from '../analytics/analytics.service';
+import { periodQuery, resolvePeriod } from '../analytics/period';
+import { auditInclude, auditQuery, auditWhere } from '../audit/audit.routes';
+import { writeAudit } from '../audit/audit.service';
+import { listMovementsQuery } from '../movements/movements.schemas';
+import { movementInclude, movementWhere } from '../movements/movements.service';
+import { getSetting } from '../settings/settings.service';
+import { stockState, stockStateQuery } from '../stock/stock.service';
+import { toExcel, toPdf, type Sheet } from './export';
+import { periodicReportSheets } from './periodic.sheets';
+
+/**
+ * Exports Excel (.xlsx) et PDF des rapports. Mêmes filtres que les écrans ;
+ * chaque export est tracé dans le journal d'audit (action EXPORT).
+ */
+export const reportsRouter = Router();
+
+const MAX_ROWS = 20_000;
+const formatParam = z.object({ format: z.enum(['xlsx', 'pdf'], { message: 'Format attendu : xlsx ou pdf' }) });
+const STATE_LABELS: Record<string, string> = { RUPTURE: 'Rupture', CRITIQUE: 'Critique', FAIBLE: 'Stock faible', NORMAL: 'Normal' };
+const TYPE_LABELS: Record<string, string> = { ENTREE: 'Entrée', SORTIE: 'Sortie', REGULARISATION: 'Régularisation' };
+const fr = (d: Date | string) => new Date(d).toLocaleDateString('fr-FR', { timeZone: 'Africa/Kinshasa' });
+const stamp = () => new Date().toISOString().slice(0, 10);
+
+async function send(req: Request, res: Response, sheets: Sheet[], baseName: string, description: string) {
+  const { format } = formatParam.parse(req.params);
+  const rows = sheets.reduce((n, s) => n + s.rows.length, 0);
+  const buffer = format === 'xlsx' ? await toExcel(sheets) : await toPdf(sheets);
+  await writeAudit({
+    actor: currentUser(req), client: clientInfo(req), action: 'EXPORT', category: 'RAPPORT',
+    description: `Export ${format.toUpperCase()} : ${description} (${rows} ligne(s))`,
+    newData: { query: JSON.parse(JSON.stringify(req.query)) },
+  });
+  res.setHeader('Content-Type', format === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="${baseName}-${stamp()}.${format}"`);
+  res.setHeader('Cache-Control', 'no-store');
+  res.send(buffer);
+}
+
+const exportRoute = (path: string, permissions: PermissionCode[], handler: (req: Request, res: Response) => Promise<void>) =>
+  reportsRouter.get(`${path}.:format`, requirePermission(...permissions, 'reports.export'), handler);
+
+// ---------------------------------------------------------------------------
+// État du stock
+// ---------------------------------------------------------------------------
+exportRoute('/stock-state', ['stock.view'], async (req, res) => {
+  const q = stockStateQuery.parse({ ...req.query, page: 1, pageSize: 1000 });
+  const result = await stockState({ ...q, pageSize: MAX_ROWS });
+  const withPeriod = !!result.period;
+  const subtitle = withPeriod
+    ? `Période du ${result.period!.from ? fr(result.period!.from) : 'début'} au ${result.period!.to ? fr(result.period!.to) : "aujourd'hui"}`
+    : `Situation au ${fr(new Date())}`;
+  const t = result.totals;
+  await send(req, res, [{
+    name: 'État du stock',
+    title: 'État du stock',
+    subtitle,
+    columns: [
+      { header: 'Code', key: 'code', width: 12 },
+      { header: 'Désignation', key: 'designation', width: 34 },
+      { header: 'Catégorie', key: 'category', width: 22 },
+      { header: 'Unité', key: 'unit', width: 8 },
+      { header: withPeriod ? 'Stock début' : 'Stock initial', key: 'initial', width: 11, type: 'int' },
+      { header: 'Entrées', key: 'entries', width: 10, type: 'int' },
+      { header: 'Sorties', key: 'exits', width: 10, type: 'int' },
+      { header: 'Ajustements', key: 'adjustments', width: 12, type: 'int' },
+      { header: 'Disponible', key: 'available', width: 11, type: 'int' },
+      { header: 'Seuil min.', key: 'min', width: 10, type: 'int' },
+      { header: 'État', key: 'state', width: 12 },
+    ],
+    rows: result.data.map((r) => ({
+      code: r.code, designation: r.designation, category: r.categoryName, unit: r.unit,
+      initial: withPeriod ? r.openingStock : r.initialStock, entries: r.totalEntries, exits: r.totalExits,
+      adjustments: r.totalAdjustments, available: r.availableStock, min: r.minThreshold, state: STATE_LABELS[r.stockState],
+    })),
+    totals: {
+      code: 'TOTAL', designation: `${result.meta.total} article(s)`, initial: withPeriod ? t.openingStock : t.initialStock,
+      entries: t.totalEntries, exits: t.totalExits, adjustments: t.totalAdjustments, available: t.availableStock,
+    },
+  }], 'etat-du-stock', `état du stock (${subtitle.toLowerCase()})`);
+});
+
+// ---------------------------------------------------------------------------
+// Historique des mouvements (une ligne par article de chaque bon)
+// ---------------------------------------------------------------------------
+exportRoute('/movements', ['movements.view'], async (req, res) => {
+  const q = listMovementsQuery.parse({ ...req.query, page: 1, pageSize: 1 });
+  const movements = await prisma.stockMovement.findMany({
+    where: movementWhere(q),
+    include: movementInclude,
+    orderBy: [{ movementDate: q.order }, { number: q.order }],
+    take: MAX_ROWS,
+  });
+  const rows = movements.flatMap((m) => m.items.map((i) => ({
+    number: m.number, date: m.movementDate, type: TYPE_LABELS[m.type], status: m.status === 'VALIDE' ? 'Validé' : 'Annulé',
+    party: m.type === 'ENTREE' ? m.supplier?.name : m.type === 'SORTIE' && m.beneficiary ? `${m.beneficiary.lastName} ${m.beneficiary.firstName} (${m.beneficiary.matricule})` : m.reason,
+    service: m.service?.name ?? '', code: i.article.code, designation: i.article.designation,
+    quantity: i.direction === 'ENTRANT' ? i.quantity : -i.quantity, unit: i.article.unitOfMeasure.abbreviation,
+    price: i.unitPrice !== null ? Number(i.unitPrice) : null, before: i.stockBefore, after: i.stockAfter,
+    user: `${m.createdBy.firstName} ${m.createdBy.lastName}`,
+  })));
+  const parts = [
+    q.type && TYPE_LABELS[q.type], q.status && (q.status === 'VALIDE' ? 'validés' : 'annulés'),
+    q.from && `du ${fr(q.from)}`, q.to && `au ${fr(q.to)}`, q.search && `recherche « ${q.search} »`,
+  ].filter(Boolean);
+  await send(req, res, [{
+    name: 'Mouvements',
+    title: q.type ? `Historique des ${TYPE_LABELS[q.type].toLowerCase()}s` : 'Historique des mouvements',
+    subtitle: parts.length ? parts.join(', ') : 'Tous les mouvements',
+    columns: [
+      { header: 'N° de bon', key: 'number', width: 15 },
+      { header: 'Date', key: 'date', width: 15, type: 'datetime' },
+      { header: 'Type', key: 'type', width: 12 },
+      { header: 'Statut', key: 'status', width: 8 },
+      { header: 'Fournisseur / bénéficiaire / motif', key: 'party', width: 30 },
+      { header: 'Service', key: 'service', width: 20 },
+      { header: 'Code', key: 'code', width: 11 },
+      { header: 'Article', key: 'designation', width: 28 },
+      { header: 'Quantité', key: 'quantity', width: 9, type: 'int' },
+      { header: 'Unité', key: 'unit', width: 7 },
+      { header: 'P.U.', key: 'price', width: 10, type: 'money' },
+      { header: 'Stock avant', key: 'before', width: 10, type: 'int' },
+      { header: 'Stock après', key: 'after', width: 10, type: 'int' },
+      { header: 'Gestionnaire', key: 'user', width: 18 },
+    ],
+    rows,
+  }], q.type ? `${q.type.toLowerCase()}s` : 'mouvements', `historique des mouvements${parts.length ? ` (${parts.join(', ')})` : ''}`);
+});
+
+// ---------------------------------------------------------------------------
+// Journal d'audit
+// ---------------------------------------------------------------------------
+exportRoute('/audit', ['audit.view'], async (req, res) => {
+  const q = auditQuery.parse({ ...req.query, page: 1, pageSize: 1 });
+  const logs = await prisma.auditLog.findMany({ where: auditWhere(q), include: auditInclude, orderBy: [{ createdAt: q.order }, { id: q.order }], take: MAX_ROWS });
+  const title = { operations: 'Journal des opérations', connexions: 'Historique des connexions', modifications: 'Historique des modifications' }[q.view];
+  await send(req, res, [{
+    name: 'Audit',
+    title,
+    subtitle: [q.from && `du ${fr(q.from)}`, q.to && `au ${fr(q.to)}`, q.action?.join(', '), q.search && `recherche « ${q.search} »`].filter(Boolean).join(', ') || undefined,
+    columns: [
+      { header: 'Date et heure', key: 'date', width: 16, type: 'datetime' },
+      { header: 'Utilisateur', key: 'user', width: 20 },
+      { header: 'Rôle', key: 'role', width: 12 },
+      { header: 'Action', key: 'action', width: 18 },
+      { header: 'Type', key: 'category', width: 14 },
+      { header: 'Description', key: 'description', width: 50 },
+      { header: 'Article', key: 'article', width: 12 },
+      { header: 'Avant', key: 'before', width: 8, type: 'int' },
+      { header: 'Après', key: 'after', width: 8, type: 'int' },
+      { header: 'Référence', key: 'ref', width: 15 },
+      { header: 'Motif', key: 'reason', width: 24 },
+      { header: 'Adresse IP', key: 'ip', width: 14 },
+    ],
+    rows: logs.map((l) => ({
+      date: l.createdAt, user: l.userName ?? l.userEmail ?? 'Système', role: l.userRole ?? '', action: l.action, category: l.category,
+      description: l.description, article: l.article?.code ?? '', before: l.quantityBefore, after: l.quantityAfter,
+      ref: l.movementRef ?? '', reason: l.reason ?? '', ip: l.ipAddress ?? '',
+    })),
+  }], `audit-${q.view}`, title.toLowerCase());
+});
+
+// ---------------------------------------------------------------------------
+// Analyse des consommations (plusieurs feuilles)
+// ---------------------------------------------------------------------------
+exportRoute('/consumption', ['statistics.view'], async (req, res) => {
+  const p = resolvePeriod(periodQuery.parse(req.query), String(await getSetting('app.timezone')));
+  const subtitle = `${p.label} (${fr(p.from)} - ${fr(p.to)})`;
+  const [byQuantity, byOrgDep, byOrgService, beneficiaries, rising] = await Promise.all([
+    analytics.topArticles(p, { limit: 50 }),
+    analytics.consumptionByOrg(p, 'department', 100),
+    analytics.consumptionByOrg(p, 'service', 200),
+    analytics.topBeneficiaries(p, 100),
+    analytics.risingConsumption(p, await analytics.risingParams(), 100),
+  ]);
+  const orgColumns = (label: string) => [
+    { header: label, key: 'name', width: 34 },
+    { header: 'Quantité sortie', key: 'quantity', width: 14, type: 'int' as const },
+    { header: 'Nombre de sorties', key: 'movements', width: 16, type: 'int' as const },
+    { header: 'Articles différents', key: 'articles', width: 16, type: 'int' as const },
+    { header: 'Bénéficiaires', key: 'beneficiaries', width: 14, type: 'int' as const },
+  ];
+  await send(req, res, [
+    {
+      name: 'Articles', title: 'Articles les plus consommés', subtitle,
+      columns: [
+        { header: 'Rang', key: 'rank', width: 6, type: 'int' }, { header: 'Code', key: 'code', width: 12 },
+        { header: 'Article', key: 'designation', width: 36 }, { header: 'Unité', key: 'unit', width: 8 },
+        { header: 'Quantité sortie', key: 'quantity', width: 14, type: 'int' }, { header: 'Nombre de sorties', key: 'movements', width: 16, type: 'int' },
+        { header: 'Bénéficiaires', key: 'beneficiaries', width: 14, type: 'int' },
+      ],
+      rows: byQuantity.map((a, i) => ({ rank: i + 1, ...a })),
+    },
+    { name: 'Départements', title: 'Consommation par département', subtitle, columns: orgColumns('Département'), rows: byOrgDep },
+    { name: 'Services', title: 'Consommation par service', subtitle, columns: orgColumns('Service'), rows: byOrgService },
+    {
+      name: 'Bénéficiaires', title: "Bénéficiaires ayant reçu le plus d'articles", subtitle,
+      columns: [
+        { header: 'Matricule', key: 'matricule', width: 12 }, { header: 'Bénéficiaire', key: 'name', width: 30 },
+        { header: 'Service', key: 'service', width: 28 }, { header: 'Quantité reçue', key: 'quantity', width: 14, type: 'int' },
+        { header: 'Sorties', key: 'movements', width: 10, type: 'int' }, { header: 'Articles différents', key: 'articles', width: 16, type: 'int' },
+      ],
+      rows: beneficiaries,
+    },
+    {
+      name: 'Forte hausse', title: 'Consommables en forte hausse', subtitle,
+      columns: [
+        { header: 'Code', key: 'code', width: 12 }, { header: 'Article', key: 'designation', width: 34 },
+        { header: 'Période précédente', key: 'previousQuantity', width: 16, type: 'int' }, { header: 'Période', key: 'currentQuantity', width: 10, type: 'int' },
+        { header: 'Évolution', key: 'evolution', width: 14 }, { header: 'Disponible', key: 'available', width: 11, type: 'int' },
+        { header: 'Couverture (jours)', key: 'coverageDays', width: 16, type: 'int' },
+      ],
+      rows: rising.map((r) => ({ ...r, evolution: r.increasePercent === null ? 'nouvelle demande' : `+${r.increasePercent} %` })),
+    },
+  ], 'consommation', `analyse des consommations (${subtitle})`);
+});
+
+// ---------------------------------------------------------------------------
+// Rapport périodique
+// ---------------------------------------------------------------------------
+exportRoute('/periodic/:id', ['reports.view'], async (req, res) => {
+  const { id } = idParam.parse({ id: req.params.id });
+  const log = await prisma.alertLog.findFirst({ where: { id, type: 'RAPPORT_PERIODIQUE' } });
+  if (!log?.payload) throw AppError.notFound('Rapport introuvable');
+  const report = log.payload as unknown as PeriodicReport;
+  await send(req, res, periodicReportSheets(report), `rapport-${report.period.from}-${report.period.to}`, log.title);
+});

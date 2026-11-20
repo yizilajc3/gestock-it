@@ -13,6 +13,7 @@ import {
 import {
   adjustmentsRouter, entriesRouter, exitsRouter, movementsRouter,
 } from '../modules/movements/movements.routes';
+import { reportsRouter } from '../modules/reports/reports.routes';
 import { referentialOptionsRouter, referentialRouters } from '../modules/referentials/referentials.routes';
 import { notificationsRouter } from '../modules/notifications/notifications.routes';
 import { rolesRouter } from '../modules/roles/roles.routes';
@@ -58,5 +59,6 @@ protectedRouter.use('/alerts', alertsRouter);
 protectedRouter.use('/notifications', notificationsRouter);
 protectedRouter.use('/settings', settingsRouter);
 protectedRouter.use('/audit', auditRouter);
+protectedRouter.use('/reports', reportsRouter);
 
 apiRouter.use(protectedRouter);

@@ -47,7 +47,9 @@ export async function sendMail(message: MailMessage): Promise<MailResult> {
         });
 
   try {
-    const info = await transporter.sendMail({ from, to: message.to, subject: message.subject, html: message.html, text: message.text, attachments: message.attachments });
+    // Copie des pièces jointes : Nodemailer peut les modifier (encodage) pendant l'envoi
+    const attachments = message.attachments?.map((a) => ({ ...a }));
+    const info = await transporter.sendMail({ from, to: message.to, subject: message.subject, html: message.html, text: message.text, attachments });
     if (env.MAIL_TRANSPORT === 'json') {
       outbox.push({ ...message, at: new Date() });
       if (outbox.length > 50) outbox.shift();

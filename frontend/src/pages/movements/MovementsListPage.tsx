@@ -4,6 +4,7 @@ import { ArrowDownToLine, ArrowUpFromLine, Eye, FileDown, MoreHorizontal, Plus, 
 import { toast } from 'sonner';
 import { Can } from '@/components/auth/RouteGuards';
 import { DataPagination } from '@/components/data/DataPagination';
+import { ExportMenu } from '@/components/data/ExportMenu';
 import { SearchInput } from '@/components/data/SearchInput';
 import { PageHeader } from '@/components/PageHeader';
 import { Badge } from '@/components/ui/badge';
@@ -105,6 +106,11 @@ export function MovementsListPage({ type, vouchers, title, description }: Props)
             <Button variant="outline" onClick={() => void load()} disabled={loading}>
               <RefreshCw className={cn(loading && 'animate-spin')} /> Actualiser
             </Button>
+            <ExportMenu
+              path="/reports/movements"
+              fileName={type ? MOVEMENT_META[type].plural.toLowerCase().replace(/s+/g, '-') : 'mouvements'}
+              params={{ type: type ?? (typeFilter !== ALL ? typeFilter : undefined), status: status === ALL ? undefined : status, supplierId: supplierId === ALL ? undefined : supplierId, search: debounced, from, to }}
+            />
             {meta && !vouchers && (
               <Can permission={meta.createPermission}>
                 <Button asChild><Link to={meta.newPath}><Plus /> {`Nouvelle ${meta.label.toLowerCase()}`}</Link></Button>

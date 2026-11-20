@@ -228,9 +228,10 @@ export async function getMovement(id: string, type?: MovementType) {
   return present(m);
 }
 
-export async function listMovements(q: z.infer<typeof listMovementsQuery>) {
+/** Critères de filtrage communs à la liste et aux exports. */
+export function movementWhere(q: Omit<z.infer<typeof listMovementsQuery>, 'page' | 'pageSize' | 'order'>): Prisma.StockMovementWhereInput {
   const to = q.to ? new Date(q.to.getTime() + (q.to.getUTCHours() === 0 && q.to.getUTCMinutes() === 0 ? 24 * 3600_000 - 1 : 0)) : undefined;
-  const where: Prisma.StockMovementWhereInput = {
+  return {
     type: q.type,
     status: q.status,
     movementDate: q.from || to ? { gte: q.from, lte: to } : undefined,
@@ -253,6 +254,10 @@ export async function listMovements(q: z.infer<typeof listMovementsQuery>) {
         ]
       : undefined,
   };
+}
+
+export async function listMovements(q: z.infer<typeof listMovementsQuery>) {
+  const where = movementWhere(q);
   const [total, rows] = await prisma.$transaction([
     prisma.stockMovement.count({ where }),
     prisma.stockMovement.findMany({

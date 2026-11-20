@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { LockKeyhole, LogIn, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { DataPagination } from '@/components/data/DataPagination';
+import { ExportMenu } from '@/components/data/ExportMenu';
 import { SearchInput } from '@/components/data/SearchInput';
 import { PageHeader } from '@/components/PageHeader';
 import { Badge } from '@/components/ui/badge';
@@ -135,7 +136,16 @@ export function AuditPage({ view }: { view: AuditView }) {
       <PageHeader
         title={meta.title}
         description={meta.description}
-        actions={<Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={cn(loading && 'animate-spin')} /> Actualiser</Button>}
+        actions={
+          <>
+            <Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={cn(loading && 'animate-spin')} /> Actualiser</Button>
+            <ExportMenu
+              path="/reports/audit"
+              fileName={`audit-${view}`}
+              params={{ view, search: debounced, action: action === ALL ? undefined : action, category: category === ALL ? undefined : category, userId: userId === ALL ? undefined : userId, from, to }}
+            />
+          </>
+        }
       />
 
       <div className="mb-4 flex items-center gap-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm text-primary">

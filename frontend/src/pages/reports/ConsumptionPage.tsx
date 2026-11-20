@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { ChartCard } from '@/components/analytics/ChartCard';
 import { DailyBarChart, RankBarChart } from '@/components/analytics/charts';
 import { PeriodFilter, periodParams, periodReady, type PeriodValue } from '@/components/analytics/PeriodFilter';
+import { ExportMenu } from '@/components/data/ExportMenu';
 import { PageHeader } from '@/components/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -143,7 +144,12 @@ export function ConsumptionPage({ focus = 'articles' }: { focus?: ConsumptionFoc
       <PageHeader
         title={TITLES[focus].title}
         description={TITLES[focus].description}
-        actions={<Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={cn(loading && 'animate-spin')} /> Actualiser</Button>}
+        actions={
+          <>
+            <Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={cn(loading && 'animate-spin')} /> Actualiser</Button>
+            {periodReady(period) && <ExportMenu path="/reports/consumption" fileName="analyse-consommation" params={periodParams(period)} />}
+          </>
+        }
       />
       <div className="mb-4"><PeriodFilter value={period} onChange={setPeriod} /></div>
 

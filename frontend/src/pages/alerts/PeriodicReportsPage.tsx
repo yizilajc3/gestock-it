@@ -4,6 +4,7 @@ import { CalendarRange, FileText, Loader2, Mail, MailX, Play } from 'lucide-reac
 import { toast } from 'sonner';
 import { Can } from '@/components/auth/RouteGuards';
 import { PageHeader } from '@/components/PageHeader';
+import { ExportMenu } from '@/components/data/ExportMenu';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -87,9 +88,12 @@ export function PeriodicReportsPage() {
         title="Rapports périodiques"
         description="Rapport de consommation généré automatiquement tous les 15 jours, notifié dans l'application et envoyé par email aux destinataires configurés."
         actions={
-          <Can permission="alerts.configure">
-            <Button variant="outline" onClick={() => void generate()} disabled={generating}>{generating ? <Loader2 className="animate-spin" /> : <Play />} Générer maintenant</Button>
-          </Can>
+          <>
+            {selected && <ExportMenu path={`/reports/periodic/${selected}`} fileName="rapport-periodique" />}
+            <Can permission="alerts.configure">
+              <Button variant="outline" onClick={() => void generate()} disabled={generating}>{generating ? <Loader2 className="animate-spin" /> : <Play />} Générer maintenant</Button>
+            </Can>
+          </>
         }
       />
       <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
