@@ -94,7 +94,7 @@ gestok-it/
 | 9 | Tableau de bord | ✅ |
 | 10 | Statistiques de consommation | ✅ |
 | 11 | Alertes automatiques et emails | ✅ |
-| 12 | Journal d'audit | à venir |
+| 12 | Journal d'audit | ✅ |
 | 13 | Rapports PDF et Excel | à venir |
 | 14 | Tests et sécurisation | à venir |
 | 15 | Déploiement avec Docker | à venir |

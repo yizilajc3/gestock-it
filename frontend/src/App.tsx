@@ -26,6 +26,7 @@ import { NotificationsPage } from '@/pages/alerts/NotificationsPage';
 import { PeriodicReportsPage } from '@/pages/alerts/PeriodicReportsPage';
 import { EmailSettingsPage } from '@/pages/admin/EmailSettingsPage';
 import { SettingsPage } from '@/pages/admin/SettingsPage';
+import { AuditPage } from '@/pages/audit/AuditPage';
 import { MovementDetailPage } from '@/pages/movements/MovementDetailPage';
 import { MovementsListPage } from '@/pages/movements/MovementsListPage';
 
@@ -52,6 +53,9 @@ const IMPLEMENTED: Record<string, ReactElement> = {
   '/alertes/forte-consommation': <AlertsPage key="forte" type="FORTE_CONSOMMATION" />,
   '/notifications': <NotificationsPage />,
   '/admin/parametres': <SettingsPage />,
+  '/audit/operations': <AuditPage key="operations" view="operations" />,
+  '/audit/connexions': <AuditPage key="connexions" view="connexions" />,
+  '/audit/modifications': <AuditPage key="modifications" view="modifications" />,
   '/admin/email': <EmailSettingsPage />,
   '/rapports/top-articles': <ConsumptionPage key="articles" focus="articles" />,
   '/rapports/consommation-departements': <ConsumptionPage key="departments" focus="departments" />,

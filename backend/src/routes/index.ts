@@ -4,6 +4,7 @@ import { alertsRouter } from '../modules/alerts/alerts.routes';
 import { analyticsRouter } from '../modules/analytics/analytics.routes';
 import { articlesRouter } from '../modules/articles/articles.routes';
 import { attachmentsRouter } from '../modules/attachments/attachments.routes';
+import { auditRouter } from '../modules/audit/audit.routes';
 import { authRouter } from '../modules/auth/auth.routes';
 import { beneficiariesRouter } from '../modules/beneficiaries/beneficiaries.routes';
 import {
@@ -56,5 +57,6 @@ protectedRouter.use('/analytics', analyticsRouter);
 protectedRouter.use('/alerts', alertsRouter);
 protectedRouter.use('/notifications', notificationsRouter);
 protectedRouter.use('/settings', settingsRouter);
+protectedRouter.use('/audit', auditRouter);
 
 apiRouter.use(protectedRouter);
