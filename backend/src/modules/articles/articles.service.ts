@@ -5,6 +5,7 @@ import type { AuthUser } from '../../types/express';
 import { AppError } from '../../utils/AppError';
 import { pageMeta, paginate } from '../../utils/pagination';
 import type { ClientInfo } from '../../utils/request';
+import { afterMovement } from '../alerts/alerts.service';
 import { writeAudit } from '../audit/audit.service';
 import type { createArticleSchema, listArticlesQuery, StockState, updateArticleSchema } from './articles.schemas';
 
@@ -198,6 +199,7 @@ export async function create(input: z.infer<typeof createArticleSchema>, actor: 
     }, tx);
     return created;
   });
+  await afterMovement([article.id]);
   return present(article);
 }
 
@@ -231,6 +233,8 @@ export async function update(id: string, input: z.infer<typeof updateArticleSche
     }, tx);
     return updated;
   });
+  // Un changement de seuil peut ouvrir ou résoudre une alerte
+  await afterMovement([id]);
   return present(after);
 }
 
@@ -247,6 +251,7 @@ export async function setStatus(id: string, status: RecordStatus, reason: string
     }, tx);
     return updated;
   });
+  await afterMovement([id]);
   return present(after);
 }
 

@@ -1,5 +1,5 @@
-import { Bell, KeyRound, LogOut, Menu, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Sun } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { KeyRound, LogOut, Menu, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Sun } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useTheme, type Theme } from '@/components/theme/ThemeProvider';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { GlobalSearch } from './GlobalSearch';
+import { NotificationBell } from './NotificationBell';
 
 interface TopbarProps {
   collapsed: boolean;
@@ -18,7 +19,7 @@ interface TopbarProps {
 
 export function Topbar({ collapsed, onToggleSidebar, onOpenMobileMenu }: TopbarProps) {
   const { theme, setTheme, resolvedTheme } = useTheme();
-  const { user, logout, can } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const initials = user ? `${user.firstName[0] ?? ''}${user.lastName[0] ?? ''}`.toUpperCase() : '';
 
@@ -49,26 +50,7 @@ export function Topbar({ collapsed, onToggleSidebar, onOpenMobileMenu }: TopbarP
           {resolvedTheme === 'dark' ? <Sun /> : <Moon />}
         </Button>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Notifications">
-              <Bell />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-72">
-            <DropdownMenuLabel>Notifications</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <div className="px-2 py-6 text-center text-sm text-muted-foreground">Aucune notification pour le moment</div>
-            {can('notifications.view') && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link to="/notifications">Voir toutes les notifications</Link>
-                </DropdownMenuItem>
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <NotificationBell />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

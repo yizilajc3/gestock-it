@@ -5,6 +5,7 @@ import type { AuthUser } from '../../types/express';
 import { AppError } from '../../utils/AppError';
 import { pageMeta, paginate } from '../../utils/pagination';
 import type { ClientInfo } from '../../utils/request';
+import { afterMovement } from '../alerts/alerts.service';
 import { writeAudit } from '../audit/audit.service';
 import { getSetting } from '../settings/settings.service';
 import type { adjustmentSchema, entrySchema, exitSchema, listMovementsQuery } from './movements.schemas';
@@ -162,6 +163,8 @@ async function createMovement(
     { timeout: 20_000 },
   );
 
+  // Seuils d'alerte (stock faible / rupture) réévalués pour les articles du bon
+  await afterMovement(sorted.map((l) => l.articleId));
   return getMovement(movement.id);
 }
 
@@ -285,5 +288,6 @@ export async function cancelMovement(id: string, reason: string, actor: AuthUser
       }, tx);
     }
   });
+  await afterMovement(m.items.map((i) => i.articleId));
   return getMovement(id);
 }

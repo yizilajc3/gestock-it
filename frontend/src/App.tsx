@@ -21,6 +21,11 @@ import { ExitFormPage } from '@/pages/movements/ExitFormPage';
 import { AdjustmentFormPage } from '@/pages/movements/AdjustmentFormPage';
 import { StockStatePage } from '@/pages/reports/StockStatePage';
 import { ConsumptionPage } from '@/pages/reports/ConsumptionPage';
+import { AlertsPage } from '@/pages/alerts/AlertsPage';
+import { NotificationsPage } from '@/pages/alerts/NotificationsPage';
+import { PeriodicReportsPage } from '@/pages/alerts/PeriodicReportsPage';
+import { EmailSettingsPage } from '@/pages/admin/EmailSettingsPage';
+import { SettingsPage } from '@/pages/admin/SettingsPage';
 import { MovementDetailPage } from '@/pages/movements/MovementDetailPage';
 import { MovementsListPage } from '@/pages/movements/MovementsListPage';
 
@@ -41,6 +46,13 @@ const IMPLEMENTED: Record<string, ReactElement> = {
   '/mouvements': <MovementsListPage key="mouvements" title="Historique des mouvements" description="Toutes les entrées, sorties et régularisations, validées ou annulées." />,
   '/rapports/mouvements': <MovementsListPage key="rapport-mouvements" title="Historique des mouvements" description="Rapport des mouvements par période, type et statut." />,
   '/rapports/etat-stock': <StockStatePage />,
+  '/rapports/periodiques': <PeriodicReportsPage />,
+  '/alertes/stock-faible': <AlertsPage key="faible" type="STOCK_FAIBLE" />,
+  '/alertes/ruptures': <AlertsPage key="rupture" type="RUPTURE" />,
+  '/alertes/forte-consommation': <AlertsPage key="forte" type="FORTE_CONSOMMATION" />,
+  '/notifications': <NotificationsPage />,
+  '/admin/parametres': <SettingsPage />,
+  '/admin/email': <EmailSettingsPage />,
   '/rapports/top-articles': <ConsumptionPage key="articles" focus="articles" />,
   '/rapports/consommation-departements': <ConsumptionPage key="departments" focus="departments" />,
   '/rapports/consommation-services': <ConsumptionPage key="services" focus="services" />,

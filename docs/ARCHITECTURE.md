@@ -93,7 +93,7 @@ gestok-it/
 | 8 | Calcul et état du stock | ✅ |
 | 9 | Tableau de bord | ✅ |
 | 10 | Statistiques de consommation | ✅ |
-| 11 | Alertes automatiques et emails | à venir |
+| 11 | Alertes automatiques et emails | ✅ |
 | 12 | Journal d'audit | à venir |
 | 13 | Rapports PDF et Excel | à venir |
 | 14 | Tests et sécurisation | à venir |

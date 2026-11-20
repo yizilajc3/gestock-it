@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticate, requirePasswordChanged } from '../middlewares/authenticate';
+import { alertsRouter } from '../modules/alerts/alerts.routes';
 import { analyticsRouter } from '../modules/analytics/analytics.routes';
 import { articlesRouter } from '../modules/articles/articles.routes';
 import { attachmentsRouter } from '../modules/attachments/attachments.routes';
@@ -12,7 +13,9 @@ import {
   adjustmentsRouter, entriesRouter, exitsRouter, movementsRouter,
 } from '../modules/movements/movements.routes';
 import { referentialOptionsRouter, referentialRouters } from '../modules/referentials/referentials.routes';
+import { notificationsRouter } from '../modules/notifications/notifications.routes';
 import { rolesRouter } from '../modules/roles/roles.routes';
+import { settingsRouter } from '../modules/settings/settings.routes';
 import { stockRouter } from '../modules/stock/stock.routes';
 import { usersRouter } from '../modules/users/users.routes';
 import { healthRouter } from './health.routes';
@@ -50,5 +53,8 @@ protectedRouter.use('/adjustments', adjustmentsRouter);
 protectedRouter.use('/movements', movementsRouter);
 protectedRouter.use('/stock', stockRouter);
 protectedRouter.use('/analytics', analyticsRouter);
+protectedRouter.use('/alerts', alertsRouter);
+protectedRouter.use('/notifications', notificationsRouter);
+protectedRouter.use('/settings', settingsRouter);
 
 apiRouter.use(protectedRouter);

@@ -22,6 +22,17 @@ const envSchema = z.object({
   SESSION_IDLE_MINUTES: z.coerce.number().int().positive().default(30),
   UPLOAD_DIR: z.string().default('uploads'),
   UPLOAD_MAX_SIZE_MB: z.coerce.number().positive().default(5),
+  /** Clé de chiffrement des secrets stockés en base (mot de passe SMTP). Dérivée de JWT_REFRESH_SECRET si absente. */
+  SETTINGS_ENCRYPTION_KEY: z.string().min(32, 'SETTINGS_ENCRYPTION_KEY doit contenir au moins 32 caractères').optional(),
+  /** smtp = envoi réel ; json = aucun envoi, message conservé (tests, démonstration) */
+  MAIL_TRANSPORT: z.enum(['smtp', 'json']).default('smtp'),
+  /** Adresse publique de l'application (liens dans les emails) */
+  APP_URL: z.string().url().default('http://localhost:5173'),
+  /** Active les tâches planifiées node-cron (désactivées pendant les tests) */
+  JOBS_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
 });
 
 const parsed = envSchema.safeParse(process.env);
