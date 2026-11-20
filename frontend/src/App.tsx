@@ -20,6 +20,7 @@ import { EntryFormPage } from '@/pages/movements/EntryFormPage';
 import { ExitFormPage } from '@/pages/movements/ExitFormPage';
 import { AdjustmentFormPage } from '@/pages/movements/AdjustmentFormPage';
 import { StockStatePage } from '@/pages/reports/StockStatePage';
+import { ConsumptionPage } from '@/pages/reports/ConsumptionPage';
 import { MovementDetailPage } from '@/pages/movements/MovementDetailPage';
 import { MovementsListPage } from '@/pages/movements/MovementsListPage';
 
@@ -40,6 +41,9 @@ const IMPLEMENTED: Record<string, ReactElement> = {
   '/mouvements': <MovementsListPage key="mouvements" title="Historique des mouvements" description="Toutes les entrées, sorties et régularisations, validées ou annulées." />,
   '/rapports/mouvements': <MovementsListPage key="rapport-mouvements" title="Historique des mouvements" description="Rapport des mouvements par période, type et statut." />,
   '/rapports/etat-stock': <StockStatePage />,
+  '/rapports/top-articles': <ConsumptionPage key="articles" focus="articles" />,
+  '/rapports/consommation-departements': <ConsumptionPage key="departments" focus="departments" />,
+  '/rapports/consommation-services': <ConsumptionPage key="services" focus="services" />,
   '/bons-entree': <MovementsListPage key="bons-entree" type="ENTREE" vouchers title="Bons d'entrée" description="Consultation et impression des bons d'entrée (PDF)." />,
   '/categories': <ReferentialPage key="categories" kind="categories" />,
   '/marques': <ReferentialPage key="brands" kind="brands" />,

@@ -163,3 +163,120 @@ export async function dashboard(p: Period) {
     stockByCategory: byCategory,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Analyse des consommations (phase 10)
+// ---------------------------------------------------------------------------
+
+/** Période précédente de même durée (base de comparaison des hausses). */
+export function previousPeriod(p: Period): Period {
+  const length = p.to.getTime() - p.from.getTime() + 1;
+  const to = new Date(p.from.getTime() - 1);
+  const from = new Date(p.from.getTime() - length);
+  return { ...p, from, to, fromDate: from.toISOString().slice(0, 10), toDate: to.toISOString().slice(0, 10), label: 'Période précédente' };
+}
+
+/** Bénéficiaires ayant reçu le plus d'articles (quantité) sur la période. */
+export async function topBeneficiaries(p: Period, limit = 10) {
+  const rows = await prisma.$queryRaw<Record<string, unknown>[]>`
+    WITH ${exitsCte(p)}
+    SELECT b.id, b.matricule, b.last_name, b.middle_name, b.first_name, s.name AS service,
+           SUM(e.quantity) AS quantity, count(DISTINCT e.movement_id) AS movements, count(DISTINCT e.article_id) AS articles
+      FROM exits e
+      JOIN beneficiaries b ON b.id = e.beneficiary_id
+      JOIN services s ON s.id = b.service_id
+     GROUP BY b.id, b.matricule, b.last_name, b.middle_name, b.first_name, s.name
+     ORDER BY quantity DESC, movements DESC, b.last_name
+     LIMIT ${limit}`;
+  return rows.map((r) => ({
+    id: String(r.id), matricule: String(r.matricule),
+    name: [r.last_name, r.middle_name, r.first_name].filter(Boolean).join(' '),
+    service: String(r.service), quantity: num(r.quantity), movements: num(r.movements), articles: num(r.articles),
+  }));
+}
+
+export interface RisingParams { increasePercent: number; minQuantity: number }
+
+/**
+ * Consommables dont la consommation augmente rapidement : quantité sortie sur la période
+ * comparée à la période précédente de même durée.
+ *  - hausse ≥ increasePercent % et quantité ≥ minQuantity ;
+ *  - un article sans consommation antérieure est signalé dès minQuantity (« nouveau »).
+ */
+export async function risingConsumption(p: Period, params: RisingParams, limit = 20) {
+  const prev = previousPeriod(p);
+  const rows = await prisma.$queryRaw<Record<string, unknown>[]>`
+    WITH q AS (
+      SELECT i.article_id,
+             COALESCE(SUM(i.quantity) FILTER (WHERE m.movement_date BETWEEN ${p.from} AND ${p.to}), 0) AS current_qty,
+             COALESCE(SUM(i.quantity) FILTER (WHERE m.movement_date BETWEEN ${prev.from} AND ${prev.to}), 0) AS previous_qty,
+             count(DISTINCT m.id) FILTER (WHERE m.movement_date BETWEEN ${p.from} AND ${p.to}) AS current_movements
+        FROM stock_movement_items i
+        JOIN stock_movements m ON m.id = i.movement_id
+       WHERE m.type = 'SORTIE' AND m.status = 'VALIDE' AND m.movement_date BETWEEN ${prev.from} AND ${p.to}
+       GROUP BY i.article_id
+    )
+    SELECT a.id, a.code, a.designation, u.abbreviation AS unit, b.quantity AS available,
+           q.current_qty, q.previous_qty, q.current_movements
+      FROM q
+      JOIN articles a ON a.id = q.article_id AND a.nature = 'CONSOMMABLE' AND a.status = 'ACTIF'
+      JOIN units_of_measure u ON u.id = a.unit_of_measure_id
+      JOIN stock_balances b ON b.article_id = a.id
+     WHERE q.current_qty >= ${params.minQuantity}
+       AND (q.previous_qty = 0 OR (q.current_qty - q.previous_qty) * 100.0 / q.previous_qty >= ${params.increasePercent})
+     ORDER BY CASE WHEN q.previous_qty = 0 THEN 1e9 ELSE (q.current_qty - q.previous_qty) * 1.0 / q.previous_qty END DESC, q.current_qty DESC
+     LIMIT ${limit}`;
+  const dailyDays = Math.max(1, p.days);
+  return rows.map((r) => {
+    const current = num(r.current_qty);
+    const previous = num(r.previous_qty);
+    const perDay = current / dailyDays;
+    return {
+      articleId: String(r.id), code: String(r.code), designation: String(r.designation), unit: String(r.unit),
+      currentQuantity: current, previousQuantity: previous, movements: num(r.current_movements),
+      increasePercent: previous === 0 ? null : Math.round(((current - previous) * 100) / previous),
+      available: num(r.available),
+      /** Couverture estimée au rythme actuel (jours), null si aucune consommation */
+      coverageDays: perDay > 0 ? Math.floor(num(r.available) / perDay) : null,
+    };
+  });
+}
+
+/** Paramètres de la règle « forte consommation » (configurables en phase 11). */
+export async function risingParams(): Promise<RisingParams & { periodDays: number }> {
+  const rule = await prisma.alertRule.findUnique({ where: { type: 'FORTE_CONSOMMATION' } });
+  const p = (rule?.parameters ?? {}) as Partial<RisingParams & { periodDays: number }>;
+  return { periodDays: p.periodDays ?? 15, increasePercent: p.increasePercent ?? 50, minQuantity: p.minQuantity ?? 10 };
+}
+
+/** Analyse complète des consommations de la période. */
+export async function consumption(p: Period, last15: Period) {
+  const params = await risingParams();
+  const [[totals], byQuantity, byMovements, consumables, departments, directions, units, services, beneficiaries, evolution, rising] = await Promise.all([
+    prisma.$queryRaw<Record<string, unknown>[]>`
+      WITH ${exitsCte(p)}
+      SELECT COALESCE(SUM(quantity), 0) AS quantity, count(DISTINCT movement_id) AS movements,
+             count(DISTINCT article_id) AS articles, count(DISTINCT beneficiary_id) AS beneficiaries
+        FROM exits`,
+    topArticles(p, { limit: 10, by: 'quantity' }),
+    topArticles(p, { limit: 10, by: 'movements' }),
+    topArticles(p, { limit: 10, by: 'movements', nature: 'CONSOMMABLE' }),
+    consumptionByOrg(p, 'department', 20),
+    consumptionByOrg(p, 'direction', 20),
+    consumptionByOrg(p, 'unit', 20),
+    consumptionByOrg(p, 'service', 20),
+    topBeneficiaries(p, 10),
+    flowSeries(last15),
+    risingConsumption(p, params),
+  ]);
+  return {
+    period: { preset: p.preset, from: p.fromDate, to: p.toDate, label: p.label, days: p.days },
+    totals: { quantity: num(totals.quantity), movements: num(totals.movements), articles: num(totals.articles), beneficiaries: num(totals.beneficiaries) },
+    topArticles: { byQuantity, byMovements },
+    topConsumables: consumables,
+    byOrg: { department: departments, direction: directions, unit: units, service: services },
+    topBeneficiaries: beneficiaries,
+    evolution15d: evolution.points.map((pt) => ({ date: pt.date, quantity: pt.exits, movements: pt.exitVouchers })),
+    rising: { params, items: rising },
+  };
+}

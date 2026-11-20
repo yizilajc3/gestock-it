@@ -92,3 +92,54 @@ describe('Tableau de bord', () => {
     expect((await request(app).get('/api/analytics/dashboard?period=annee').set(bearer(admin))).status).toBe(400);
   });
 });
+
+describe('Analyse des consommations', () => {
+  it('détecte les consommables en forte hausse par rapport à la période précédente', async () => {
+    // Fenêtre unique par exécution : 15 jours [J0, J14], période précédente [J-15, J-1]
+    const year = 2001 + Math.floor(Math.random() * 20);
+    const month = String(2 + Math.floor(Math.random() * 10)).padStart(2, '0');
+    const d = (day: number) => {
+      const x = new Date(`${year}-${month}-15T10:00:00Z`);
+      x.setUTCDate(x.getUTCDate() + day);
+      return x.toISOString();
+    };
+    const from = d(0).slice(0, 10);
+    const to = d(14).slice(0, 10);
+    const post = (path: string, date: string, body: object) => request(app).post(`/api/${path}`).set(bearer(gesmat)).send({ movementDate: date, ...body });
+    const exit = (date: string, articleId: string, quantity: number) =>
+      post('exits', date, { beneficiaryId: fx.beneficiary.id, reason: 'Analyse', lines: [{ articleId, quantity }] });
+
+    const rising = await fx.article(0, `Hausse ${fx.s}`);
+    const stable = await fx.article(0, `Stable ${fx.s}`);
+    const fresh = await fx.article(0, `Nouveau ${fx.s}`);
+    await post('entries', d(-20), { supplierId: fx.supplier.id, lines: [{ articleId: rising.id, quantity: 100 }, { articleId: stable.id, quantity: 100 }, { articleId: fresh.id, quantity: 100 }] });
+    await exit(d(-10), rising.id, 5);
+    await exit(d(-5), stable.id, 20);
+    for (const day of [1, 3, 5, 8]) await exit(d(day), rising.id, 5); // 20 = +300 %
+    await exit(d(2), stable.id, 22); // +10 % : pas de signalement
+    await exit(d(4), fresh.id, 12); // nouveau, ≥ seuil de 10
+
+    const res = await request(app).get(`/api/analytics/consumption?period=custom&from=${from}&to=${to}`).set(bearer(admin));
+    expect(res.status).toBe(200);
+    const items = res.body.data.rising.items as { articleId: string; increasePercent: number | null; currentQuantity: number; previousQuantity: number }[];
+    expect(items.find((i) => i.articleId === rising.id)).toMatchObject({ currentQuantity: 20, previousQuantity: 5, increasePercent: 300 });
+    expect(items.find((i) => i.articleId === fresh.id)).toMatchObject({ currentQuantity: 12, previousQuantity: 0, increasePercent: null });
+    expect(items.some((i) => i.articleId === stable.id)).toBe(false);
+
+    const data = res.body.data;
+    expect(data.totals).toMatchObject({ quantity: 54, movements: 6, articles: 3, beneficiaries: 1 });
+    // Quantité ≠ nombre de sorties : « Stable » est 1er en quantité (22), « Hausse » 1er en nombre de bons (4)
+    expect(data.topArticles.byQuantity[0]).toMatchObject({ articleId: stable.id, quantity: 22, movements: 1 });
+    expect(data.topArticles.byMovements[0]).toMatchObject({ articleId: rising.id, movements: 4 });
+    expect(data.topBeneficiaries[0]).toMatchObject({ id: fx.beneficiary.id, quantity: 54, movements: 6 });
+    expect(data.byOrg.service[0]).toMatchObject({ id: fx.service.id, quantity: 54 });
+    expect(data.evolution15d).toHaveLength(15);
+    expect(data.evolution15d.reduce((s: number, p: { quantity: number }) => s + p.quantity, 0)).toBe(54);
+  });
+
+  it('est consultable par tous les rôles (statistiques en lecture)', async () => {
+    for (const t of [admin, gesmat, sa]) {
+      expect((await request(app).get('/api/analytics/consumption?period=30d').set(bearer(t))).status).toBe(200);
+    }
+  });
+});

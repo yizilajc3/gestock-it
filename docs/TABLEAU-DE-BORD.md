@@ -52,3 +52,24 @@ Les classements utilisent une seule teinte (bleu) ; les libellés et valeurs res
 
 `GET /api/analytics/dashboard?period=30d` (ou `period=custom&from=AAAA-MM-JJ&to=AAAA-MM-JJ`),
 permission `dashboard.view` (tous les rôles).
+
+## Analyse des consommations (Rapports)
+
+Écrans « Articles les plus consommés », « Consommation par département » et « Consommation par
+service » (même analyse, ordre des sections adapté), permission `statistics.view` :
+
+- totaux de la période : quantité sortie, nombre de sorties (bons), articles différents, bénéficiaires ;
+- **classement dynamique** des articles les plus sortis, au choix **par quantité** ou **par nombre de
+  sorties** : les deux indicateurs sont toujours affichés séparément (un bon de 50 rames n'équivaut
+  pas à 50 bons d'une rame) ;
+- consommables les plus sortis (par nombre de sorties) ;
+- consommation par département, direction, unité, service ;
+- bénéficiaires ayant reçu le plus d'articles ;
+- évolution de la consommation sur les 15 jours se terminant à la fin de la période ;
+- **consommation en forte hausse** : consommables dont la quantité sortie sur la période dépasse d'au
+  moins N % (50 par défaut) celle de la période précédente de même durée, avec un minimum de
+  M unités (10 par défaut) ; un article sans consommation antérieure apparaît comme « nouvelle
+  demande ». La couverture estimée (jours de stock au rythme actuel) est affichée en rouge sous
+  15 jours. Les seuils sont ceux de la règle d'alerte « Forte consommation » (paramétrable).
+
+API : `GET /api/analytics/consumption?period=...`.

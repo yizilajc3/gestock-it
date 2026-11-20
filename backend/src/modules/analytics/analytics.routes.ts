@@ -14,3 +14,16 @@ async function period(query: unknown) {
 analyticsRouter.get('/dashboard', requirePermission('dashboard.view'), async (req, res) => {
   res.json({ success: true, data: await analytics.dashboard(await period(req.query)) });
 });
+
+/** Analyse des consommations : classements, organisation, bénéficiaires, évolution 15 jours, hausses. */
+analyticsRouter.get('/consumption', requirePermission('statistics.view'), async (req, res) => {
+  const p = await period(req.query);
+  const last15 = resolvePeriod({ period: 'custom', from: shiftDays(p.toDate, -14), to: p.toDate }, p.timezone);
+  res.json({ success: true, data: await analytics.consumption(p, last15) });
+});
+
+function shiftDays(ymd: string, n: number) {
+  const d = new Date(`${ymd}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}

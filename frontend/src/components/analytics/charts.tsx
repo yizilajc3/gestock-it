@@ -120,3 +120,33 @@ export function RankBarChart({ data, unitLabel, color = 'var(--viz-1)', ariaLabe
     </div>
   );
 }
+
+export interface DailyPoint { date: string; quantity: number; movements: number }
+
+/** Évolution quotidienne d'une seule mesure (barres verticales), infobulle avec le nombre de bons. */
+export function DailyBarChart({ points, color = 'var(--viz-out)', unitLabel, ariaLabel }: { points: DailyPoint[]; color?: string; unitLabel: string; ariaLabel: string }) {
+  return (
+    <div className="h-56" role="img" aria-label={ariaLabel}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: -16 }} barCategoryGap={3}>
+          <CartesianGrid vertical={false} stroke="var(--viz-grid)" />
+          <XAxis dataKey="date" tickFormatter={(d: string) => shortDate(d, 'day')} tick={axisStyle} tickLine={false} axisLine={false} minTickGap={16} />
+          <YAxis allowDecimals={false} tick={axisStyle} tickLine={false} axisLine={false} width={40} />
+          <Tooltip
+            cursor={{ fill: 'var(--muted)', opacity: 0.6 }}
+            content={({ active, payload }) => {
+              const p = payload?.[0]?.payload as DailyPoint | undefined;
+              return active && p ? (
+                <TooltipBox
+                  title={new Date(`${p.date}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
+                  rows={[{ color, label: unitLabel, value: nf.format(p.quantity) }, { label: 'Bons de sortie', value: String(p.movements) }]}
+                />
+              ) : null;
+            }}
+          />
+          <Bar dataKey="quantity" fill={color} radius={[4, 4, 0, 0]} maxBarSize={28} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
