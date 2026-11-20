@@ -63,16 +63,16 @@ export function auditWhere(q: z.infer<typeof auditQuery>): Prisma.AuditLogWhereI
         category: q.category ? { in: q.category } : undefined,
         userId: q.userId,
         articleId: q.articleId,
-        movementRef: q.movementRef ? { contains: q.movementRef, mode: 'insensitive' } : undefined,
+        movementRef: q.movementRef ? { contains: q.movementRef } : undefined,
         ipAddress: q.ip ? { contains: q.ip } : undefined,
         createdAt: q.from || to ? { gte: q.from, lte: to } : undefined,
         OR: q.search
           ? [
-              { description: { contains: q.search, mode: 'insensitive' } },
-              { userName: { contains: q.search, mode: 'insensitive' } },
-              { userEmail: { contains: q.search, mode: 'insensitive' } },
-              { reason: { contains: q.search, mode: 'insensitive' } },
-              { movementRef: { contains: q.search, mode: 'insensitive' } },
+              { description: { contains: q.search } },
+              { userName: { contains: q.search } },
+              { userEmail: { contains: q.search } },
+              { reason: { contains: q.search } },
+              { movementRef: { contains: q.search } },
               { entityId: q.search },
             ]
           : undefined,

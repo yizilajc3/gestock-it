@@ -3,7 +3,7 @@ import { prisma } from '../config/prisma';
 
 export const healthRouter = Router();
 
-/** Vérifie que l'API répond et que PostgreSQL est joignable. */
+/** Vérifie que l'API répond et que MariaDB est joignable. */
 healthRouter.get('/', async (_req, res) => {
   let database: 'ok' | 'indisponible' = 'ok';
   try {

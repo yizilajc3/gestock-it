@@ -6,6 +6,7 @@ import { localDate, resolvePeriod } from '../analytics/period';
 import { configuredRecipients, emailLayout, emailTable, sendMail } from '../mail/mail.service';
 import { notifyUsersWith } from '../notifications/notifications.service';
 import { getSetting } from '../settings/settings.service';
+import { stringList } from '../../utils/json';
 
 const LABELS: Record<AlertType, { one: string; many: (n: number) => string; link: string; level: 'AVERTISSEMENT' | 'CRITIQUE' | 'INFO' }> = {
   STOCK_FAIBLE: { one: 'Stock faible', many: (n) => `${n} articles en stock faible`, link: '/alertes/stock-faible', level: 'AVERTISSEMENT' },
@@ -38,7 +39,7 @@ async function broadcast(type: AlertType, rule: AlertRule | undefined, created: 
   if (rule?.notifyEmail) {
     void (async () => {
       const org = String(await getSetting('organization.name'));
-      const to = await configuredRecipients(rule.emailRecipients);
+      const to = await configuredRecipients(stringList(rule.emailRecipients));
       const html = emailLayout(title, `<p style="margin:0 0 8px">Les alertes suivantes viennent d'être déclenchées :</p>${emailTable(headers, rows)}<p><a href="${env.APP_URL}${l.link}" style="color:#1e3a8a">Voir les alertes dans GESTOCK IT</a></p>`, org);
       const text = `${title}\n\n${rows.map((r) => r.join(' | ')).join('\n')}\n\n${env.APP_URL}${l.link}`;
       const result = await sendMail({ to, subject: `[GESTOCK IT] ${title}`, html, text });
@@ -80,9 +81,9 @@ async function resolveAlerts(ids: string[]) {
 export async function checkStockAlerts(articleIds?: string[]) {
   const rules = await rulesByType();
   const rows = await prisma.$queryRaw<{ article_id: string; code: string; designation: string; unit_abbreviation: string; available_quantity: number; min_threshold: number; status: string }[]>`
-    SELECT article_id, code, designation, unit_abbreviation, available_quantity, min_threshold, status::text AS status
+    SELECT article_id, code, designation, unit_abbreviation, available_quantity, min_threshold, status
       FROM v_stock_state
-     ${articleIds ? Prisma.sql`WHERE article_id = ANY(${articleIds}::uuid[])` : Prisma.empty}`;
+     ${articleIds ? (articleIds.length ? Prisma.sql`WHERE article_id IN (${Prisma.join(articleIds)})` : Prisma.sql`WHERE 1 = 0`) : Prisma.empty}`;
 
   const active = await prisma.alertLog.findMany({
     where: { status: 'ACTIVE', type: { in: ['RUPTURE', 'STOCK_FAIBLE'] }, ...(articleIds ? { articleId: { in: articleIds } } : {}) },

@@ -13,7 +13,7 @@ const server = app.listen(env.PORT, () => {
   }
 });
 
-/** Arrêt propre : fermeture du serveur HTTP puis de la connexion PostgreSQL. */
+/** Arrêt propre : fermeture du serveur HTTP puis de la connexion MariaDB. */
 async function shutdown(signal: string) {
   console.log(`\n${signal} reçu, arrêt en cours...`);
   stopScheduler();

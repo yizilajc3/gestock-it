@@ -3,7 +3,7 @@
 ## Vue d'ensemble
 
 ```
-Navigateur ──► nginx (frontend, port 8080) ──/api──► Express (port 4000) ──► PostgreSQL (5432)
+Navigateur ──► nginx (frontend, port 8080) ──/api──► Express (port 4000) ──► MariaDB (3306)
               React SPA (fichiers statiques)          API REST + RBAC          via Prisma
                                                       node-cron (alertes)
                                                       Nodemailer (emails)
@@ -15,9 +15,9 @@ En développement, le serveur Vite (5173) joue le rôle de nginx et redirige `/a
 
 ```
 gestok-it/
-├── docker-compose.yml          # db (toujours) + backend/frontend (profil "full")
+├── docker-compose.yml          # déploiement : MariaDB + API + nginx (profil "full")
 ├── .env.example                # variables Docker Compose
-├── scripts/                    # backup / restore (.sh et .ps1)
+├── scripts/                    # sauvegarde / restauration MariaDB (.sh et .ps1, XAMPP ou Docker)
 ├── docs/                       # documentation technique et utilisateur
 ├── backend/
 │   ├── Dockerfile, docker-entrypoint.sh   # migrations + données de référence au démarrage
@@ -59,7 +59,7 @@ gestok-it/
 
 1. **Le backend est la seule source de vérité.** Les quantités affichées par React ne sont
    jamais réutilisées : chaque mouvement est recalculé et vérifié côté serveur, dans une
-   transaction PostgreSQL avec verrouillage des lignes d'articles (`SELECT ... FOR UPDATE`).
+   transaction MariaDB (InnoDB) avec verrouillage des lignes d'articles (`SELECT ... FOR UPDATE`).
 2. **RBAC appliqué dans l'API.** Chaque route déclare la permission requise. Le frontend masque
    les actions interdites uniquement pour le confort ; l'API refuse toujours (403).
 3. **Mouvements immuables.** Un mouvement validé ne se supprime pas : il est annulé ou
@@ -85,7 +85,7 @@ gestok-it/
 | # | Phase | État |
 |---|---|---|
 | 1 | Architecture du projet | ✅ |
-| 2 | Schéma PostgreSQL et migrations Prisma | ✅ |
+| 2 | Schéma de base et migrations Prisma (PostgreSQL, puis migré vers MariaDB) | ✅ |
 | 3 | Authentification et rôles | ✅ |
 | 4 | Organisation administrative | ✅ |
 | 5 | Gestion des articles | ✅ |

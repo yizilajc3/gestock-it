@@ -43,9 +43,9 @@ export async function listUsers(q: z.infer<typeof listUsersQuery>) {
     role: q.role ? { code: q.role } : undefined,
     OR: q.search
       ? [
-          { email: { contains: q.search, mode: 'insensitive' } },
-          { firstName: { contains: q.search, mode: 'insensitive' } },
-          { lastName: { contains: q.search, mode: 'insensitive' } },
+          { email: { contains: q.search } },
+          { firstName: { contains: q.search } },
+          { lastName: { contains: q.search } },
         ]
       : undefined,
   };

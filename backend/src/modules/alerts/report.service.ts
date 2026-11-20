@@ -7,6 +7,7 @@ import { notifyUsersWith } from '../notifications/notifications.service';
 import { toPdf } from '../reports/export';
 import { periodicReportSheets } from '../reports/periodic.sheets';
 import { getSetting } from '../settings/settings.service';
+import { stringList } from '../../utils/json';
 
 export interface PeriodicReport {
   period: { from: string; to: string; days: number };
@@ -104,7 +105,7 @@ export async function generatePeriodicReport(opts: { now?: Date; force?: boolean
   }
   if (rule?.notifyEmail !== false) {
     const org = String(await getSetting('organization.name'));
-    const to = await configuredRecipients(rule?.emailRecipients ?? []);
+    const to = await configuredRecipients(stringList(rule?.emailRecipients));
     // Le rapport complet est joint en PDF
     const pdf = await toPdf(periodicReportSheets(report));
     const result = await sendMail({

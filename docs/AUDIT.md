@@ -20,7 +20,7 @@ Les mots de passe, jetons et secrets ne sont jamais écrits dans le journal.
 ## Immuabilité
 
 - La base de données refuse toute modification, suppression ou vidage (`TRUNCATE`) du journal
-  (triggers PostgreSQL, testés) : même un Super Administrateur ou un accès direct à l'API ne peut
+  (triggers MariaDB et table de garde, testés) : même un Super Administrateur ou un accès direct à l'API ne peut
   pas altérer une entrée.
 - L'API n'expose **aucune** route d'écriture sur le journal.
 - Une correction de stock passe obligatoirement par une **régularisation justifiée**, elle-même tracée.

@@ -42,7 +42,7 @@ async function assertUnique(c: ReferentialConfig, data: Record<string, unknown>,
     if (value === undefined || value === null || value === '') continue;
     const existing = await delegate(c.key).findFirst({
       where: {
-        [u.field]: u.insensitive ? { equals: value, mode: 'insensitive' } : value,
+        [u.field]: u.insensitive ? { equals: value } : value,
         ...(excludeId ? { id: { not: excludeId } } : {}),
       },
     });
@@ -58,7 +58,7 @@ export async function list(key: ReferentialKey, q: { page: number; pageSize: num
   const terms = q.search?.split(/\s+/).filter(Boolean) ?? [];
   const where = {
     status: q.status,
-    AND: terms.map((t) => ({ OR: c.searchFields.map((f) => ({ [f]: { contains: t, mode: 'insensitive' } })) })),
+    AND: terms.map((t) => ({ OR: c.searchFields.map((f) => ({ [f]: { contains: t } })) })),
   };
   const d = delegate(key);
   const [total, data] = await Promise.all([

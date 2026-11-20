@@ -79,7 +79,7 @@ async function assertUnique(level: OrgLevel, data: { code?: string; name?: strin
   }
   if (data.name) {
     const scope = level.parent ? { [level.parent.field]: data.parentId } : {};
-    if (await d.findFirst({ where: { name: { equals: data.name, mode: 'insensitive' }, ...scope, ...notSelf } })) {
+    if (await d.findFirst({ where: { name: { equals: data.name }, ...scope, ...notSelf } })) {
       throw AppError.conflict(
         level.parent
           ? `Un${level.feminine ? 'e' : ''} ${level.singular} porte déjà ce nom dans ${ORG_LEVELS[level.parent.level].the} choisi${ORG_LEVELS[level.parent.level].feminine ? 'e' : ''}`
@@ -97,7 +97,7 @@ export async function list(key: OrgLevelKey, q: z.infer<typeof listOrgQuery>) {
     status: q.status,
     ...level.ancestorWhere(q),
     OR: q.search
-      ? [{ code: { contains: q.search, mode: 'insensitive' } }, { name: { contains: q.search, mode: 'insensitive' } }]
+      ? [{ code: { contains: q.search } }, { name: { contains: q.search } }]
       : undefined,
   };
   const d = delegate(key);

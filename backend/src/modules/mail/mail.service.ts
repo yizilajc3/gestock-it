@@ -2,6 +2,7 @@ import nodemailer from 'nodemailer';
 import { env } from '../../config/env';
 import { prisma } from '../../config/prisma';
 import { decryptSecret } from '../../utils/crypto';
+import { stringList } from '../../utils/json';
 
 export interface MailMessage {
   to: string[];
@@ -19,7 +20,7 @@ export const outbox: (MailMessage & { at: Date })[] = [];
 /** Destinataires configurés (Configuration email), éventuellement complétés par ceux d'une règle. */
 export async function configuredRecipients(extra: string[] = []) {
   const settings = await prisma.emailSetting.findFirst();
-  return [...new Set([...(settings?.recipients ?? []), ...extra].map((e) => e.trim().toLowerCase()).filter(Boolean))];
+  return [...new Set([...stringList(settings?.recipients), ...extra].map((e) => e.trim().toLowerCase()).filter(Boolean))];
 }
 
 /**

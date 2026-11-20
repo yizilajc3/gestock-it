@@ -17,13 +17,13 @@ export default async function setup() {
     throw new Error('Par sécurité, le nom de la base de test doit se terminer par "_test"');
   }
 
-  // Connexion à la base d'administration "postgres" pour créer la base de test
+  // Connexion via information_schema (accessible à tout compte) pour créer la base de test
   const adminUrl = new URL(TEST_DATABASE_URL);
-  adminUrl.pathname = '/postgres';
+  adminUrl.pathname = '/information_schema';
   const admin = new PrismaClient({ datasourceUrl: adminUrl.toString() });
   try {
-    const exists = await admin.$queryRaw<{ n: number }[]>`SELECT 1 AS n FROM pg_database WHERE datname = ${dbName}`;
-    if (!exists.length) await admin.$executeRawUnsafe(`CREATE DATABASE "${dbName.replace(/"/g, '')}"`);
+    const safeName = dbName.replace(/[^A-Za-z0-9_]/g, '');
+    await admin.$executeRawUnsafe(`CREATE DATABASE IF NOT EXISTS \`${safeName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
   } finally {
     await admin.$disconnect();
   }

@@ -20,7 +20,7 @@ atomique et sans doublon.
    fixe pour éviter les interblocages) avant tout contrôle.
 3. **Stock jamais négatif** : pour une sortie (ou une régularisation en retrait), toutes les lignes
    sont contrôlées ; le message liste chaque article insuffisant avec disponible / demandé. Le
-   trigger PostgreSQL refait le contrôle en dernier recours.
+   trigger MariaDB refait le contrôle en dernier recours.
 4. **Le client n'est jamais cru** : stock avant / après calculés par la base ; rattachement d'une
    sortie repris de la fiche du bénéficiaire.
 5. **Immuable** : un bon validé n'est ni modifié ni supprimé. L'**annulation** (motif d'au moins

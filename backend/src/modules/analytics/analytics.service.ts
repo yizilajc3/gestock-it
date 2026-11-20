@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../config/prisma';
-import type { Period } from './period';
+import { addDays, localDate, type Period } from './period';
 
 const num = (v: unknown) => Number(v ?? 0);
 
@@ -29,16 +29,16 @@ export async function kpis(p: Period) {
     prisma.$queryRaw<Record<string, unknown>[]>`
       SELECT count(*) AS articles,
              COALESCE(SUM(available_quantity), 0) AS quantity,
-             count(*) FILTER (WHERE stock_state = 'RUPTURE') AS rupture,
-             count(*) FILTER (WHERE stock_state IN ('CRITIQUE', 'FAIBLE')) AS low,
-             count(*) FILTER (WHERE available_quantity <= min_threshold) AS reorder,
+             SUM(stock_state = 'RUPTURE') AS rupture,
+             SUM(stock_state IN ('CRITIQUE', 'FAIBLE')) AS low,
+             SUM(available_quantity <= min_threshold) AS reorder,
              (SELECT count(*) FROM categories WHERE status = 'ACTIF') AS categories
         FROM v_stock_state WHERE status = 'ACTIF'`,
     prisma.$queryRaw<Record<string, unknown>[]>`
-      SELECT count(DISTINCT m.id) FILTER (WHERE m.type = 'ENTREE') AS entry_vouchers,
-             COALESCE(SUM(i.quantity) FILTER (WHERE m.type = 'ENTREE'), 0) AS entry_quantity,
-             count(DISTINCT m.id) FILTER (WHERE m.type = 'SORTIE') AS exit_vouchers,
-             COALESCE(SUM(i.quantity) FILTER (WHERE m.type = 'SORTIE'), 0) AS exit_quantity
+      SELECT COUNT(DISTINCT CASE WHEN m.type = 'ENTREE' THEN m.id END) AS entry_vouchers,
+             COALESCE(SUM(CASE WHEN m.type = 'ENTREE' THEN i.quantity END), 0) AS entry_quantity,
+             COUNT(DISTINCT CASE WHEN m.type = 'SORTIE' THEN m.id END) AS exit_vouchers,
+             COALESCE(SUM(CASE WHEN m.type = 'SORTIE' THEN i.quantity END), 0) AS exit_quantity
         FROM stock_movements m JOIN stock_movement_items i ON i.movement_id = m.id
        WHERE m.status = 'VALIDE' AND m.movement_date BETWEEN ${p.from} AND ${p.to}`,
   ]);
@@ -60,37 +60,32 @@ export async function kpis(p: Period) {
  */
 export async function flowSeries(p: Period) {
   const bucket = p.days > 62 ? 'week' : 'day';
-  const step = bucket === 'week' ? Prisma.sql`interval '7 day'` : Prisma.sql`interval '1 day'`;
-  const unit = Prisma.raw(`'${bucket}'`);
-  const rows = await prisma.$queryRaw<{ bucket: string; entries: unknown; exits: unknown; entry_vouchers: unknown; exit_vouchers: unknown }[]>`
-    WITH buckets AS (
-      SELECT generate_series(
-        date_trunc(${unit}, ${p.from}::timestamptz AT TIME ZONE ${p.timezone}),
-        date_trunc(${unit}, ${p.to}::timestamptz AT TIME ZONE ${p.timezone}),
-        ${step}) AS b
-    ),
-    mv AS (
-      SELECT date_trunc(${unit}, m.movement_date AT TIME ZONE ${p.timezone}) AS b, m.type, m.id, i.quantity
-        FROM stock_movements m JOIN stock_movement_items i ON i.movement_id = m.id
-       WHERE m.status = 'VALIDE' AND m.type IN ('ENTREE', 'SORTIE') AND m.movement_date BETWEEN ${p.from} AND ${p.to}
-    )
-    SELECT to_char(buckets.b, 'YYYY-MM-DD') AS bucket,
-           COALESCE(SUM(mv.quantity) FILTER (WHERE mv.type = 'ENTREE'), 0) AS entries,
-           COALESCE(SUM(mv.quantity) FILTER (WHERE mv.type = 'SORTIE'), 0) AS exits,
-           count(DISTINCT mv.id) FILTER (WHERE mv.type = 'ENTREE') AS entry_vouchers,
-           count(DISTINCT mv.id) FILTER (WHERE mv.type = 'SORTIE') AS exit_vouchers
-      FROM buckets LEFT JOIN mv ON mv.b = buckets.b
-     GROUP BY buckets.b ORDER BY buckets.b`;
-  return {
-    bucket,
-    points: rows.map((r) => ({
-      date: r.bucket,
-      entries: num(r.entries),
-      exits: num(r.exits),
-      entryVouchers: num(r.entry_vouchers),
-      exitVouchers: num(r.exit_vouchers),
-    })),
+  // Regroupement par jour LOCAL (fuseau de l'organisation) fait en TypeScript :
+  // indépendant des tables de fuseaux horaires du serveur MariaDB.
+  const rows = await prisma.$queryRaw<{ id: string; type: 'ENTREE' | 'SORTIE'; movement_date: Date; quantity: unknown }[]>`
+    SELECT m.id, m.type, m.movement_date, SUM(i.quantity) AS quantity
+      FROM stock_movements m JOIN stock_movement_items i ON i.movement_id = m.id
+     WHERE m.status = 'VALIDE' AND m.type IN ('ENTREE', 'SORTIE') AND m.movement_date BETWEEN ${p.from} AND ${p.to}
+     GROUP BY m.id, m.type, m.movement_date`;
+
+  /** Début du seau (jour, ou lundi de la semaine) d'une date locale AAAA-MM-JJ. */
+  const bucketOf = (ymd: string) => {
+    if (bucket === 'day') return ymd;
+    const dow = new Date(`${ymd}T12:00:00Z`).getUTCDay(); // 0 = dimanche
+    return addDays(ymd, -((dow + 6) % 7));
   };
+  const points = new Map<string, { entries: number; exits: number; entryVouchers: number; exitVouchers: number }>();
+  const last = bucketOf(p.toDate);
+  for (let b = bucketOf(p.fromDate); b <= last; b = addDays(b, bucket === 'week' ? 7 : 1)) {
+    points.set(b, { entries: 0, exits: 0, entryVouchers: 0, exitVouchers: 0 });
+  }
+  for (const r of rows) {
+    const point = points.get(bucketOf(localDate(p.timezone, new Date(r.movement_date))));
+    if (!point) continue;
+    if (r.type === 'ENTREE') { point.entries += num(r.quantity); point.entryVouchers += 1; }
+    else { point.exits += num(r.quantity); point.exitVouchers += 1; }
+  }
+  return { bucket, points: [...points].map(([date, v]) => ({ date, ...v })) };
 }
 
 /**
@@ -101,13 +96,13 @@ export async function topArticles(p: Period, opts: { limit?: number; by?: 'quant
   const order = opts.by === 'movements' ? Prisma.sql`movements DESC, quantity DESC` : Prisma.sql`quantity DESC, movements DESC`;
   const rows = await prisma.$queryRaw<Record<string, unknown>[]>`
     WITH ${exitsCte(p)}
-    SELECT a.id, a.code, a.designation, a.nature::text AS nature, u.abbreviation AS unit,
+    SELECT a.id, a.code, a.designation, a.nature AS nature, u.abbreviation AS unit,
            SUM(e.quantity) AS quantity, count(DISTINCT e.movement_id) AS movements,
            count(DISTINCT e.beneficiary_id) AS beneficiaries
       FROM exits e
       JOIN articles a ON a.id = e.article_id
       JOIN units_of_measure u ON u.id = a.unit_of_measure_id
-     ${opts.nature ? Prisma.sql`WHERE a.nature = ${opts.nature}::"ArticleNature"` : Prisma.empty}
+     ${opts.nature ? Prisma.sql`WHERE a.nature = ${opts.nature}` : Prisma.empty}
      GROUP BY a.id, a.code, a.designation, a.nature, u.abbreviation
      ORDER BY ${order}, a.designation
      LIMIT ${opts.limit ?? 10}`;
@@ -138,7 +133,7 @@ export async function consumptionByOrg(p: Period, level: OrgLevel, limit = 10) {
 export async function stockByCategory() {
   const rows = await prisma.$queryRaw<Record<string, unknown>[]>`
     SELECT category_id, category_name, count(*) AS articles, COALESCE(SUM(available_quantity), 0) AS quantity,
-           count(*) FILTER (WHERE available_quantity <= min_threshold) AS to_reorder
+           SUM(available_quantity <= min_threshold) AS to_reorder
       FROM v_stock_state WHERE status = 'ACTIF'
      GROUP BY category_id, category_name
      ORDER BY quantity DESC`;
@@ -208,9 +203,9 @@ export async function risingConsumption(p: Period, params: RisingParams, limit =
   const rows = await prisma.$queryRaw<Record<string, unknown>[]>`
     WITH q AS (
       SELECT i.article_id,
-             COALESCE(SUM(i.quantity) FILTER (WHERE m.movement_date BETWEEN ${p.from} AND ${p.to}), 0) AS current_qty,
-             COALESCE(SUM(i.quantity) FILTER (WHERE m.movement_date BETWEEN ${prev.from} AND ${prev.to}), 0) AS previous_qty,
-             count(DISTINCT m.id) FILTER (WHERE m.movement_date BETWEEN ${p.from} AND ${p.to}) AS current_movements
+             COALESCE(SUM(CASE WHEN m.movement_date BETWEEN ${p.from} AND ${p.to} THEN i.quantity END), 0) AS current_qty,
+             COALESCE(SUM(CASE WHEN m.movement_date BETWEEN ${prev.from} AND ${prev.to} THEN i.quantity END), 0) AS previous_qty,
+             COUNT(DISTINCT CASE WHEN m.movement_date BETWEEN ${p.from} AND ${p.to} THEN m.id END) AS current_movements
         FROM stock_movement_items i
         JOIN stock_movements m ON m.id = i.movement_id
        WHERE m.type = 'SORTIE' AND m.status = 'VALIDE' AND m.movement_date BETWEEN ${prev.from} AND ${p.to}

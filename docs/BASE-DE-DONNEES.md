@@ -1,21 +1,55 @@
 # Base de données GESTOCK IT
 
-PostgreSQL 16, modèle géré par Prisma ([backend/prisma/schema.prisma](../backend/prisma/schema.prisma)).
-Tous les identifiants principaux sont des UUID générés par PostgreSQL (`gen_random_uuid()`).
+**MariaDB 10.11** (celui de XAMPP en développement, l'image officielle `mariadb:10.11` avec Docker),
+modèle géré par Prisma ([backend/prisma/schema.prisma](../backend/prisma/schema.prisma)).
+
+- Identifiants : UUID `CHAR(36)` générés par Prisma.
+- Dates : `DATETIME(3)`, **toujours en UTC** (Prisma écrit en UTC ; les triggers utilisent
+  `UTC_TIMESTAMP()`). Le fuseau de l'organisation (`app.timezone`) ne sert qu'à l'affichage et aux
+  regroupements par jour, calculés par l'API : aucune table de fuseaux n'est requise côté serveur.
+- Jeu de caractères `utf8mb4`, collation `utf8mb4_unicode_ci` : recherches **insensibles à la casse
+  et aux accents** (« cable » trouve « Câble ») ; l'unicité des noms est appréciée de la même façon.
+- Listes d'emails (`email_settings.recipients`, `alert_rules.email_recipients`) : colonnes JSON.
+
+## Installation de la base (XAMPP)
+
+1. Panneau de contrôle XAMPP : démarrer **MySQL**.
+2. Créer les bases et le compte (phpMyAdmin › onglet SQL, ou `C:\xampp\mysql\bin\mysql.exe -u root`) :
+
+```sql
+CREATE DATABASE gestock_it      CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE gestock_it_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'gestock'@'localhost' IDENTIFIED BY 'gestock_dev_password';
+CREATE USER 'gestock'@'127.0.0.1' IDENTIFIED BY 'gestock_dev_password';
+-- gestock_it, puis gestock_it_test et les bases temporaires de vérification des sauvegardes
+GRANT ALL PRIVILEGES ON `gestock\_it`.*   TO 'gestock'@'localhost', 'gestock'@'127.0.0.1';
+GRANT ALL PRIVILEGES ON `gestock\_it\_%`.* TO 'gestock'@'localhost', 'gestock'@'127.0.0.1';
+```
+
+3. `backend/.env` : `DATABASE_URL=mysql://gestock:gestock_dev_password@127.0.0.1:3306/gestock_it`
+4. `cd backend && npx prisma migrate deploy && npm run seed`
+
+> Le MariaDB de XAMPP fonctionne en mode SQL **non strict**. L'application valide toutes les
+> saisies (longueurs, valeurs) avant d'écrire ; pour un serveur de production, préférez le mode
+> strict (`sql_mode=STRICT_TRANS_TABLES,...`), activé d'office dans le déploiement Docker.
+> Les 160 tests passent dans les deux modes.
 
 ## Migrations
 
 | Migration | Contenu |
 |---|---|
 | `schema_initial` | Tables, clés, index, énumérations (généré par Prisma) |
-| `integrite_stock_et_audit` | SQL écrit à la main : contraintes CHECK, triggers, vue, numérotation |
-| `hierarchie_sortie_champs_manquants` | Correctif : message d'erreur exact pour une sortie incomplète |
-| `sessions_rotation_jetons` | Rotation des jetons de session et motif de révocation (phase 3) |
+| `integrite_stock_et_audit` | SQL écrit à la main : contraintes CHECK, 16 triggers, procédure de hiérarchie, vue, fonction de numérotation |
 
 Les règles de la 2ᵉ migration sont invisibles pour Prisma (qui ne gère ni triggers ni CHECK) ;
 elles ne sont donc jamais supprimées par une migration ultérieure.
 
-## Tables (27 + vue)
+> Historique : jusqu'à la version 1.0, la base était PostgreSQL 16. La migration vers MariaDB
+> a repris toutes les règles à l'identique (mêmes codes d'erreur, mêmes tests).
+> Les clés étrangères sont en `ON UPDATE RESTRICT` (les UUID ne changent jamais) : MariaDB
+> l'impose pour poser des contraintes CHECK sur ces colonnes.
+
+## Tables (28 + vue)
 
 | Domaine | Tables |
 |---|---|
@@ -24,7 +58,7 @@ elles ne sont donc jamais supprimées par une migration ultérieure.
 | Référentiels | `categories`, `brands`, `units_of_measure`, `suppliers`, `storage_locations` |
 | Stock | `articles`, `stock_balances`, `stock_movements`, `stock_movement_items`, `attachments`, `document_sequences` |
 | Alertes | `alert_rules`, `alert_logs`, `notifications` |
-| Audit | `audit_logs` |
+| Audit | `audit_logs`, `audit_logs_truncate_guard` (garde technique, toujours vide) |
 | Paramètres | `system_settings`, `email_settings` |
 | Vue | `v_stock_state` |
 
@@ -41,10 +75,11 @@ elles ne sont donc jamais supprimées par une migration ultérieure.
 - **Mots de passe** : Argon2id. **Jetons de session** : stockés hachés (`user_sessions`).
 - **Utilisateurs** jamais supprimés : désactivés (`status = INACTIF`), pour préserver l'audit.
 
-## Règles garanties par PostgreSQL
+## Règles garanties par la base
 
-Ces règles s'appliquent même si l'API est contournée. Les erreurs sont levées sous la forme
-`GESTOCK[CODE] message`, que l'API renvoie en HTTP 409 avec le code et le message.
+Ces règles s'appliquent même si l'API est contournée (phpMyAdmin compris). Les erreurs sont levées
+par `SIGNAL SQLSTATE '45000'` sous la forme `GESTOCK[CODE] message`, que l'API renvoie en HTTP 409
+avec le code et le message.
 
 | Règle | Mécanisme | Code d'erreur |
 |---|---|---|
@@ -62,8 +97,9 @@ Ces règles s'appliquent même si l'API est contournée. Les erreurs sont levée
 | Seuil critique ≤ seuil minimum | CHECK | |
 | Hiérarchie Département > Direction > Unité > Service cohérente | triggers bénéficiaires et sorties | `HIERARCHIE_INVALIDE` |
 | Un élément utilisé ne change pas de parent | triggers directions / unités / services | `HIERARCHIE_UTILISEE` |
-| Journal d'audit en lecture seule (UPDATE, DELETE, TRUNCATE) | triggers | `AUDIT_IMMUABLE` |
-| Numéros de bon uniques et sans trou, même en parallèle | `gestock_next_document_number('BS')` → `BS-2026-00001` | |
+| Journal d'audit en lecture seule (UPDATE, DELETE) | triggers | `AUDIT_IMMUABLE` |
+| Journal d'audit : vidage (TRUNCATE) impossible | clé étrangère de la table de garde `audit_logs_truncate_guard` (MariaDB n'a pas de trigger sur TRUNCATE) | erreur 1701 |
+| Numéros de bon uniques et sans trou, même en parallèle | `gestock_next_document_number('BS', date)` → `BS-2026-00001` | |
 
 > L'API vérifie aussi le stock (avec un message clair) avant d'écrire. Les triggers sont le
 > filet de sécurité qui garantit l'intégrité quoi qu'il arrive.
@@ -76,6 +112,7 @@ Recalcule pour chaque article, à partir des seuls mouvements **validés** :
 Stock disponible = Stock initial + Entrées - Sorties + Ajustements
 ```
 
+Vue en `SQL SECURITY INVOKER` (droits du lecteur : restaurable sur un autre serveur).
 Colonnes : code, désignation, catégorie, unité, stock initial, total entrées, total sorties,
 ajustements, `computed_quantity`, `available_quantity` (solde maintenu par trigger),
 `ecart` (doit toujours valoir 0), seuils, `stock_state` (`RUPTURE`, `CRITIQUE`, `FAIBLE`, `NORMAL`).
@@ -119,10 +156,7 @@ une sortie annulée, un article en rupture, un en stock critique et un en stock 
 générateur est déterministe : les données sont identiques à chaque réinitialisation.
 
 Pour repartir d'une base vide (développement uniquement, **efface toutes les données**) :
-
-```bash
-npm run db:reset   # supprime la base, rejoue les migrations, puis le seed
-```
+supprimer puis recréer la base `gestock_it` (phpMyAdmin), puis `npx prisma migrate deploy && npm run seed`.
 
 ## Tests
 

@@ -10,7 +10,7 @@
 | Autorisations | Contrôle **côté API** de chaque route d'écriture (`requirePermission`) ; le rôle ADMIN est strictement en lecture seule ; l'interface masque les actions mais ne fait jamais foi |
 | Entrées | Validation Zod de tous les corps et paramètres ; requêtes Prisma paramétrées (pas d'injection SQL) ; corps JSON limité à 1 Mo (413 au-delà) ; JSON malformé → 400 |
 | Fichiers | Type vérifié par les octets magiques (PDF, JPEG, PNG) et non par l'extension ; taille limitée ; noms aléatoires ; servis uniquement après authentification |
-| Intégrité | Déclencheurs PostgreSQL : soldes calculés en base sous verrou, mouvements et journal d'audit non modifiables, stock initial figé ; vue de contrôle `v_stock_state` |
+| Intégrité | Déclencheurs MariaDB : soldes calculés en base sous verrou, mouvements et journal d'audit non modifiables, stock initial figé ; vue de contrôle `v_stock_state` |
 | Erreurs | Aucune pile ni message interne renvoyé au client (code + message en français) |
 | En-têtes HTTP | API : Helmet. Interface (nginx) : CSP stricte `script-src 'self'` (le script de thème est un fichier, plus aucun script en ligne), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `server_tokens off` |
 | Secrets | Fichiers `.env` jamais versionnés ; mot de passe SMTP chiffré en base (AES-256-GCM) ; secrets masqués dans le journal d'audit |
@@ -18,7 +18,7 @@
 ## 2. Tests automatisés
 
 ```bash
-cd backend && npm test      # 160 tests (API + base PostgreSQL de test)
+cd backend && npm test      # 160 tests (API + base MariaDB de test)
 cd frontend && npm test     # 11 tests (logique pure de l'interface)
 ```
 
@@ -38,7 +38,12 @@ Une nouvelle route ajoutée sans contrôle de permission fait donc échouer la s
 
 ## 4. Sauvegarde et restauration
 
-Les scripts sont dans `scripts/`, en version Bash (Linux) et PowerShell (Windows).
+Les scripts sont dans `scripts/`, en version Bash (Linux, Git Bash) et PowerShell (Windows).
+Ils détectent le mode automatiquement :
+
+- **Docker** : conteneur `db` en service (opérations faites en root dans le conteneur) ;
+- **local / XAMPP** : connexion lue dans `DATABASE_URL` (`backend/.env`), outils `mysqldump` et
+  `mysql` de `C:\xampp\mysql\bin` (ou du dossier indiqué par la variable `MYSQL_BIN`).
 
 ### Sauvegarder
 
@@ -53,7 +58,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\backup.ps1 -BackupDir D:\Sauv
 
 Chaque sauvegarde produit :
 
-- `gestock_AAAAMMJJ_HHMMSS.dump` : la base (format personnalisé `pg_dump`, compressé, relu par `pg_restore --list`) ;
+- `gestock_AAAAMMJJ_HHMMSS.sql` : la base complète (`mysqldump --single-transaction` : instantané cohérent sans arrêt ; structure, données, triggers, fonction, procédure et vue ; fin du fichier contrôlée) ;
 - `..._uploads.tar.gz` : les pièces justificatives ;
 - `.sha256` : les empreintes de contrôle.
 
@@ -69,11 +74,11 @@ Planification conseillée : chaque nuit, avec une copie du dossier de sauvegarde
 ### Vérifier une sauvegarde (sans risque)
 
 ```bash
-./scripts/restore.sh backups/gestock_20261120_023000.dump --verify
+./scripts/restore.sh backups/gestock_20261120_023000.sql --verify
 ```
 
 ```powershell
-.\scripts\restore.ps1 -File .\backups\gestock_20261120_023000.dump -Verify
+.\scripts\restore.ps1 -File .\backups\gestock_20261120_023000.sql -Verify
 ```
 
 La sauvegarde est restaurée dans une base **temporaire**. Le script compare le nombre d'articles, de mouvements, de lignes d'audit et d'utilisateurs avec la base en service, et contrôle que tous les stocks concordent avec l'historique des mouvements. La base temporaire est ensuite supprimée. À faire au moins une fois par mois.
@@ -81,7 +86,7 @@ La sauvegarde est restaurée dans une base **temporaire**. Le script compare le 
 ### Restaurer (remplace la base)
 
 ```bash
-./scripts/restore.sh backups/gestock_20261120_023000.dump
+./scripts/restore.sh backups/gestock_20261120_023000.sql
 ```
 
 Le script :

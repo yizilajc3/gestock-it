@@ -82,12 +82,12 @@ export async function list(q: z.infer<typeof listBeneficiariesQuery>) {
     // Chaque mot doit apparaître dans au moins un champ (« mbuyi patrick » fonctionne)
     AND: terms.map((t) => ({
       OR: [
-        { matricule: { contains: t, mode: 'insensitive' } },
-        { lastName: { contains: t, mode: 'insensitive' } },
-        { middleName: { contains: t, mode: 'insensitive' } },
-        { firstName: { contains: t, mode: 'insensitive' } },
-        { email: { contains: t, mode: 'insensitive' } },
-        { jobTitle: { contains: t, mode: 'insensitive' } },
+        { matricule: { contains: t } },
+        { lastName: { contains: t } },
+        { middleName: { contains: t } },
+        { firstName: { contains: t } },
+        { email: { contains: t } },
+        { jobTitle: { contains: t } },
       ],
     })),
   };
@@ -111,10 +111,10 @@ export async function lookup(q: string, limit: number) {
       status: 'ACTIF',
       AND: terms.map((t) => ({
         OR: [
-          { matricule: { contains: t, mode: 'insensitive' } },
-          { lastName: { contains: t, mode: 'insensitive' } },
-          { middleName: { contains: t, mode: 'insensitive' } },
-          { firstName: { contains: t, mode: 'insensitive' } },
+          { matricule: { contains: t } },
+          { lastName: { contains: t } },
+          { middleName: { contains: t } },
+          { firstName: { contains: t } },
         ],
       })),
     },

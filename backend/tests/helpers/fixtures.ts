@@ -32,14 +32,14 @@ export async function createContext(prisma: PrismaClient) {
     });
   }
 
-  /** Crée un mouvement validé (numéro attribué par la fonction PostgreSQL). */
+  /** Crée un mouvement validé (numéro attribué par la fonction MariaDB). */
   async function movement(
     type: MovementType,
     lines: { articleId: string; quantity: number; direction?: StockDirection; stockBefore?: number; stockAfter?: number }[],
     db: PrismaClient | Prisma.TransactionClient = prisma,
   ) {
     const prefix = type === 'ENTREE' ? 'BE' : type === 'SORTIE' ? 'BS' : 'RG';
-    const [{ n }] = await db.$queryRaw<{ n: string }[]>`SELECT gestock_next_document_number(${prefix}) AS n`;
+    const [{ n }] = await db.$queryRaw<{ n: string }[]>`SELECT gestock_next_document_number(${prefix}, UTC_TIMESTAMP(3)) AS n`;
     const exit = type === 'SORTIE';
     return db.stockMovement.create({
       data: {

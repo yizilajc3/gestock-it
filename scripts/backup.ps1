@@ -1,5 +1,5 @@
 ﻿# =====================================================================
-# GESTOCK IT - Sauvegarde (Windows PowerShell)
+# GESTOCK IT - Sauvegarde (Windows PowerShell, MariaDB XAMPP ou Docker)
 #   .\scripts\backup.ps1                      -> .\backups
 #   .\scripts\backup.ps1 -BackupDir D:\Sauvegardes -RetentionDays 60
 # À planifier avec le Planificateur de tâches Windows (chaque nuit).
@@ -10,32 +10,20 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
-
-# Variables de .env (POSTGRES_USER, POSTGRES_DB)
-$envVars = @{}
-if (Test-Path .env) {
-  Get-Content .env | Where-Object { $_ -match '^\s*[A-Z_]+=' } | ForEach-Object {
-    $k, $v = $_ -split '=', 2; $envVars[$k.Trim()] = $v.Trim()
-  }
-}
-$dbUser = if ($envVars['POSTGRES_USER']) { $envVars['POSTGRES_USER'] } else { 'gestock' }
-$dbName = if ($envVars['POSTGRES_DB']) { $envVars['POSTGRES_DB'] } else { 'gestock_it' }
+. "$PSScriptRoot\lib-db.ps1"
 
 New-Item -ItemType Directory -Force -Path $BackupDir | Out-Null
+$BackupDir = (Resolve-Path $BackupDir).Path
 $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
-$dumpName = "gestock_$stamp.dump"
+$dumpFile = Join-Path $BackupDir "gestock_$stamp.sql"
 
-Write-Host "Sauvegarde de la base $dbName..."
-# Le fichier est écrit DANS le conteneur puis copié (évite toute altération binaire par la console)
-docker compose exec -T db pg_dump -U $dbUser -d $dbName --format=custom --compress=9 --no-owner -f "/tmp/$dumpName"
-if ($LASTEXITCODE -ne 0) { throw "pg_dump a échoué" }
-docker compose cp "db:/tmp/$dumpName" (Join-Path $BackupDir $dumpName) | Out-Null
-docker compose exec -T db rm -f "/tmp/$dumpName"
+Write-Host "Sauvegarde de la base $script:DbName (mode $script:DbMode)..."
+Export-Database $dumpFile
+if ((Get-Content $dumpFile -Tail 1) -notmatch 'Dump completed') { throw "Sauvegarde incomplète : $dumpFile" }
 
 # Pièces justificatives : volume Docker (déploiement) ou dossier local (développement)
 $uploadsArchive = Join-Path $BackupDir "gestock_${stamp}_uploads.tar.gz"
-$running = docker compose ps --status running --services
-if ($running -contains 'backend') {
+if ($script:DbMode -eq 'docker' -and ($running -contains 'backend')) {
   docker compose exec -T backend tar -czf /tmp/uploads.tar.gz uploads
   docker compose cp "backend:/tmp/uploads.tar.gz" $uploadsArchive | Out-Null
   docker compose exec -T backend rm -f /tmp/uploads.tar.gz

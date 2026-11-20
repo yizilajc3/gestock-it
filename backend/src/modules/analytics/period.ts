@@ -42,7 +42,7 @@ function startOfLocalDay(timeZone: string, ymd: string) {
   return new Date(utcMidnight.getTime() - offsetMinutes(timeZone, utcMidnight) * 60_000);
 }
 
-function addDays(ymd: string, n: number) {
+export function addDays(ymd: string, n: number) {
   const d = new Date(`${ymd}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);

@@ -14,7 +14,7 @@ parent, une description et un statut (actif / désactivé).
 | Parent obligatoire | une direction exige un département, une unité une direction, un service une unité |
 | Parent actif | impossible de créer ou rattacher sous un élément désactivé |
 | Réactivation | refusée tant que le parent est désactivé |
-| Changement de parent | permis tant que l'élément n'est pas utilisé ; sinon refus `HIERARCHIE_UTILISEE` (trigger PostgreSQL) |
+| Changement de parent | permis tant que l'élément n'est pas utilisé ; sinon refus `HIERARCHIE_UTILISEE` (trigger MariaDB) |
 | Suppression | uniquement si aucun sous-élément, bénéficiaire ou mouvement n'y est rattaché ; sinon il faut désactiver |
 | Désactivation | l'élément disparaît des formulaires, l'historique est conservé |
 
@@ -24,7 +24,7 @@ Champs : matricule (unique), nom, postnom, prénom, fonction, email, téléphone
 unité, service, statut. Les noms et postnoms sont enregistrés en majuscules, le prénom avec une
 majuscule initiale, l'email en minuscules.
 
-- Le rattachement est vérifié par l'API (message précis) **et** par un trigger PostgreSQL.
+- Le rattachement est vérifié par l'API (message précis) **et** par un trigger MariaDB.
 - Une mutation (changement de service) est tracée avec l'ancien et le nouveau rattachement.
 - Un bénéficiaire ayant reçu des sorties ne peut pas être supprimé, seulement désactivé.
 - Un bénéficiaire désactivé n'est plus proposé pour les sorties.

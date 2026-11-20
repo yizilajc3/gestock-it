@@ -1,9 +1,10 @@
 // ==========================================================
-// GESTOCK IT - Schéma Prisma (PostgreSQL)
+// GESTOCK IT - Schéma Prisma (MariaDB / MySQL, ex. XAMPP)
 //
 // Conventions :
 //  - Modèles en PascalCase, tables et colonnes en snake_case (@@map / @map)
-//  - Identifiants UUID générés par PostgreSQL (gen_random_uuid())
+//  - Identifiants UUID (CHAR(36)) générés par Prisma
+//  - Dates en DATETIME(3), toujours en UTC
 //  - Quantités en entiers (pièce, rame, boîte, rouleau...)
 //
 // Règles d'intégrité NON exprimables en Prisma (contraintes CHECK, triggers,
@@ -16,7 +17,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
@@ -115,14 +116,14 @@ enum AuditAction {
 // ----------------------------------------------------------
 
 model Role {
-  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id          String           @id @default(uuid()) @db.Char(36)
   code        RoleCode         @unique
   name        String           @db.VarChar(100)
-  description String?
+  description String?          @db.Text
   /// Rôle système : non supprimable
   isSystem    Boolean          @default(true) @map("is_system")
-  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.DateTime(3)
   users       User[]
   permissions RolePermission[]
 
@@ -130,7 +131,7 @@ model Role {
 }
 
 model Permission {
-  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id          String           @id @default(uuid()) @db.Char(36)
   /// Code technique, ex. "articles.create"
   code        String           @unique @db.VarChar(100)
   /// Module fonctionnel, ex. "Articles"
@@ -142,11 +143,11 @@ model Permission {
 }
 
 model RolePermission {
-  roleId       String     @map("role_id") @db.Uuid
-  permissionId String     @map("permission_id") @db.Uuid
-  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
-  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  roleId       String     @map("role_id") @db.Char(36)
+  permissionId String     @map("permission_id") @db.Char(36)
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.DateTime(3)
 
   @@id([roleId, permissionId])
   @@index([permissionId])
@@ -154,25 +155,25 @@ model RolePermission {
 }
 
 model User {
-  id                 String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id                 String       @id @default(uuid()) @db.Char(36)
   email              String       @unique @db.VarChar(255)
   firstName          String       @map("first_name") @db.VarChar(100)
   lastName           String       @map("last_name") @db.VarChar(100)
   phone              String?      @db.VarChar(30)
-  passwordHash       String       @map("password_hash")
-  roleId             String       @map("role_id") @db.Uuid
+  passwordHash       String       @map("password_hash") @db.VarChar(255)
+  roleId             String       @map("role_id") @db.Char(36)
   status             RecordStatus @default(ACTIF)
   mustChangePassword Boolean      @default(false) @map("must_change_password")
   failedLoginCount   Int          @default(0) @map("failed_login_count")
-  lockedUntil        DateTime?    @map("locked_until") @db.Timestamptz(3)
-  lastLoginAt        DateTime?    @map("last_login_at") @db.Timestamptz(3)
-  passwordChangedAt  DateTime?    @map("password_changed_at") @db.Timestamptz(3)
-  createdById        String?      @map("created_by_id") @db.Uuid
-  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  lockedUntil        DateTime?    @map("locked_until") @db.DateTime(3)
+  lastLoginAt        DateTime?    @map("last_login_at") @db.DateTime(3)
+  passwordChangedAt  DateTime?    @map("password_changed_at") @db.DateTime(3)
+  createdById        String?      @map("created_by_id") @db.Char(36)
+  createdAt          DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt          DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
 
-  role      Role  @relation(fields: [roleId], references: [id], onDelete: Restrict)
-  createdBy User? @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  role      Role  @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy User? @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: Restrict)
 
   createdUsers        User[]          @relation("UserCreatedBy")
   sessions            UserSession[]
@@ -195,21 +196,21 @@ model User {
 /// jamais en clair, et change à chaque rafraîchissement (rotation). Présenter
 /// l'ancien jeton après la période de grâce = vol présumé → session révoquée.
 model UserSession {
-  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId            String    @map("user_id") @db.Uuid
+  id                String    @id @default(uuid()) @db.Char(36)
+  userId            String    @map("user_id") @db.Char(36)
   refreshTokenHash  String    @unique @map("refresh_token_hash") @db.VarChar(128)
   previousTokenHash String?   @unique @map("previous_token_hash") @db.VarChar(128)
-  rotatedAt         DateTime? @map("rotated_at") @db.Timestamptz(3)
+  rotatedAt         DateTime? @map("rotated_at") @db.DateTime(3)
   ipAddress         String?   @map("ip_address") @db.VarChar(64)
   userAgent         String?   @map("user_agent") @db.VarChar(500)
-  expiresAt         DateTime  @map("expires_at") @db.Timestamptz(3)
-  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(3)
+  expiresAt         DateTime  @map("expires_at") @db.DateTime(3)
+  revokedAt         DateTime? @map("revoked_at") @db.DateTime(3)
   /// DECONNEXION, INACTIVITE, REUTILISATION, MOT_DE_PASSE, DESACTIVATION, ADMINISTRATEUR
   revokedReason     String?   @map("revoked_reason") @db.VarChar(30)
-  lastUsedAt        DateTime? @map("last_used_at") @db.Timestamptz(3)
-  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt        DateTime? @map("last_used_at") @db.DateTime(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.DateTime(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
 
   @@index([userId])
   @@index([expiresAt])
@@ -221,13 +222,13 @@ model UserSession {
 // ----------------------------------------------------------
 
 model Department {
-  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id          String       @id @default(uuid()) @db.Char(36)
   code        String       @unique @db.VarChar(30)
   name        String       @unique @db.VarChar(150)
-  description String?
+  description String?      @db.Text
   status      RecordStatus @default(ACTIF)
-  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
 
   directions    Direction[]
   beneficiaries Beneficiary[]
@@ -237,16 +238,16 @@ model Department {
 }
 
 model Direction {
-  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  departmentId String       @map("department_id") @db.Uuid
+  id           String       @id @default(uuid()) @db.Char(36)
+  departmentId String       @map("department_id") @db.Char(36)
   code         String       @unique @db.VarChar(30)
   name         String       @db.VarChar(150)
-  description  String?
+  description  String?      @db.Text
   status       RecordStatus @default(ACTIF)
-  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
 
-  department    Department      @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  department    Department      @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   units         Unit[]
   beneficiaries Beneficiary[]
   movements     StockMovement[]
@@ -257,16 +258,16 @@ model Direction {
 }
 
 model Unit {
-  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  directionId String       @map("direction_id") @db.Uuid
+  id          String       @id @default(uuid()) @db.Char(36)
+  directionId String       @map("direction_id") @db.Char(36)
   code        String       @unique @db.VarChar(30)
   name        String       @db.VarChar(150)
-  description String?
+  description String?      @db.Text
   status      RecordStatus @default(ACTIF)
-  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
 
-  direction     Direction       @relation(fields: [directionId], references: [id], onDelete: Restrict)
+  direction     Direction       @relation(fields: [directionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   services      Service[]
   beneficiaries Beneficiary[]
   movements     StockMovement[]
@@ -277,16 +278,16 @@ model Unit {
 }
 
 model Service {
-  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  unitId      String       @map("unit_id") @db.Uuid
+  id          String       @id @default(uuid()) @db.Char(36)
+  unitId      String       @map("unit_id") @db.Char(36)
   code        String       @unique @db.VarChar(30)
   name        String       @db.VarChar(150)
-  description String?
+  description String?      @db.Text
   status      RecordStatus @default(ACTIF)
-  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
 
-  unit          Unit            @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  unit          Unit            @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   beneficiaries Beneficiary[]
   movements     StockMovement[]
 
@@ -296,9 +297,9 @@ model Service {
 }
 
 /// Agent bénéficiaire des sorties. La cohérence Département/Direction/Unité/Service
-/// est garantie par un trigger PostgreSQL.
+/// est garantie par un trigger de la base.
 model Beneficiary {
-  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id           String       @id @default(uuid()) @db.Char(36)
   matricule    String       @unique @db.VarChar(50)
   lastName     String       @map("last_name") @db.VarChar(100)
   middleName   String?      @map("middle_name") @db.VarChar(100) /// Postnom
@@ -306,18 +307,18 @@ model Beneficiary {
   jobTitle     String?      @map("job_title") @db.VarChar(150) /// Fonction
   email        String?      @db.VarChar(255)
   phone        String?      @db.VarChar(30)
-  departmentId String       @map("department_id") @db.Uuid
-  directionId  String       @map("direction_id") @db.Uuid
-  unitId       String       @map("unit_id") @db.Uuid
-  serviceId    String       @map("service_id") @db.Uuid
+  departmentId String       @map("department_id") @db.Char(36)
+  directionId  String       @map("direction_id") @db.Char(36)
+  unitId       String       @map("unit_id") @db.Char(36)
+  serviceId    String       @map("service_id") @db.Char(36)
   status       RecordStatus @default(ACTIF)
-  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
 
-  department Department      @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  direction  Direction       @relation(fields: [directionId], references: [id], onDelete: Restrict)
-  unit       Unit            @relation(fields: [unitId], references: [id], onDelete: Restrict)
-  service    Service         @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  department Department      @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  direction  Direction       @relation(fields: [directionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  unit       Unit            @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  service    Service         @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   movements  StockMovement[]
 
   @@index([departmentId])
@@ -333,15 +334,15 @@ model Beneficiary {
 // ----------------------------------------------------------
 
 model Category {
-  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id            String        @id @default(uuid()) @db.Char(36)
   code          String        @unique @db.VarChar(30)
   name          String        @unique @db.VarChar(150)
-  description   String?
+  description   String?       @db.Text
   /// Nature proposée par défaut aux articles de la catégorie
   defaultNature ArticleNature @default(CONSOMMABLE) @map("default_nature")
   status        RecordStatus  @default(ACTIF)
-  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.DateTime(3)
 
   articles Article[]
 
@@ -349,11 +350,11 @@ model Category {
 }
 
 model Brand {
-  id        String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id        String       @id @default(uuid()) @db.Char(36)
   name      String       @unique @db.VarChar(100)
   status    RecordStatus @default(ACTIF)
-  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdAt DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
 
   articles Article[]
 
@@ -361,12 +362,12 @@ model Brand {
 }
 
 model UnitOfMeasure {
-  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id           String       @id @default(uuid()) @db.Char(36)
   name         String       @unique @db.VarChar(50)
   abbreviation String       @unique @db.VarChar(15)
   status       RecordStatus @default(ACTIF)
-  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
 
   articles Article[]
 
@@ -374,19 +375,19 @@ model UnitOfMeasure {
 }
 
 model Supplier {
-  id            String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id            String       @id @default(uuid()) @db.Char(36)
   code          String       @unique @db.VarChar(30)
   name          String       @unique @db.VarChar(150)
   contactPerson String?      @map("contact_person") @db.VarChar(150)
   phone         String?      @db.VarChar(30)
   email         String?      @db.VarChar(255)
-  address       String?
+  address       String?      @db.Text
   /// Numéro d'identification fiscale / RCCM
   taxId         String?      @map("tax_id") @db.VarChar(50)
-  notes         String?
+  notes         String?      @db.Text
   status        RecordStatus @default(ACTIF)
-  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdAt     DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
 
   articles  Article[]
   movements StockMovement[]
@@ -395,13 +396,13 @@ model Supplier {
 }
 
 model StorageLocation {
-  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id          String       @id @default(uuid()) @db.Char(36)
   code        String       @unique @db.VarChar(30)
   name        String       @unique @db.VarChar(150)
-  description String?
+  description String?      @db.Text
   status      RecordStatus @default(ACTIF)
-  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
 
   articles Article[]
 
@@ -413,35 +414,35 @@ model StorageLocation {
 // ----------------------------------------------------------
 
 model Article {
-  id                String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id                String        @id @default(uuid()) @db.Char(36)
   code              String        @unique @db.VarChar(30)
   reference         String?       @db.VarChar(100)
   designation       String        @db.VarChar(200)
-  description       String?
-  categoryId        String        @map("category_id") @db.Uuid
-  brandId           String?       @map("brand_id") @db.Uuid
+  description       String?       @db.Text
+  categoryId        String        @map("category_id") @db.Char(36)
+  brandId           String?       @map("brand_id") @db.Char(36)
   model             String?       @db.VarChar(100)
-  unitOfMeasureId   String        @map("unit_of_measure_id") @db.Uuid
+  unitOfMeasureId   String        @map("unit_of_measure_id") @db.Char(36)
   nature            ArticleNature @default(CONSOMMABLE)
   /// Stock initial : figé après création (toute correction passe par une régularisation)
   initialStock      Int           @default(0) @map("initial_stock")
   minThreshold      Int           @default(0) @map("min_threshold")
   criticalThreshold Int           @default(0) @map("critical_threshold")
-  defaultSupplierId String?       @map("default_supplier_id") @db.Uuid
-  storageLocationId String?       @map("storage_location_id") @db.Uuid
+  defaultSupplierId String?       @map("default_supplier_id") @db.Char(36)
+  storageLocationId String?       @map("storage_location_id") @db.Char(36)
   status            RecordStatus  @default(ACTIF)
-  createdById       String?       @map("created_by_id") @db.Uuid
-  updatedById       String?       @map("updated_by_id") @db.Uuid
-  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdById       String?       @map("created_by_id") @db.Char(36)
+  updatedById       String?       @map("updated_by_id") @db.Char(36)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.DateTime(3)
 
-  category        Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  brand           Brand?           @relation(fields: [brandId], references: [id], onDelete: Restrict)
-  unitOfMeasure   UnitOfMeasure    @relation(fields: [unitOfMeasureId], references: [id], onDelete: Restrict)
-  defaultSupplier Supplier?        @relation(fields: [defaultSupplierId], references: [id], onDelete: SetNull)
-  storageLocation StorageLocation? @relation(fields: [storageLocationId], references: [id], onDelete: SetNull)
-  createdBy       User?            @relation("ArticleCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  updatedBy       User?            @relation("ArticleUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  category        Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  brand           Brand?           @relation(fields: [brandId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  unitOfMeasure   UnitOfMeasure    @relation(fields: [unitOfMeasureId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  defaultSupplier Supplier?        @relation(fields: [defaultSupplierId], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  storageLocation StorageLocation? @relation(fields: [storageLocationId], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  createdBy       User?            @relation("ArticleCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  updatedBy       User?            @relation("ArticleUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: Restrict)
 
   balance       StockBalance?
   movementItems StockMovementItem[]
@@ -456,20 +457,20 @@ model Article {
   @@map("articles")
 }
 
-/// Solde de stock par article, maintenu EXCLUSIVEMENT par les triggers PostgreSQL.
+/// Solde de stock par article, maintenu EXCLUSIVEMENT par les triggers de la base.
 /// quantity = stock initial + entrées - sorties + régularisations (mouvements validés).
 /// Contrainte CHECK : quantity >= 0.
 model StockBalance {
-  articleId        String    @id @map("article_id") @db.Uuid
+  articleId        String    @id @map("article_id") @db.Char(36)
   quantity         Int       @default(0)
   totalEntries     Int       @default(0) @map("total_entries")
   totalExits       Int       @default(0) @map("total_exits")
   /// Somme algébrique des régularisations (positive ou négative)
   totalAdjustments Int       @default(0) @map("total_adjustments")
-  lastMovementAt   DateTime? @map("last_movement_at") @db.Timestamptz(3)
-  updatedAt        DateTime  @default(now()) @map("updated_at") @db.Timestamptz(3)
+  lastMovementAt   DateTime? @map("last_movement_at") @db.DateTime(3)
+  updatedAt        DateTime  @default(now()) @map("updated_at") @db.DateTime(3)
 
-  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade, onUpdate: Restrict)
 
   @@index([quantity])
   @@map("stock_balances")
@@ -478,39 +479,39 @@ model StockBalance {
 /// En-tête d'un mouvement (bon d'entrée, bon de sortie ou régularisation).
 /// Un mouvement validé n'est jamais supprimé ni modifié : il peut seulement être annulé (trigger).
 model StockMovement {
-  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id            String         @id @default(uuid()) @db.Char(36)
   /// Numéro de bon : BE-AAAA-00001, BS-AAAA-00001, RG-AAAA-00001
   number        String         @unique @db.VarChar(30)
   type          MovementType
   status        MovementStatus @default(VALIDE)
-  movementDate  DateTime       @map("movement_date") @db.Timestamptz(3)
+  movementDate  DateTime       @map("movement_date") @db.DateTime(3)
   // --- Entrée ---
-  supplierId    String?        @map("supplier_id") @db.Uuid
+  supplierId    String?        @map("supplier_id") @db.Char(36)
   invoiceNumber String?        @map("invoice_number") @db.VarChar(100)
   // --- Sortie : bénéficiaire et rattachement figé au moment de la sortie ---
-  beneficiaryId String?        @map("beneficiary_id") @db.Uuid
-  departmentId  String?        @map("department_id") @db.Uuid
-  directionId   String?        @map("direction_id") @db.Uuid
-  unitId        String?        @map("unit_id") @db.Uuid
-  serviceId     String?        @map("service_id") @db.Uuid
+  beneficiaryId String?        @map("beneficiary_id") @db.Char(36)
+  departmentId  String?        @map("department_id") @db.Char(36)
+  directionId   String?        @map("direction_id") @db.Char(36)
+  unitId        String?        @map("unit_id") @db.Char(36)
+  serviceId     String?        @map("service_id") @db.Char(36)
   /// Motif de sortie ou justification de régularisation
-  reason        String?
-  observation   String?
+  reason        String?        @db.Text
+  observation   String?        @db.Text
   // --- Traçabilité ---
-  createdById   String         @map("created_by_id") @db.Uuid
-  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  cancelledById String?        @map("cancelled_by_id") @db.Uuid
-  cancelledAt   DateTime?      @map("cancelled_at") @db.Timestamptz(3)
-  cancelReason  String?        @map("cancel_reason")
+  createdById   String         @map("created_by_id") @db.Char(36)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.DateTime(3)
+  cancelledById String?        @map("cancelled_by_id") @db.Char(36)
+  cancelledAt   DateTime?      @map("cancelled_at") @db.DateTime(3)
+  cancelReason  String?        @map("cancel_reason") @db.Text
 
-  supplier    Supplier?    @relation(fields: [supplierId], references: [id], onDelete: Restrict)
-  beneficiary Beneficiary? @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict)
-  department  Department?  @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  direction   Direction?   @relation(fields: [directionId], references: [id], onDelete: Restrict)
-  unit        Unit?        @relation(fields: [unitId], references: [id], onDelete: Restrict)
-  service     Service?     @relation(fields: [serviceId], references: [id], onDelete: Restrict)
-  createdBy   User         @relation("MovementCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  cancelledBy User?        @relation("MovementCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict)
+  supplier    Supplier?    @relation(fields: [supplierId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  beneficiary Beneficiary? @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  department  Department?  @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  direction   Direction?   @relation(fields: [directionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  unit        Unit?        @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  service     Service?     @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy   User         @relation("MovementCreatedBy", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  cancelledBy User?        @relation("MovementCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   items       StockMovementItem[]
   attachments Attachment[]
@@ -530,20 +531,20 @@ model StockMovement {
 /// Ligne d'un mouvement. stock_before / stock_after sont calculés par trigger
 /// sous verrou de ligne : ils ne proviennent jamais du client.
 model StockMovementItem {
-  id          String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  movementId  String         @map("movement_id") @db.Uuid
-  articleId   String         @map("article_id") @db.Uuid
+  id          String         @id @default(uuid()) @db.Char(36)
+  movementId  String         @map("movement_id") @db.Char(36)
+  articleId   String         @map("article_id") @db.Char(36)
   direction   StockDirection
   /// Quantité strictement positive ; le sens est donné par "direction"
   quantity    Int
   unitPrice   Decimal?       @map("unit_price") @db.Decimal(14, 2)
   stockBefore Int            @default(0) @map("stock_before")
   stockAfter  Int            @default(0) @map("stock_after")
-  observation String?
-  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  observation String?        @db.Text
+  createdAt   DateTime       @default(now()) @map("created_at") @db.DateTime(3)
 
-  movement StockMovement @relation(fields: [movementId], references: [id], onDelete: Restrict)
-  article  Article       @relation(fields: [articleId], references: [id], onDelete: Restrict)
+  movement StockMovement @relation(fields: [movementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  article  Article       @relation(fields: [articleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([movementId, articleId])
   @@index([articleId])
@@ -552,18 +553,18 @@ model StockMovementItem {
 
 /// Pièces justificatives (factures, bons de livraison...)
 model Attachment {
-  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  movementId   String?  @map("movement_id") @db.Uuid
+  id           String   @id @default(uuid()) @db.Char(36)
+  movementId   String?  @map("movement_id") @db.Char(36)
   originalName String   @map("original_name") @db.VarChar(255)
   storedName   String   @unique @map("stored_name") @db.VarChar(255)
   mimeType     String   @map("mime_type") @db.VarChar(100)
   sizeBytes    Int      @map("size_bytes")
   sha256       String   @db.VarChar(64)
-  uploadedById String   @map("uploaded_by_id") @db.Uuid
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  uploadedById String   @map("uploaded_by_id") @db.Char(36)
+  createdAt    DateTime @default(now()) @map("created_at") @db.DateTime(3)
 
-  movement   StockMovement? @relation(fields: [movementId], references: [id], onDelete: Restrict)
-  uploadedBy User           @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  movement   StockMovement? @relation(fields: [movementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  uploadedBy User           @relation(fields: [uploadedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([movementId])
   @@map("attachments")
@@ -573,7 +574,7 @@ model Attachment {
 model DocumentSequence {
   key       String   @id @db.VarChar(30) /// ex. "BE-2026"
   lastValue Int      @default(0) @map("last_value")
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.DateTime(3)
 
   @@map("document_sequences")
 }
@@ -583,10 +584,10 @@ model DocumentSequence {
 // ----------------------------------------------------------
 
 model AlertRule {
-  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id              String    @id @default(uuid()) @db.Char(36)
   type            AlertType @unique
   name            String    @db.VarChar(150)
-  description     String?
+  description     String?   @db.Text
   enabled         Boolean   @default(true)
   notifyInApp     Boolean   @default(true) @map("notify_in_app")
   notifyEmail     Boolean   @default(false) @map("notify_email")
@@ -595,10 +596,10 @@ model AlertRule {
   /// Paramètres propres au type (ex. { "periodDays": 15, "increasePercent": 50 })
   parameters      Json      @default("{}")
   /// Destinataires email supplémentaires
-  emailRecipients String[]  @default([]) @map("email_recipients")
-  lastRunAt       DateTime? @map("last_run_at") @db.Timestamptz(3)
-  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  emailRecipients Json      @default("[]") @map("email_recipients")
+  lastRunAt       DateTime? @map("last_run_at") @db.DateTime(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
 
   logs AlertLog[]
 
@@ -609,24 +610,24 @@ model AlertRule {
 /// Anti-doublon : "open_key" vaut la clé de déduplication tant que l'alerte est
 /// ACTIVE (unicité garantie), puis NULL une fois RÉSOLUE.
 model AlertLog {
-  id                String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  ruleId            String?     @map("rule_id") @db.Uuid
+  id                String      @id @default(uuid()) @db.Char(36)
+  ruleId            String?     @map("rule_id") @db.Char(36)
   type              AlertType
   status            AlertStatus @default(ACTIVE)
-  articleId         String?     @map("article_id") @db.Uuid
+  articleId         String?     @map("article_id") @db.Char(36)
   dedupKey          String      @map("dedup_key") @db.VarChar(200)
   openKey           String?     @unique @map("open_key") @db.VarChar(200)
   title             String      @db.VarChar(200)
-  message           String
+  message           String      @db.Text
   payload           Json?
   quantityAtTrigger Int?        @map("quantity_at_trigger")
-  emailSentAt       DateTime?   @map("email_sent_at") @db.Timestamptz(3)
-  emailError        String?     @map("email_error")
-  triggeredAt       DateTime    @default(now()) @map("triggered_at") @db.Timestamptz(3)
-  resolvedAt        DateTime?   @map("resolved_at") @db.Timestamptz(3)
+  emailSentAt       DateTime?   @map("email_sent_at") @db.DateTime(3)
+  emailError        String?     @map("email_error") @db.Text
+  triggeredAt       DateTime    @default(now()) @map("triggered_at") @db.DateTime(3)
+  resolvedAt        DateTime?   @map("resolved_at") @db.DateTime(3)
 
-  rule    AlertRule? @relation(fields: [ruleId], references: [id], onDelete: SetNull)
-  article Article?   @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  rule    AlertRule? @relation(fields: [ruleId], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  article Article?   @relation(fields: [articleId], references: [id], onDelete: Cascade, onUpdate: Restrict)
 
   @@index([type, status])
   @@index([articleId])
@@ -636,18 +637,18 @@ model AlertLog {
 }
 
 model Notification {
-  id        String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId    String            @map("user_id") @db.Uuid
+  id        String            @id @default(uuid()) @db.Char(36)
+  userId    String            @map("user_id") @db.Char(36)
   level     NotificationLevel @default(INFO)
   title     String            @db.VarChar(200)
-  message   String
+  message   String            @db.Text
   /// Lien interne de l'application (ex. /alertes/ruptures)
   link      String?           @db.VarChar(300)
   alertType AlertType?        @map("alert_type")
-  readAt    DateTime?         @map("read_at") @db.Timestamptz(3)
-  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  readAt    DateTime?         @map("read_at") @db.DateTime(3)
+  createdAt DateTime          @default(now()) @map("created_at") @db.DateTime(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
 
   @@index([userId, readAt])
   @@index([createdAt])
@@ -659,30 +660,31 @@ model Notification {
 // ----------------------------------------------------------
 
 model AuditLog {
-  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId         String?       @map("user_id") @db.Uuid
+  id             String        @id @default(uuid()) @db.Char(36)
+  userId         String?       @map("user_id") @db.Char(36)
   /// Identité figée au moment de l'action (reste lisible même si le compte évolue)
   userName       String?       @map("user_name") @db.VarChar(200)
   userEmail      String?       @map("user_email") @db.VarChar(255)
   userRole       RoleCode?     @map("user_role")
   action         AuditAction
   category       AuditCategory
-  description    String
+  description    String        @db.Text
   entityType     String?       @map("entity_type") @db.VarChar(50)
   entityId       String?       @map("entity_id") @db.VarChar(64)
-  articleId      String?       @map("article_id") @db.Uuid
+  articleId      String?       @map("article_id") @db.Char(36)
   quantityBefore Int?          @map("quantity_before")
   quantityAfter  Int?          @map("quantity_after")
   movementRef    String?       @map("movement_ref") @db.VarChar(30)
-  reason         String?
+  reason         String?       @db.Text
   oldData        Json?         @map("old_data")
   newData        Json?         @map("new_data")
   ipAddress      String?       @map("ip_address") @db.VarChar(64)
   userAgent      String?       @map("user_agent") @db.VarChar(500)
-  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.DateTime(3)
 
-  user    User?    @relation(fields: [userId], references: [id], onDelete: Restrict)
-  article Article? @relation(fields: [articleId], references: [id], onDelete: Restrict)
+  user           User?                   @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  article        Article?                @relation(fields: [articleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  truncateGuards AuditLogTruncateGuard[]
 
   @@index([createdAt])
   @@index([userId, createdAt])
@@ -701,32 +703,44 @@ model AuditLog {
 model SystemSetting {
   key         String   @id @db.VarChar(100)
   value       Json
-  description String?
-  updatedById String?  @map("updated_by_id") @db.Uuid
-  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  description String?  @db.Text
+  updatedById String?  @map("updated_by_id") @db.Char(36)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
 
-  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: Restrict)
 
   @@map("system_settings")
 }
 
 /// Configuration SMTP (une seule ligne active). Le mot de passe est chiffré par l'application.
 model EmailSetting {
-  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id                String   @id @default(uuid()) @db.Char(36)
   enabled           Boolean  @default(false)
   host              String?  @db.VarChar(255)
   port              Int      @default(587)
   secure            Boolean  @default(false)
   username          String?  @db.VarChar(255)
-  passwordEncrypted String?  @map("password_encrypted")
+  passwordEncrypted String?  @map("password_encrypted") @db.Text
   fromName          String   @default("GESTOCK IT") @map("from_name") @db.VarChar(150)
   fromEmail         String?  @map("from_email") @db.VarChar(255)
   /// Destinataires des alertes et rapports périodiques
-  recipients        String[] @default([])
-  updatedById       String?  @map("updated_by_id") @db.Uuid
-  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  recipients        Json     @default("[]")
+  updatedById       String?  @map("updated_by_id") @db.Char(36)
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
 
-  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: Restrict)
 
   @@map("email_settings")
+}
+
+/// Garde technique : cette table (toujours vide) référence audit_logs par clé
+/// étrangère. InnoDB refuse alors tout TRUNCATE du journal d'audit, ce qu'un
+/// trigger ne peut pas empêcher sous MariaDB / MySQL.
+model AuditLogTruncateGuard {
+  id         Int       @id @default(autoincrement())
+  auditLogId String?   @map("audit_log_id") @db.Char(36)
+  auditLog   AuditLog? @relation(fields: [auditLogId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([auditLogId])
+  @@map("audit_logs_truncate_guard")
 }

@@ -66,10 +66,11 @@ export async function stockState(q: StockStateQuery) {
   const conditions = [
     // Article existant à la fin de la période, ou ayant déjà des mouvements (saisies antidatées)
     Prisma.sql`(a.created_at <= ${to} OR g.article_id IS NOT NULL)`,
-    q.status !== 'TOUS' ? Prisma.sql`a.status = ${q.status}::"RecordStatus"` : Prisma.empty,
-    q.categoryId ? Prisma.sql`a.category_id = ${q.categoryId}::uuid` : Prisma.empty,
-    q.nature ? Prisma.sql`a.nature = ${q.nature}::"ArticleNature"` : Prisma.empty,
-    search ? Prisma.sql`(a.code ILIKE ${search} OR a.designation ILIKE ${search} OR a.reference ILIKE ${search})` : Prisma.empty,
+    q.status !== 'TOUS' ? Prisma.sql`a.status = ${q.status}` : Prisma.empty,
+    q.categoryId ? Prisma.sql`a.category_id = ${q.categoryId}` : Prisma.empty,
+    q.nature ? Prisma.sql`a.nature = ${q.nature}` : Prisma.empty,
+    // Collation utf8mb4_unicode_ci : recherche insensible à la casse et aux accents
+    search ? Prisma.sql`(a.code LIKE ${search} OR a.designation LIKE ${search} OR a.reference LIKE ${search})` : Prisma.empty,
   ].filter((c) => c !== Prisma.empty);
 
   const orderColumn = {
@@ -93,21 +94,21 @@ export async function stockState(q: StockStateQuery) {
     ),
     agg AS (
       SELECT article_id,
-             COALESCE(SUM(delta) FILTER (WHERE movement_date < ${from}), 0)::int AS before_period,
-             COALESCE(SUM(quantity) FILTER (WHERE movement_date >= ${from} AND type = 'ENTREE'), 0)::int AS entries,
-             COALESCE(SUM(quantity) FILTER (WHERE movement_date >= ${from} AND type = 'SORTIE'), 0)::int AS exits,
-             COALESCE(SUM(delta) FILTER (WHERE movement_date >= ${from} AND type = 'REGULARISATION'), 0)::int AS adjustments
+             COALESCE(SUM(CASE WHEN movement_date < ${from} THEN delta END), 0) AS before_period,
+             COALESCE(SUM(CASE WHEN movement_date >= ${from} AND type = 'ENTREE' THEN quantity END), 0) AS entries,
+             COALESCE(SUM(CASE WHEN movement_date >= ${from} AND type = 'SORTIE' THEN quantity END), 0) AS exits,
+             COALESCE(SUM(CASE WHEN movement_date >= ${from} AND type = 'REGULARISATION' THEN delta END), 0) AS adjustments
         FROM mv GROUP BY article_id
     ),
-    rows AS (
-      SELECT a.id AS article_id, a.code, a.designation, a.nature::text AS nature, a.status::text AS status,
+    article_rows AS (
+      SELECT a.id AS article_id, a.code, a.designation, a.nature AS nature, a.status AS status,
              c.name AS category_name, u.abbreviation AS unit,
              a.initial_stock, a.min_threshold, a.critical_threshold,
-             (a.initial_stock + COALESCE(g.before_period, 0))::int AS opening_stock,
+             (a.initial_stock + COALESCE(g.before_period, 0)) AS opening_stock,
              COALESCE(g.entries, 0) AS total_entries,
              COALESCE(g.exits, 0) AS total_exits,
              COALESCE(g.adjustments, 0) AS total_adjustments,
-             (a.initial_stock + COALESCE(g.before_period, 0) + COALESCE(g.entries, 0) - COALESCE(g.exits, 0) + COALESCE(g.adjustments, 0))::int AS available_stock
+             (a.initial_stock + COALESCE(g.before_period, 0) + COALESCE(g.entries, 0) - COALESCE(g.exits, 0) + COALESCE(g.adjustments, 0)) AS available_stock
         FROM articles a
         JOIN categories c ON c.id = a.category_id
         JOIN units_of_measure u ON u.id = a.unit_of_measure_id
@@ -115,12 +116,12 @@ export async function stockState(q: StockStateQuery) {
        ${conditions.length ? Prisma.sql`WHERE ${Prisma.join(conditions, ' AND ')}` : Prisma.empty}
     ),
     stated AS (
-      SELECT rows.*,
+      SELECT article_rows.*,
              CASE WHEN available_stock <= 0 THEN 'RUPTURE'
                   WHEN available_stock <= critical_threshold THEN 'CRITIQUE'
                   WHEN available_stock <= min_threshold THEN 'FAIBLE'
                   ELSE 'NORMAL' END AS stock_state
-        FROM rows
+        FROM article_rows
     )`;
   const stateFilter = q.stockState ? Prisma.sql`WHERE stock_state = ${q.stockState}` : Prisma.empty;
 
@@ -139,10 +140,10 @@ export async function stockState(q: StockStateQuery) {
              COALESCE(SUM(total_exits), 0) AS total_exits,
              COALESCE(SUM(total_adjustments), 0) AS total_adjustments,
              COALESCE(SUM(available_stock), 0) AS available_stock,
-             count(*) FILTER (WHERE stock_state = 'RUPTURE') AS rupture,
-             count(*) FILTER (WHERE stock_state = 'CRITIQUE') AS critique,
-             count(*) FILTER (WHERE stock_state = 'FAIBLE') AS faible,
-             count(*) FILTER (WHERE stock_state = 'NORMAL') AS normal
+             SUM(stock_state = 'RUPTURE') AS rupture,
+             SUM(stock_state = 'CRITIQUE') AS critique,
+             SUM(stock_state = 'FAIBLE') AS faible,
+             SUM(stock_state = 'NORMAL') AS normal
         FROM stated ${stateFilter}`,
   ]);
 

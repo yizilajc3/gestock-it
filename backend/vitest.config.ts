@@ -7,7 +7,7 @@ import { defineConfig } from 'vitest/config';
  */
 export const TEST_DATABASE_URL =
   process.env.TEST_DATABASE_URL ??
-  'postgresql://gestock:gestock_dev_password@localhost:5432/gestock_it_test?schema=public';
+  'mysql://gestock:gestock_dev_password@127.0.0.1:3306/gestock_it_test';
 
 export default defineConfig({
   test: {

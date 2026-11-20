@@ -38,7 +38,7 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
 
-  // Règle métier levée par un trigger PostgreSQL : GESTOCK[CODE] message
+  // Règle métier levée par un trigger MariaDB : GESTOCK[CODE] message
   const dbRule = parseDatabaseRule(err);
   if (dbRule) {
     res.status(409).json({ success: false, code: dbRule.code, message: dbRule.message });

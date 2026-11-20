@@ -71,11 +71,15 @@ async function assertReferences(d: {
 
 /** Code suivant de la forme ART-0001 (après le plus grand code ART-n existant). */
 async function nextArticleCode(tx: Prisma.TransactionClient) {
-  // Verrou applicatif : deux créations simultanées n'obtiennent pas le même code
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('gestock_article_code'))`;
-  const [{ max }] = await tx.$queryRaw<{ max: number | null }[]>`
-    SELECT max(substring(code from '^ART-([0-9]+)$')::int) AS max FROM articles`;
-  return `ART-${String((max ?? 0) + 1).padStart(4, '0')}`;
+  // Verrou : deux créations simultanées n'obtiennent pas le même code. Le compteur
+  // ART (table document_sequences) est verrouillé jusqu'à la fin de la transaction.
+  await tx.$executeRaw`
+    INSERT INTO document_sequences (\`key\`, last_value, updated_at) VALUES ('ART', 0, UTC_TIMESTAMP(3))
+    ON DUPLICATE KEY UPDATE updated_at = UTC_TIMESTAMP(3)`;
+  const [{ max }] = await tx.$queryRaw<{ max: unknown }[]>`
+    SELECT MAX(CAST(SUBSTRING(code, 5) AS UNSIGNED)) AS max FROM articles WHERE code REGEXP '^ART-[0-9]+$'
+    LOCK IN SHARE MODE`; // lecture verrouillante : voit les derniers codes validés (pas l'instantané REPEATABLE READ)
+  return `ART-${String(Number(max ?? 0) + 1).padStart(4, '0')}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -98,11 +102,11 @@ export async function list(q: z.infer<typeof listArticlesQuery>) {
     status: q.status,
     AND: terms.map((t) => ({
       OR: [
-        { code: { contains: t, mode: 'insensitive' } },
-        { designation: { contains: t, mode: 'insensitive' } },
-        { reference: { contains: t, mode: 'insensitive' } },
-        { model: { contains: t, mode: 'insensitive' } },
-        { brand: { name: { contains: t, mode: 'insensitive' } } },
+        { code: { contains: t } },
+        { designation: { contains: t } },
+        { reference: { contains: t } },
+        { model: { contains: t } },
+        { brand: { name: { contains: t } } },
       ],
     })),
   };
@@ -155,10 +159,10 @@ export async function lookup(q: string, limit: number) {
       status: 'ACTIF',
       AND: terms.map((t) => ({
         OR: [
-          { code: { contains: t, mode: 'insensitive' } },
-          { designation: { contains: t, mode: 'insensitive' } },
-          { reference: { contains: t, mode: 'insensitive' } },
-          { brand: { name: { contains: t, mode: 'insensitive' } } },
+          { code: { contains: t } },
+          { designation: { contains: t } },
+          { reference: { contains: t } },
+          { brand: { name: { contains: t } } },
         ],
       })),
     },

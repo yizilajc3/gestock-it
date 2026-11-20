@@ -13,23 +13,23 @@ en lecture seule, Gestionnaire des matériels - GESMAT).
 |---|---|
 | Frontend | React 19, Vite, TypeScript, Tailwind CSS 4, shadcn/ui, Lucide, Recharts, React Router, Axios, React Hook Form, Zod |
 | Backend | Node.js, Express 5, TypeScript, Zod, JWT, Argon2, Nodemailer, node-cron, Multer |
-| Données | PostgreSQL 16, Prisma ORM 6 |
+| Données | MariaDB 10.11 (XAMPP en développement, Docker en production), Prisma ORM 6 |
 | Déploiement | Docker, Docker Compose, nginx |
 
 ## Prérequis
 
 - Node.js 20 ou plus récent (testé avec Node 24)
-- Docker Desktop (pour PostgreSQL et le déploiement)
+- XAMPP (module **MySQL**, c'est-à-dire MariaDB 10.11) pour la base de développement
+- Docker Desktop, uniquement pour le déploiement complet
 
 ## Installation (développement)
 
 ```bash
 # 1. Variables d'environnement
-cp .env.example .env
 cp backend/.env.example backend/.env
 
-# 2. Base de données PostgreSQL (conteneur Docker)
-docker compose up -d db
+# 2. Base de données : démarrer « MySQL » dans le panneau XAMPP, puis créer
+#    les bases et le compte (une seule fois) : voir docs/BASE-DE-DONNEES.md
 
 # 3. Backend
 cd backend
@@ -45,8 +45,10 @@ npm install
 npm run dev            # http://localhost:5173
 ```
 
-> Le mot de passe PostgreSQL de `.env` (`POSTGRES_PASSWORD`) doit correspondre à celui de
-> `DATABASE_URL` dans `backend/.env`.
+> `DATABASE_URL` (`backend/.env`) : `mysql://gestock:gestock_dev_password@127.0.0.1:3306/gestock_it`.
+> Les données sont consultables dans phpMyAdmin (http://localhost/phpmyadmin), mais toute
+> modification du stock doit passer par l'application : les triggers refusent les écritures
+> qui contourneraient les règles (stock négatif, mouvement modifié, audit effacé...).
 
 ### Comptes créés par le seed
 
@@ -70,12 +72,12 @@ curl http://localhost:4000/api/health
 # {"success":true,"application":"GESTOCK IT","api":"ok","database":"ok",...}
 ```
 
-Le tableau de bord affiche l'état réel de l'API et de PostgreSQL (bouton « Vérifier les services »).
+Le tableau de bord affiche l'état réel de l'API et de la base (bouton « Vérifier les services »).
 
 ## Tests
 
 ```bash
-cd backend && npm test        # Vitest + Supertest, base dédiée gestock_it_test (créée automatiquement)
+cd backend && npm test        # Vitest + Supertest, base MariaDB dédiée gestock_it_test (créée automatiquement)
 cd frontend && npm test       # tests de la logique de l'interface
 cd frontend && npm run build  # contrôle des types + build de production
 ```
@@ -99,10 +101,9 @@ Sauvegardes : `./scripts/backup.sh` / `./scripts/restore.sh` (voir [docs/SECURIT
 | `npm run dev` | API en mode watch |
 | `npm run build` / `npm start` | Compilation / exécution de production |
 | `npm test` | Tests |
-| `npm run prisma:migrate` | Créer / appliquer une migration (dev) |
+| `npm run prisma:deploy` | Appliquer les migrations |
 | `npm run prisma:studio` | Explorer la base |
 | `npm run seed` | Référence + Super Admin + données de démonstration |
 | `npm run seed:base` | Référence + Super Admin uniquement (production hors Docker) |
 | `npm run create:superadmin` | Créer le premier Super Administrateur |
-| `npm run db:reset` | Base vide + migrations + seed (**efface tout**, développement) |
 | `npm run typecheck` | Contrôle des types (code, seed, tests) |

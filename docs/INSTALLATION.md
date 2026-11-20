@@ -4,11 +4,15 @@ GESTOCK IT est livré sous forme de trois conteneurs orchestrés par Docker Comp
 
 | Service | Image | Rôle |
 |---|---|---|
-| `db` | `postgres:16-alpine` | Base de données (volume `pgdata`) |
+| `db` | `mariadb:10.11` | Base de données (volume `dbdata`) : UTF-8, dates en UTC, mode SQL strict |
 | `backend` | construite depuis `backend/` | API Node.js ; applique les migrations et les données de référence à chaque démarrage |
 | `frontend` | construite depuis `frontend/` | nginx : sert l'interface et relaie `/api` vers l'API |
 
-Seul nginx est exposé au réseau (port `FRONTEND_PORT`). L'API n'a pas de port publié. PostgreSQL n'écoute que sur `127.0.0.1` du serveur, pour les sauvegardes et l'administration.
+Seul nginx est exposé au réseau (port `FRONTEND_PORT`). L'API n'a pas de port publié. MariaDB n'est publié que sur `127.0.0.1:3307` du serveur (port `DB_PORT`), pour les sauvegardes et l'administration.
+
+> Installation sous Windows **sans Docker**, avec le MariaDB de XAMPP : voir [BASE-DE-DONNEES.md](BASE-DE-DONNEES.md#installation-de-la-base-xampp)
+> pour la base, puis lancer l'API (`npm run build && npm start` dans `backend/`) et servir `frontend/dist` par un serveur web
+> qui relaie `/api` vers le port 4000.
 
 ## 1. Prérequis
 
@@ -27,7 +31,7 @@ cp .env.example .env
 
 | Variable | Valeur |
 |---|---|
-| `POSTGRES_PASSWORD` | mot de passe fort (`openssl rand -base64 24`) |
+| `DB_PASSWORD`, `DB_ROOT_PASSWORD` | deux mots de passe forts **sans caractères spéciaux d'URL** (`openssl rand -hex 24`) |
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `SETTINGS_ENCRYPTION_KEY` | trois valeurs **différentes** de 48 caractères aléatoires (`openssl rand -base64 48`) |
 | `PUBLIC_URL` | adresse tapée par les utilisateurs, ex. `https://stock.mon-organisation.cd` |
 | `FRONTEND_PORT` | port publié par nginx (8080 par défaut) |
@@ -107,7 +111,7 @@ Voir [SECURITE.md §4](SECURITE.md#4-sauvegarde-et-restauration). En résumé :
 30 2 * * * cd /opt/gestock-it && ./scripts/backup.sh >> backups/backup.log 2>&1
 ```
 
-Vérifiez une sauvegarde chaque mois avec `./scripts/restore.sh <fichier.dump> --verify`, et copiez le dossier `backups/` hors du serveur.
+Vérifiez une sauvegarde chaque mois avec `./scripts/restore.sh <fichier.sql> --verify`, et copiez le dossier `backups/` hors du serveur.
 
 ## 8. Exploitation
 
@@ -116,8 +120,8 @@ Vérifiez une sauvegarde chaque mois avec `./scripts/restore.sh <fichier.dump> -
 | Journaux de l'API | `docker compose logs -f backend` |
 | Redémarrer | `docker compose --profile full restart` |
 | Arrêter (données conservées) | `docker compose --profile full down` |
-| Console SQL | `docker compose exec db psql -U gestock -d gestock_it` |
-| Contrôle d'intégrité des stocks | `docker compose exec db psql -U gestock -d gestock_it -c "SELECT * FROM v_stock_state WHERE ecart <> 0"` (aucune ligne attendue) |
+| Console SQL | `docker compose exec db sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" gestock_it'` |
+| Contrôle d'intégrité des stocks | dans la console SQL : `SELECT * FROM v_stock_state WHERE ecart <> 0;` (aucune ligne attendue), ou écran État du stock |
 | Créer un Super Administrateur de secours (si plus aucun accès) | `docker compose exec -e SUPERADMIN_EMAIL=secours@... -e SUPERADMIN_PASSWORD='Provisoire2026' backend npx tsx prisma/create-super-admin.ts` (adresse **nouvelle** : un compte existant n'est jamais modifié) |
 
 > ⚠ `docker compose down -v` supprime les volumes, donc **la base et les pièces justificatives**. Ne l'utilisez jamais en production.

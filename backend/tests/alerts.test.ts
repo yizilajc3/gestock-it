@@ -195,7 +195,7 @@ describe('Paramètres et configuration email', () => {
     const res = await request(app).put('/api/settings/general').set(bearer(sa)).send({ 'organization.name': name });
     expect(res.status).toBe(200);
     expect(res.body.changed).toEqual(['organization.name']);
-    expect(await prisma.auditLog.count({ where: { action: 'MODIFICATION_PARAMETRES', newData: { path: ['organization.name'], equals: name } } })).toBe(1);
+    expect(await prisma.auditLog.count({ where: { action: 'MODIFICATION_PARAMETRES', newData: { path: '$."organization.name"', equals: name } } })).toBe(1);
   });
 
   it('valide les règles d’alerte (planification cron, paramètres)', async () => {

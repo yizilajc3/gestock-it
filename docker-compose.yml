@@ -1,30 +1,42 @@
 # =====================================================================
-# GESTOCK IT
-#   Développement : docker compose up -d db          (PostgreSQL seul)
-#   Production    : docker compose --profile full up -d --build
+# GESTOCK IT - déploiement complet avec Docker (MariaDB + API + nginx)
+#   docker compose --profile full up -d --build
 # Variables : fichier .env à la racine (voir .env.example)
+#
+# En développement sous Windows, la base est le MariaDB de XAMPP
+# (voir README) : ce fichier n'est alors pas nécessaire.
 # =====================================================================
 services:
   db:
-    image: postgres:16-alpine
+    image: mariadb:10.11
     container_name: ${GESTOCK_INSTANCE:-gestock}-db
     restart: unless-stopped
+    profiles: ["full"]
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-gestock}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gestock}
-      POSTGRES_DB: ${POSTGRES_DB:-gestock_it}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Définissez DB_ROOT_PASSWORD dans .env}
+      MARIADB_DATABASE: ${DB_NAME:-gestock_it}
+      MARIADB_USER: ${DB_USER:-gestock}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Définissez DB_PASSWORD dans .env}
+      TZ: UTC
+    # UTF-8 complet, insensible à la casse et aux accents ; dates en UTC ; mode strict
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+00:00
+      - --sql-mode=STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
     ports:
-      # Accessible uniquement depuis le serveur lui-même (outils d'administration, sauvegardes)
-      # (IPv4 et IPv6 : « localhost » peut désigner l'une ou l'autre)
-      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
-      - "[::1]:${POSTGRES_PORT:-5432}:5432"
+      # Accessible uniquement depuis le serveur lui-même (outils d'administration, sauvegardes).
+      # 3307 par défaut pour ne pas entrer en conflit avec un MySQL/XAMPP local sur 3306.
+      - "127.0.0.1:${DB_PORT:-3307}:3306"
+      - "[::1]:${DB_PORT:-3307}:3306"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - dbdata:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-gestock} -d ${POSTGRES_DB:-gestock_it}"]
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
+      start_period: 20s
 
   backend:
     build: ./backend
@@ -38,7 +50,8 @@ services:
       NODE_ENV: production
       PORT: 4000
       TZ: ${TZ:-Africa/Kinshasa}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-gestock}:${POSTGRES_PASSWORD:-gestock}@db:5432/${POSTGRES_DB:-gestock_it}?schema=public
+      # Mot de passe sans caractères spéciaux d'URL (@ : / ? #), ou encodé
+      DATABASE_URL: mysql://${DB_USER:-gestock}:${DB_PASSWORD}@db:3306/${DB_NAME:-gestock_it}
       # Adresse publique (navigateur) : CORS et liens dans les emails
       CORS_ORIGIN: ${PUBLIC_URL:-http://localhost:8080}
       APP_URL: ${PUBLIC_URL:-http://localhost:8080}
@@ -75,5 +88,5 @@ services:
       - "${FRONTEND_PORT:-8080}:80"
 
 volumes:
-  pgdata:
+  dbdata:
   uploads:

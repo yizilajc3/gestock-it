@@ -30,7 +30,7 @@ côté interface, une seule page configurable
 | Catégorie, unité de mesure | obligatoires, actives |
 | Nature | consommable ou équipement durable, proposée par la catégorie |
 | Stock initial | ≥ 0, **figé après création** : toute correction passe par une régularisation |
-| Stock disponible | calculé par PostgreSQL : initial + entrées − sorties ± régularisations |
+| Stock disponible | calculé par la base (triggers) : initial + entrées − sorties ± régularisations |
 | Seuil minimum, seuil critique | entiers ≥ 0, critique ≤ minimum |
 | Fournisseur habituel, emplacement | facultatifs, actifs |
 | Statut | actif / désactivé — **un article n'est jamais supprimé** (traçabilité) |
@@ -44,7 +44,7 @@ côté interface, une seule page configurable
 | Stock faible | disponible ≤ seuil minimum | orange |
 | Normal | au-dessus du seuil minimum | vert |
 
-Même règle dans l'API (`stockStateOf`) et dans la vue PostgreSQL `v_stock_state`.
+Même règle dans l'API (`stockStateOf`) et dans la vue `v_stock_state`.
 
 ### Écrans
 

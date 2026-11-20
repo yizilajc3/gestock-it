@@ -21,7 +21,7 @@ alertsRouter.get('/', requirePermission('alerts.view'), async (req, res) => {
   const where: Prisma.AlertLogWhereInput = {
     type: q.type ?? { not: 'RAPPORT_PERIODIQUE' },
     status: q.status,
-    article: q.search ? { OR: [{ code: { contains: q.search, mode: 'insensitive' } }, { designation: { contains: q.search, mode: 'insensitive' } }] } : undefined,
+    article: q.search ? { OR: [{ code: { contains: q.search } }, { designation: { contains: q.search } }] } : undefined,
   };
   const [total, data] = await prisma.$transaction([
     prisma.alertLog.count({ where }),

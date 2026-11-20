@@ -19,7 +19,7 @@ export function ModulePendingPage({ item }: { item: NavItem }) {
             <h2 className="font-semibold">Module en cours de développement</h2>
             <p className="mt-1 max-w-md text-sm text-muted-foreground">
               Ce module sera livré en <strong>phase {item.phase}</strong>. Aucune donnée fictive n'est affichée :
-              il sera directement branché sur l'API et la base PostgreSQL.
+              il sera directement branché sur l'API et la base MariaDB.
             </p>
           </div>
           <Button asChild variant="outline">

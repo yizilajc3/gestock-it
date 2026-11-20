@@ -6,7 +6,7 @@ import { createContext } from './helpers/fixtures';
 const prisma = new PrismaClient();
 let ctx: Awaited<ReturnType<typeof createContext>>;
 
-/** Vérifie qu'une promesse échoue avec la règle métier PostgreSQL attendue. */
+/** Vérifie qu'une promesse échoue avec la règle métier MariaDB attendue. */
 async function expectRule(promise: Promise<unknown>, code: string) {
   const err = await promise.then(
     () => null,
@@ -63,7 +63,7 @@ describe('Solde de stock maintenu par la base', () => {
     // Transaction 1 : prend 3 unités puis garde le verrou 600 ms
     const t1 = prisma.$transaction(async (tx) => {
       await ctx.movement('SORTIE', [{ articleId: a.id, quantity: 3 }], tx);
-      await tx.$executeRaw`SELECT pg_sleep(0.6)`;
+      await tx.$queryRaw`SELECT SLEEP(0.6)`;
     }, { timeout: 10_000 });
 
     // Transaction 2 : démarre pendant que T1 détient le verrou et demande aussi 3 unités
@@ -153,8 +153,9 @@ describe('Immuabilité des mouvements', () => {
       where: { id: m.id },
       data: { status: 'ANNULE', cancelledAt: new Date(), cancelledById: ctx.user.id, cancelReason: 'Test' },
     });
-    const [row] = await prisma.$queryRaw<{ total_entries: number; total_exits: number; computed_quantity: number; available_quantity: number; ecart: number }[]>`
-      SELECT total_entries, total_exits, computed_quantity, available_quantity, ecart FROM v_stock_state WHERE article_id = ${a.id}::uuid`;
+    const [raw] = await prisma.$queryRaw<Record<string, unknown>[]>`
+      SELECT total_entries, total_exits, computed_quantity, available_quantity, ecart FROM v_stock_state WHERE article_id = ${a.id}`;
+    const row = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Number(v)]));
     expect(row).toEqual({ total_entries: 5, total_exits: 0, computed_quantity: 15, available_quantity: 15, ecart: 0 });
   });
 });
@@ -209,7 +210,7 @@ describe('Règles de données', () => {
 
   it('numérote les bons sans doublon, même en parallèle', async () => {
     const numbers = await Promise.all(
-      Array.from({ length: 20 }, () => prisma.$queryRaw<{ n: string }[]>`SELECT gestock_next_document_number('TST') AS n`),
+      Array.from({ length: 20 }, () => prisma.$queryRaw<{ n: string }[]>`SELECT gestock_next_document_number('TST', UTC_TIMESTAMP(3)) AS n`),
     );
     const values = numbers.map(([r]) => r.n);
     expect(new Set(values).size).toBe(20);
@@ -225,7 +226,8 @@ describe("Journal d'audit immuable", () => {
     await expectRule(prisma.auditLog.update({ where: { id: log.id }, data: { description: 'falsifié' } }), 'AUDIT_IMMUABLE');
     await expectRule(prisma.auditLog.delete({ where: { id: log.id } }), 'AUDIT_IMMUABLE');
     await expectRule(prisma.auditLog.deleteMany({}), 'AUDIT_IMMUABLE');
-    await expectRule(prisma.$executeRawUnsafe('TRUNCATE audit_logs'), 'AUDIT_IMMUABLE');
+    // MariaDB : pas de trigger sur TRUNCATE ; la table de garde (clé étrangère) le rend impossible
+    await expect(prisma.$executeRawUnsafe('TRUNCATE audit_logs')).rejects.toThrow(/truncate/i);
     expect(await prisma.auditLog.findUnique({ where: { id: log.id } })).not.toBeNull();
   });
 });

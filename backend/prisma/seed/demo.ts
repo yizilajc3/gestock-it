@@ -5,7 +5,7 @@ import { hashPassword } from '../../src/utils/password';
  * Données de DÉMONSTRATION (jamais en production).
  * Organisation, référentiels, articles, bénéficiaires, comptes de test et
  * ~45 jours de mouvements réalistes (entrées, sorties, régularisation, annulation).
- * Les soldes sont calculés par les triggers PostgreSQL, comme en exploitation réelle.
+ * Les soldes sont calculés par les triggers MariaDB, comme en exploitation réelle.
  */
 
 // Générateur pseudo-aléatoire déterministe : le jeu de démo est identique à chaque reset
@@ -296,7 +296,7 @@ async function seedMovements(prisma: PrismaClient, gesmat: User) {
     const beneficiary = extra.beneficiaryId ? beneficiaries.find((b) => b.id === extra.beneficiaryId)! : undefined;
 
     return prisma.$transaction(async (tx) => {
-      const [{ n }] = await tx.$queryRaw<{ n: string }[]>`SELECT gestock_next_document_number(${prefix}, ${date}::timestamptz) AS n`;
+      const [{ n }] = await tx.$queryRaw<{ n: string }[]>`SELECT gestock_next_document_number(${prefix}, ${date}) AS n`;
       // Lignes triées par article : ordre de verrouillage constant (pas d'interblocage)
       const sorted = [...lines].sort((x, y) => idByCode.get(x.articleCode)!.localeCompare(idByCode.get(y.articleCode)!));
 

@@ -1,4 +1,4 @@
-import type { MovementType, Prisma, StockDirection } from '@prisma/client';
+import { Prisma, type MovementType, type StockDirection } from '@prisma/client';
 import type { z } from 'zod';
 import { prisma } from '../../config/prisma';
 import type { AuthUser } from '../../types/express';
@@ -89,7 +89,7 @@ interface LineInput { articleId: string; quantity: number; direction: StockDirec
  * Création transactionnelle d'un mouvement validé.
  *  - verrouille les soldes concernés (ordre fixe = pas d'interblocage) ;
  *  - pour une sortie, contrôle TOUTES les lignes et liste les ruptures dans un message clair ;
- *  - le trigger PostgreSQL applique le stock et calcule stock avant/après (filet de sécurité) ;
+ *  - le trigger MariaDB applique le stock et calcule stock avant/après (filet de sécurité) ;
  *  - une ligne d'audit par article.
  */
 async function createMovement(
@@ -111,7 +111,7 @@ async function createMovement(
       // Verrou des soldes + contrôle de disponibilité (le client n'est jamais cru sur parole)
       const balances = await tx.$queryRaw<{ article_id: string; quantity: number }[]>`
         SELECT article_id, quantity FROM stock_balances
-        WHERE article_id = ANY(${sorted.map((l) => l.articleId)}::uuid[])
+        WHERE article_id IN (${Prisma.join(sorted.map((l) => l.articleId))})
         ORDER BY article_id
         FOR UPDATE`;
       const stockOf = new Map(balances.map((b) => [b.article_id, b.quantity]));
@@ -130,7 +130,7 @@ async function createMovement(
         );
       }
 
-      const [{ n }] = await tx.$queryRaw<{ n: string }[]>`SELECT gestock_next_document_number(${prefix}, ${date}::timestamptz) AS n`;
+      const [{ n }] = await tx.$queryRaw<{ n: string }[]>`SELECT gestock_next_document_number(${prefix}, ${date}) AS n`;
       const created = await tx.stockMovement.create({
         data: {
           ...header,
@@ -243,14 +243,14 @@ export function movementWhere(q: Omit<z.infer<typeof listMovementsQuery>, 'page'
     items: q.articleId ? { some: { articleId: q.articleId } } : undefined,
     OR: q.search
       ? [
-          { number: { contains: q.search, mode: 'insensitive' } },
-          { invoiceNumber: { contains: q.search, mode: 'insensitive' } },
-          { reason: { contains: q.search, mode: 'insensitive' } },
-          { supplier: { name: { contains: q.search, mode: 'insensitive' } } },
-          { beneficiary: { lastName: { contains: q.search, mode: 'insensitive' } } },
-          { beneficiary: { matricule: { contains: q.search, mode: 'insensitive' } } },
-          { items: { some: { article: { designation: { contains: q.search, mode: 'insensitive' } } } } },
-          { items: { some: { article: { code: { contains: q.search, mode: 'insensitive' } } } } },
+          { number: { contains: q.search } },
+          { invoiceNumber: { contains: q.search } },
+          { reason: { contains: q.search } },
+          { supplier: { name: { contains: q.search } } },
+          { beneficiary: { lastName: { contains: q.search } } },
+          { beneficiary: { matricule: { contains: q.search } } },
+          { items: { some: { article: { designation: { contains: q.search } } } } },
+          { items: { some: { article: { code: { contains: q.search } } } } },
         ]
       : undefined,
   };
@@ -270,7 +270,7 @@ export async function listMovements(q: z.infer<typeof listMovementsQuery>) {
   return { data: rows.map(present), meta: pageMeta(q.page, q.pageSize, total) };
 }
 
-/** Annulation tracée : le trigger PostgreSQL restitue le stock (ou refuse si impossible). */
+/** Annulation tracée : le trigger MariaDB restitue le stock (ou refuse si impossible). */
 export async function cancelMovement(id: string, reason: string, actor: AuthUser, client: ClientInfo) {
   const m = await getMovement(id);
   if (m.status === 'ANNULE') throw AppError.conflict(`${LABELS[m.type].the.charAt(0).toUpperCase() + LABELS[m.type].the.slice(1)} ${m.number} est déjà annulé(e)`);
