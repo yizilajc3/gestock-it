@@ -143,7 +143,7 @@ describe('Forte consommation', () => {
     expect(first.opened).toBeGreaterThanOrEqual(1);
     const logs = (await alertsOf(a.id)).filter((l) => l.type === 'FORTE_CONSOMMATION');
     expect(logs).toHaveLength(1);
-    expect(logs[0].message).toMatch(/\+700 %/);
+    expect(logs[0].message).toMatch(/— quantité sortie en 15 jours : \d+ \S+, contre \d+ la période précédente \(\+700 %\)\./);
     await checkHighConsumption();
     expect((await alertsOf(a.id)).filter((l) => l.type === 'FORTE_CONSOMMATION')).toHaveLength(1);
   });

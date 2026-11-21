@@ -184,7 +184,8 @@ export async function checkHighConsumption(now = new Date()) {
       articleId: it.articleId,
       dedupKey: `FORTE_CONSOMMATION:${it.articleId}`,
       title: `${it.code} - ${it.designation}`,
-      message: `${it.code} - ${it.designation} : ${it.currentQuantity} ${it.unit} sortis en ${params.periodDays} jours contre ${it.previousQuantity} la période précédente (${evolution}).`,
+      // « quantité sortie » : accord correct quelle que soit l'unité (rouleau, rame, boîte...)
+      message: `${it.code} - ${it.designation} — quantité sortie en ${params.periodDays} jours : ${it.currentQuantity} ${it.unit}, contre ${it.previousQuantity} la période précédente (${evolution}).`,
       quantityAtTrigger: it.available,
       payload: { ...it, periodDays: params.periodDays, from: period.fromDate, to: period.toDate },
     });
