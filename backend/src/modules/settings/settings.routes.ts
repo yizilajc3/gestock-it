@@ -12,6 +12,7 @@ import { clientInfo, currentUser } from '../../utils/request';
 import { writeAudit } from '../audit/audit.service';
 import { sendMail } from '../mail/mail.service';
 import { getSettings, SETTING_DEFAULTS, type SettingKey } from './settings.service';
+import { RECEIVE_PORTS } from '../mail/smtp-errors';
 
 export const settingsRouter = Router();
 
@@ -100,7 +101,11 @@ const emailSchema = z.object({
   fromName: z.string().trim().min(1).max(150),
   fromEmail: z.union([z.literal(''), z.email('Adresse d’expédition invalide')]).optional().nullable().transform((v) => v || null),
   recipients: emailList,
-}).refine((d) => !d.enabled || !!d.host, { message: 'Indiquez le serveur SMTP pour activer l’envoi', path: ['host'] });
+}).refine((d) => !d.enabled || !!d.host, { message: 'Indiquez le serveur SMTP pour activer l’envoi', path: ['host'] })
+  // Erreur fréquente : port de réception (IMAP/POP) saisi à la place du port d'envoi SMTP
+  .refine((d) => !RECEIVE_PORTS[d.port], { message: 'Port de réception (IMAP/POP), pas d’envoi : utilisez 465 (SSL/TLS) ou 587 (STARTTLS)', path: ['port'] })
+  .refine((d) => !(d.port === 465 && !d.secure), { message: 'Le port 465 exige la case « SSL/TLS » cochée', path: ['secure'] })
+  .refine((d) => !(d.port === 587 && d.secure), { message: 'Le port 587 fonctionne avec la case « SSL/TLS » décochée (STARTTLS automatique)', path: ['secure'] });
 
 /** Configuration sans le mot de passe (jamais renvoyé, même chiffré). */
 async function publicEmailSettings() {

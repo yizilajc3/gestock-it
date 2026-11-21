@@ -5,6 +5,7 @@ import { authenticate } from '../../middlewares/authenticate';
 import { clientInfo, currentUser } from '../../utils/request';
 import { changePasswordSchema, loginSchema } from './auth.schemas';
 import * as auth from './auth.service';
+import { verifyAccessToken } from '../../utils/tokens';
 
 export const REFRESH_COOKIE = 'gestock_rt';
 
@@ -55,9 +56,11 @@ authRouter.post('/refresh', async (req, res) => {
 });
 
 // --- Routes authentifiées (accessibles même si le mot de passe doit être changé) ---
-authRouter.post('/logout', authenticate, async (req, res) => {
-  const user = currentUser(req);
-  await auth.logout(user.sessionId, user.id, clientInfo(req));
+/** Déconnexion toujours possible, même jeton d'accès expiré : la session est retrouvée par le cookie. */
+authRouter.post('/logout', async (req, res) => {
+  const header = req.get('authorization');
+  const payload = header?.startsWith('Bearer ') ? verifyAccessToken(header.slice(7).trim()) : null;
+  await auth.logout({ sessionId: payload?.sid, refreshToken: req.cookies?.[REFRESH_COOKIE] }, clientInfo(req));
   res.clearCookie(REFRESH_COOKIE, cookieOptions);
   res.json({ success: true, message: 'Vous êtes déconnecté' });
 });

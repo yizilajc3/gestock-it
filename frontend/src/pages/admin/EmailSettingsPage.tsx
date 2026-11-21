@@ -19,6 +19,9 @@ interface EmailSettings {
 }
 
 /** Configuration SMTP et destinataires des alertes et rapports (Super Administrateur). */
+/** Ports de réception (IMAP/POP), souvent saisis par erreur à la place d'un port SMTP. */
+const RECEIVE_PORTS = [993, 143, 995, 110];
+
 export function EmailSettingsPage() {
   const { user } = useAuth();
   const [s, setS] = useState<EmailSettings | null>(null);
@@ -89,14 +92,19 @@ export function EmailSettingsPage() {
             </label>
             <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
               <FormField id="host" label="Serveur SMTP"><Input id="host" value={s.host ?? ''} onChange={(e) => set({ host: e.target.value })} placeholder="smtp.organisation.cd" /></FormField>
-              <FormField id="port" label="Port"><Input id="port" type="number" value={s.port} onChange={(e) => set({ port: Number(e.target.value) })} /></FormField>
+              <FormField id="port" label="Port"><Input id="port" type="number" value={s.port} onChange={(e) => set({ port: Number(e.target.value) })} aria-describedby="port-hint" /></FormField>
             </div>
+            <p id="port-hint" className={RECEIVE_PORTS.includes(s.port) ? 'text-sm text-destructive' : 'text-xs text-muted-foreground'}>
+              {RECEIVE_PORTS.includes(s.port)
+                ? `Le port ${s.port} sert à la réception des emails (IMAP/POP), pas à l'envoi : utilisez 465 (SSL/TLS) ou 587 (STARTTLS).`
+                : "Ports d'envoi SMTP : 465 (SSL/TLS coché) ou 587 (décoché, STARTTLS). Les ports 993, 143, 995 et 110 servent à la réception."}
+            </p>
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={s.secure} onChange={(e) => set({ secure: e.target.checked, port: e.target.checked && s.port === 587 ? 465 : s.port })} className="size-4 accent-[var(--primary)]" />
+              <input type="checkbox" checked={s.secure} onChange={(e) => set({ secure: e.target.checked, port: e.target.checked && s.port === 587 ? 465 : !e.target.checked && s.port === 465 ? 587 : s.port })} className="size-4 accent-[var(--primary)]" />
               Connexion chiffrée SSL/TLS directe (port 465) - sinon STARTTLS
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField id="username" label="Identifiant"><Input id="username" autoComplete="off" value={s.username ?? ''} onChange={(e) => set({ username: e.target.value })} /></FormField>
+              <FormField id="username" label="Identifiant" hint="Généralement l'adresse email complète du compte d'envoi"><Input id="username" autoComplete="off" value={s.username ?? ''} onChange={(e) => set({ username: e.target.value })} /></FormField>
               <FormField id="password" label="Mot de passe" hint={s.hasPassword ? 'Un mot de passe est enregistré ; laissez vide pour le conserver' : 'Aucun mot de passe enregistré'}>
                 <PasswordInput id="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={s.hasPassword ? '••••••••' : ''} />
               </FormField>

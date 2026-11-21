@@ -177,11 +177,24 @@ export async function refresh(refreshToken: string | undefined, client: ClientIn
 // ---------------------------------------------------------------------------
 // Déconnexion, profil, mot de passe
 // ---------------------------------------------------------------------------
-export async function logout(sessionId: string, actorId: string, client: ClientInfo) {
-  const user = await prisma.user.findUniqueOrThrow({ where: { id: actorId }, include: userWithRole });
+/**
+ * Déconnexion : la session est retrouvée par le jeton d'accès s'il est encore valide, sinon par le
+ * cookie de rafraîchissement. Elle fonctionne donc aussi après expiration du jeton d'accès (15 min),
+ * et ne révèle rien si la session est déjà fermée (aucune erreur, rien à révoquer).
+ */
+export async function logout(ref: { sessionId?: string; refreshToken?: string }, client: ClientInfo) {
+  const hash = ref.refreshToken ? hashToken(ref.refreshToken) : undefined;
+  const or: Prisma.UserSessionWhereInput[] = [];
+  if (ref.sessionId) or.push({ id: ref.sessionId });
+  if (hash) or.push({ refreshTokenHash: hash }, { previousTokenHash: hash });
+  if (!or.length) return;
+
+  const session = await prisma.userSession.findFirst({ where: { OR: or, revokedAt: null }, include: { user: { include: userWithRole } } });
+  if (!session) return;
   await prisma.$transaction(async (tx) => {
-    await tx.userSession.updateMany({ where: { id: sessionId, revokedAt: null }, data: { revokedAt: new Date(), revokedReason: 'DECONNEXION' } });
-    await writeAudit({ actor: actorOf(user), action: 'DECONNEXION', category: 'AUTHENTIFICATION', description: 'Déconnexion', entityType: 'UserSession', entityId: sessionId, client }, tx);
+    const { count } = await tx.userSession.updateMany({ where: { id: session.id, revokedAt: null }, data: { revokedAt: new Date(), revokedReason: 'DECONNEXION' } });
+    if (count === 0) return;
+    await writeAudit({ actor: actorOf(session.user), action: 'DECONNEXION', category: 'AUTHENTIFICATION', description: 'Déconnexion', entityType: 'UserSession', entityId: session.id, client }, tx);
   });
 }
 

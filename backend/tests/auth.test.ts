@@ -149,6 +149,20 @@ describe('Sessions', () => {
     expect((await agent.post('/api/auth/refresh')).status).toBe(401);
     expect(await prisma.auditLog.count({ where: { userId: u.id, action: 'DECONNEXION' } })).toBe(1);
   });
+
+  it('déconnecte aussi quand le jeton d’accès a expiré (session retrouvée par le cookie)', async () => {
+    const u = await createTestUser('GESMAT');
+    const { agent } = await loginAs(app, u.email);
+    // Jeton d'accès expiré ou absent : seul le cookie de session est présenté
+    const res = await agent.post('/api/auth/logout').set('Authorization', 'Bearer jeton.expire.invalide');
+    expect(res.status).toBe(200);
+    expect(String(res.headers['set-cookie'])).toMatch(/gestock_rt=;/);
+    expect((await agent.post('/api/auth/refresh')).status).toBe(401);
+    expect(await prisma.auditLog.count({ where: { userId: u.id, action: 'DECONNEXION' } })).toBe(1);
+    // Déconnexion répétée ou sans session : réponse neutre, rien de plus dans l'audit
+    expect((await request(app).post('/api/auth/logout')).status).toBe(200);
+    expect(await prisma.auditLog.count({ where: { userId: u.id, action: 'DECONNEXION' } })).toBe(1);
+  });
 });
 
 describe('Mot de passe', () => {

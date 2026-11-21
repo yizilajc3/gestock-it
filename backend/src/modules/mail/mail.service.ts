@@ -3,6 +3,7 @@ import { env } from '../../config/env';
 import { prisma } from '../../config/prisma';
 import { decryptSecret } from '../../utils/crypto';
 import { stringList } from '../../utils/json';
+import { explainSmtpError } from './smtp-errors';
 
 export interface MailMessage {
   to: string[];
@@ -57,7 +58,10 @@ export async function sendMail(message: MailMessage): Promise<MailResult> {
     }
     return { sent: true, messageId: String(info.messageId) };
   } catch (e) {
-    return { sent: false, reason: e instanceof Error ? e.message.slice(0, 500) : 'Erreur SMTP inconnue' };
+    return {
+      sent: false,
+      reason: explainSmtpError(e, { host: settings.host, port: settings.port, secure: settings.secure, username: settings.username, hasPassword: !!settings.passwordEncrypted }),
+    };
   }
 }
 
