@@ -28,6 +28,8 @@ const envSchema = z.object({
   MAIL_TRANSPORT: z.enum(['smtp', 'json']).default('smtp'),
   /** Adresse publique de l'application (liens dans les emails) */
   APP_URL: z.string().url().default('http://localhost:5173'),
+  /** Délai avant l'envoi d'une alerte par email : une alerte résolue entre-temps n'est pas envoyée */
+  ALERT_EMAIL_DELAY_MS: z.coerce.number().int().min(0).max(600_000).default(5000),
   /** Active les tâches planifiées node-cron (désactivées pendant les tests) */
   /** Cookie de session « Secure » (HTTPS obligatoire). Par défaut : activé en production. */
   COOKIE_SECURE: z.enum(['true', 'false']).optional(),

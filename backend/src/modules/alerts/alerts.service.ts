@@ -38,13 +38,28 @@ async function broadcast(type: AlertType, rule: AlertRule | undefined, created: 
   }
   if (rule?.notifyEmail) {
     void (async () => {
+      // Délai de stabilisation : une alerte résolue entre-temps (annulations en série, entrée
+      // saisie juste après) ne doit pas partir par email. Seules les alertes encore ACTIVES sont envoyées.
+      await new Promise((r) => setTimeout(r, env.ALERT_EMAIL_DELAY_MS));
+      const ids = created.map((c) => c.id);
+      const active = new Set((await prisma.alertLog.findMany({ where: { id: { in: ids }, status: 'ACTIVE' }, select: { id: true } })).map((a) => a.id));
+      const resolvedMeanwhile = ids.filter((id) => !active.has(id));
+      if (resolvedMeanwhile.length) {
+        await prisma.alertLog.updateMany({ where: { id: { in: resolvedMeanwhile } }, data: { emailError: "Alerte résolue avant l'envoi : email non envoyé" } });
+      }
+      const kept = created.map((c, i) => ({ c, row: rows[i] })).filter(({ c }) => active.has(c.id));
+      if (!kept.length) return;
+
+      const mailTitle = kept.length === created.length ? title
+        : kept.length === 1 ? `${l.one} : ${kept[0].c.article?.code ?? ''} ${kept[0].c.article?.designation ?? ''}`.trim() : l.many(kept.length);
+      const mailRows = kept.map((k) => k.row);
       const org = String(await getSetting('organization.name'));
       const to = await configuredRecipients(stringList(rule.emailRecipients));
-      const html = emailLayout(title, `<p style="margin:0 0 8px">Les alertes suivantes viennent d'être déclenchées :</p>${emailTable(headers, rows)}<p><a href="${env.APP_URL}${l.link}" style="color:#1e3a8a">Voir les alertes dans GESTOCK IT</a></p>`, org);
-      const text = `${title}\n\n${rows.map((r) => r.join(' | ')).join('\n')}\n\n${env.APP_URL}${l.link}`;
-      const result = await sendMail({ to, subject: `[GESTOCK IT] ${title}`, html, text });
+      const html = emailLayout(mailTitle, `<p style="margin:0 0 8px">Les alertes suivantes viennent d'être déclenchées :</p>${emailTable(headers, mailRows)}<p><a href="${env.APP_URL}${l.link}" style="color:#1e3a8a">Voir les alertes dans GESTOCK IT</a></p>`, org);
+      const text = `${mailTitle}\n\n${mailRows.map((r) => r.join(' | ')).join('\n')}\n\n${env.APP_URL}${l.link}`;
+      const result = await sendMail({ to, subject: `[GESTOCK IT] ${mailTitle}`, html, text });
       await prisma.alertLog.updateMany({
-        where: { id: { in: created.map((c) => c.id) } },
+        where: { id: { in: kept.map((k) => k.c.id) } },
         data: result.sent ? { emailSentAt: new Date(), emailError: null } : { emailError: result.reason },
       });
     })().catch((e) => console.error('[ALERTES] Envoi email impossible', e));

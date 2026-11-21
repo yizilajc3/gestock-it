@@ -26,6 +26,7 @@ export default defineConfig({
       UPLOAD_DIR: 'uploads-test',
       MAIL_TRANSPORT: 'json',
       JOBS_ENABLED: 'false',
+      ALERT_EMAIL_DELAY_MS: '300',
     },
   },
 });

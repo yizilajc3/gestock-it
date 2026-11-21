@@ -108,6 +108,19 @@ describe('Alertes de stock', () => {
     expect((await rupture())!.emailSentAt).not.toBeNull();
   });
 
+  it('n’envoie pas d’email pour une alerte résolue avant l’envoi (annulation ou entrée immédiate)', async () => {
+    const before = outbox.length;
+    const a = await fx.article(1, `Bref ${fx.s}`);
+    expect((await exit(a.id, 1)).status).toBe(201); // rupture ouverte...
+    expect((await entry(a.id, 10)).status).toBe(201); // ...puis résolue aussitôt (délai d'envoi : 300 ms en test)
+    await wait(1200);
+    const rupture = (await alertsOf(a.id)).find((l) => l.type === 'RUPTURE')!;
+    expect(rupture.status).toBe('RESOLUE');
+    expect(rupture.emailSentAt).toBeNull();
+    expect(rupture.emailError).toMatch(/résolue avant l'envoi/);
+    expect(outbox.slice(before).some((m) => m.html.includes(a.code))).toBe(false);
+  });
+
   it('liste les alertes actives par type avec le stock actuel', async () => {
     const res = await request(app).get('/api/alerts?type=RUPTURE&status=ACTIVE&pageSize=100').set(bearer(admin));
     expect(res.status).toBe(200);

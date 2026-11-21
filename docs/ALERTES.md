@@ -33,6 +33,9 @@ Un bouton « Exécuter maintenant » lance immédiatement un contrôle ou la gé
   configuration email (+ destinataires propres à la règle). L'envoi se fait en arrière-plan : un
   serveur SMTP lent ne ralentit jamais une sortie. Le résultat est conservé sur l'alerte
   (« Envoyé » ou raison du non-envoi, visible dans les écrans d'alertes).
+  L'email part après un **délai de stabilisation de 5 secondes** (`ALERT_EMAIL_DELAY_MS`) : une
+  alerte résolue entre-temps (sortie annulée, entrée saisie juste après) n'est pas envoyée et
+  porte la mention « Alerte résolue avant l'envoi ».
 
 ## Rapport périodique
 
