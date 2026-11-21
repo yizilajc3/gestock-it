@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { paginationSchema, searchParam } from '../../utils/pagination';
 import { optionalText, optionalUuid } from '../../utils/schemas';
+import { localDateParam } from '../../utils/localDays';
 
 const movementDate = z.coerce
   .date({ message: 'Date invalide' })
@@ -74,8 +75,9 @@ export const listMovementsQuery = paginationSchema.extend({
   search: searchParam,
   type: z.enum(['ENTREE', 'SORTIE', 'REGULARISATION']).optional(),
   status: z.enum(['VALIDE', 'ANNULE']).optional(),
-  from: z.coerce.date({ message: 'Date de début invalide' }).optional(),
-  to: z.coerce.date({ message: 'Date de fin invalide' }).optional(),
+  /** Journées locales de l'organisation, bornes incluses */
+  from: localDateParam('début'),
+  to: localDateParam('fin'),
   supplierId: optionalUuid,
   beneficiaryId: optionalUuid,
   articleId: optionalUuid,

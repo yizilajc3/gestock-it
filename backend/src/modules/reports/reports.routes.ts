@@ -99,7 +99,7 @@ exportRoute('/stock-state', ['stock.view'], async (req, res) => {
 exportRoute('/movements', ['movements.view'], async (req, res) => {
   const q = listMovementsQuery.parse({ ...req.query, page: 1, pageSize: 1 });
   const movements = await prisma.stockMovement.findMany({
-    where: movementWhere(q),
+    where: await movementWhere(q),
     include: movementInclude,
     orderBy: [{ movementDate: q.order }, { number: q.order }],
     take: MAX_ROWS,
@@ -145,7 +145,7 @@ exportRoute('/movements', ['movements.view'], async (req, res) => {
 // ---------------------------------------------------------------------------
 exportRoute('/audit', ['audit.view'], async (req, res) => {
   const q = auditQuery.parse({ ...req.query, page: 1, pageSize: 1 });
-  const logs = await prisma.auditLog.findMany({ where: auditWhere(q), include: auditInclude, orderBy: [{ createdAt: q.order }, { id: q.order }], take: MAX_ROWS });
+  const logs = await prisma.auditLog.findMany({ where: await auditWhere(q), include: auditInclude, orderBy: [{ createdAt: q.order }, { id: q.order }], take: MAX_ROWS });
   const title = { operations: 'Journal des opérations', connexions: 'Historique des connexions', modifications: 'Historique des modifications' }[q.view];
   await send(req, res, [{
     name: 'Audit',

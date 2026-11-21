@@ -6,6 +6,7 @@ import { requirePermission } from '../../middlewares/authorize';
 import { AppError } from '../../utils/AppError';
 import { pageMeta, paginate, paginationSchema, searchParam } from '../../utils/pagination';
 import { idParam, optionalUuid } from '../../utils/schemas';
+import { localDateParam, localDayRange } from '../../utils/localDays';
 
 /**
  * Consultation du journal d'audit (lecture seule : il n'existe AUCUNE route
@@ -47,14 +48,15 @@ export const auditQuery = paginationSchema.extend({
   articleId: optionalUuid,
   movementRef: z.string().trim().max(30).optional(),
   ip: z.string().trim().max(64).optional(),
-  from: z.coerce.date({ message: 'Date de début invalide' }).optional(),
-  to: z.coerce.date({ message: 'Date de fin invalide' }).optional(),
+  /** Journées locales de l'organisation, bornes incluses */
+  from: localDateParam('début'),
+  to: localDateParam('fin'),
   order: z.enum(['asc', 'desc']).default('desc'),
   pageSize: z.coerce.number().int().min(1).max(200).default(50),
 });
 
-export function auditWhere(q: z.infer<typeof auditQuery>): Prisma.AuditLogWhereInput {
-  const to = q.to && q.to.getUTCHours() === 0 && q.to.getUTCMinutes() === 0 ? new Date(q.to.getTime() + 86_400_000 - 1) : q.to;
+export async function auditWhere(q: z.infer<typeof auditQuery>): Promise<Prisma.AuditLogWhereInput> {
+  const createdAt = await localDayRange(q.from, q.to);
   return {
     AND: [
       VIEWS[q.view],
@@ -65,7 +67,7 @@ export function auditWhere(q: z.infer<typeof auditQuery>): Prisma.AuditLogWhereI
         articleId: q.articleId,
         movementRef: q.movementRef ? { contains: q.movementRef } : undefined,
         ipAddress: q.ip ? { contains: q.ip } : undefined,
-        createdAt: q.from || to ? { gte: q.from, lte: to } : undefined,
+        createdAt,
         OR: q.search
           ? [
               { description: { contains: q.search } },
@@ -87,7 +89,7 @@ export const auditInclude = {
 
 auditRouter.get('/', requirePermission('audit.view'), async (req, res) => {
   const q = auditQuery.parse(req.query);
-  const where = auditWhere(q);
+  const where = await auditWhere(q);
   const [total, data] = await prisma.$transaction([
     prisma.auditLog.count({ where }),
     prisma.auditLog.findMany({ where, include: auditInclude, orderBy: [{ createdAt: q.order }, { id: q.order }], ...paginate(q.page, q.pageSize) }),

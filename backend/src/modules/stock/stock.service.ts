@@ -1,12 +1,10 @@
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../config/prisma';
-import { AppError } from '../../utils/AppError';
 import { pageMeta, paginationSchema, searchParam } from '../../utils/pagination';
 import { optionalUuid } from '../../utils/schemas';
 import { STOCK_STATES, type StockState } from '../articles/articles.schemas';
-import { addDays, startOfLocalDay } from '../analytics/period';
-import { getSetting } from '../settings/settings.service';
+import { localDateParam, localDayRange } from '../../utils/localDays';
 
 export const stockStateQuery = paginationSchema.extend({
   search: searchParam,
@@ -14,9 +12,9 @@ export const stockStateQuery = paginationSchema.extend({
   nature: z.enum(['CONSOMMABLE', 'DURABLE']).optional(),
   stockState: z.enum(STOCK_STATES).optional(),
   status: z.enum(['ACTIF', 'INACTIF', 'TOUS']).default('ACTIF'),
-  /** Dates locales (fuseau de l'organisation), bornes incluses */
-  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date de début invalide (AAAA-MM-JJ)').optional(),
-  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date de fin invalide (AAAA-MM-JJ)').optional(),
+  /** Journées locales de l'organisation, bornes incluses */
+  from: localDateParam('début'),
+  to: localDateParam('fin'),
   sort: z.enum(['code', 'designation', 'category', 'available']).default('designation'),
   order: z.enum(['asc', 'desc']).default('asc'),
   pageSize: z.coerce.number().int().min(1).max(1000).default(50),
@@ -57,11 +55,10 @@ export interface StockStateRow {
  * Requête SQL paramétrée (aucune concaténation de valeurs saisies).
  */
 export async function stockState(q: StockStateQuery) {
-  if (q.from && q.to && q.from > q.to) throw AppError.badRequest('La date de début doit précéder la date de fin');
   // Journées LOCALES de l'organisation : « au 15/11 » = jusqu'au 15/11 à 23:59:59 heure locale
-  const tz = String(await getSetting('app.timezone'));
-  const from = q.from ? startOfLocalDay(tz, q.from) : new Date(0);
-  const to = q.to ? new Date(startOfLocalDay(tz, addDays(q.to, 1)).getTime() - 1) : new Date('9999-12-31T00:00:00Z');
+  const range = await localDayRange(q.from, q.to);
+  const from = range?.gte ?? new Date(0);
+  const to = range?.lte ?? new Date('9999-12-31T00:00:00Z');
 
   const search = q.search ? `%${q.search.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null;
   const conditions = [
