@@ -11,3 +11,7 @@ backups/
 .DS_Store
 .vscode/
 **/uploads-test/
+
+# Exports de base (phpMyAdmin, mysqldump) : jamais dans git, voir scripts/backup
+/*.sql
+/*.sql.gz
