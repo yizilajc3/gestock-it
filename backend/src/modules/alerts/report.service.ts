@@ -110,7 +110,7 @@ export async function generatePeriodicReport(opts: { now?: Date; force?: boolean
     const pdf = await toPdf(periodicReportSheets(report));
     const result = await sendMail({
       to, subject: `[GESTOCK IT] ${title}`, html: emailLayout(title, reportHtml(report), org), text: reportText(report, title),
-      attachments: [{ filename: `rapport-consommation-${report.period.from}-${report.period.to}.pdf`, content: pdf, contentType: 'application/pdf' }],
+      attachments: [{ filename: `rapport-consommation-${report.period.from}-au-${report.period.to}.pdf`, content: pdf, contentType: 'application/pdf' }],
     });
     await prisma.alertLog.update({ where: { id: log.id }, data: result.sent ? { emailSentAt: new Date() } : { emailError: result.reason } });
   }

@@ -31,7 +31,8 @@ const TYPE_LABELS: Record<string, string> = { ENTREE: 'Entrée', SORTIE: 'Sortie
 const fr = (d: Date | string) => new Date(d).toLocaleDateString('fr-FR', { timeZone: 'Africa/Kinshasa' });
 const stamp = () => new Date().toISOString().slice(0, 10);
 
-async function send(req: Request, res: Response, sheets: Sheet[], baseName: string, description: string) {
+/** stampName : ajoute la date de génération au nom du fichier (inutile quand le nom porte déjà la période). */
+async function send(req: Request, res: Response, sheets: Sheet[], baseName: string, description: string, stampName = true) {
   const { format } = formatParam.parse(req.params);
   const rows = sheets.reduce((n, s) => n + s.rows.length, 0);
   const buffer = format === 'xlsx' ? await toExcel(sheets) : await toPdf(sheets);
@@ -41,7 +42,7 @@ async function send(req: Request, res: Response, sheets: Sheet[], baseName: stri
     newData: { query: JSON.parse(JSON.stringify(req.query)) },
   });
   res.setHeader('Content-Type', format === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/pdf');
-  res.setHeader('Content-Disposition', `attachment; filename="${baseName}-${stamp()}.${format}"`);
+  res.setHeader('Content-Disposition', `attachment; filename="${stampName ? `${baseName}-${stamp()}` : baseName}.${format}"`);
   res.setHeader('Cache-Control', 'no-store');
   res.send(buffer);
 }
@@ -232,5 +233,6 @@ exportRoute('/periodic/:id', ['reports.view'], async (req, res) => {
   const log = await prisma.alertLog.findFirst({ where: { id, type: 'RAPPORT_PERIODIQUE' } });
   if (!log?.payload) throw AppError.notFound('Rapport introuvable');
   const report = log.payload as unknown as PeriodicReport;
-  await send(req, res, periodicReportSheets(report), `rapport-${report.period.from}-${report.period.to}`, log.title);
+  // Même nom que la pièce jointe de l'email (la période identifie le rapport)
+  await send(req, res, periodicReportSheets(report), `rapport-consommation-${report.period.from}-au-${report.period.to}`, log.title, false);
 });

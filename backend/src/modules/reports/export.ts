@@ -49,7 +49,8 @@ export async function toExcel(sheets: Sheet[]): Promise<Buffer> {
       views: [{ state: 'frozen', ySplit: 4 }],
       pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 },
     });
-    ws.columns = s.columns.map((c) => ({ key: c.key, width: c.width, style: { numFmt: NUM_FMT[c.type ?? 'text'] } }));
+    // Largeur au moins égale à l'en-tête (gras) : la ligne d'en-tête est sur une seule ligne de hauteur fixe
+    ws.columns = s.columns.map((c) => ({ key: c.key, width: Math.max(c.width, Math.ceil(c.header.length * 1.1) + 2), style: { numFmt: NUM_FMT[c.type ?? 'text'] } }));
 
     ws.mergeCells(1, 1, 1, s.columns.length);
     ws.getCell(1, 1).value = `${org} - ${s.title}`;

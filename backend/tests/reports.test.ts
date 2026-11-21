@@ -110,9 +110,21 @@ describe('Exports Excel et PDF', () => {
     expect(mail?.attachments?.[0]).toMatchObject({ contentType: 'application/pdf' });
     expect(mail!.attachments![0].content.subarray(0, 5).toString()).toBe('%PDF-');
 
+    const report = log!.payload as { period: { from: string; to: string } };
+    expect(mail!.attachments![0].filename).toBe(`rapport-consommation-${report.period.from}-au-${report.period.to}.pdf`);
+
     const xlsx = await download(`/api/reports/periodic/${log!.id}.xlsx`);
     expect(xlsx.status).toBe(200);
-    expect((await workbook(xlsx.body as Buffer)).worksheets).toHaveLength(5);
+    // Même nom que la pièce jointe, sans date de génération en plus de la période
+    expect(xlsx.headers['content-disposition']).toBe(`attachment; filename="rapport-consommation-${report.period.from}-au-${report.period.to}.xlsx"`);
+    const wb = await workbook(xlsx.body as Buffer);
+    expect(wb.worksheets).toHaveLength(5);
+    // Aucun en-tête tronqué : chaque colonne est au moins aussi large que son titre
+    for (const ws of wb.worksheets) {
+      ws.getRow(4).eachCell((cell, col) => {
+        expect(ws.getColumn(col).width ?? 0, `${ws.name} / ${String(cell.value)}`).toBeGreaterThanOrEqual(String(cell.value).length);
+      });
+    }
     expect((await download('/api/reports/periodic/00000000-0000-4000-8000-000000000000.pdf')).status).toBe(404);
   });
 });
