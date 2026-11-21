@@ -37,7 +37,7 @@ export function localDate(timeZone: string, at: Date) {
 }
 
 /** Instant UTC correspondant à minuit (heure locale) d'une date AAAA-MM-JJ. */
-function startOfLocalDay(timeZone: string, ymd: string) {
+export function startOfLocalDay(timeZone: string, ymd: string) {
   const utcMidnight = new Date(`${ymd}T00:00:00Z`);
   return new Date(utcMidnight.getTime() - offsetMinutes(timeZone, utcMidnight) * 60_000);
 }

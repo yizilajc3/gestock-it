@@ -5,6 +5,8 @@ import { AppError } from '../../utils/AppError';
 import { pageMeta, paginationSchema, searchParam } from '../../utils/pagination';
 import { optionalUuid } from '../../utils/schemas';
 import { STOCK_STATES, type StockState } from '../articles/articles.schemas';
+import { addDays, startOfLocalDay } from '../analytics/period';
+import { getSetting } from '../settings/settings.service';
 
 export const stockStateQuery = paginationSchema.extend({
   search: searchParam,
@@ -12,8 +14,9 @@ export const stockStateQuery = paginationSchema.extend({
   nature: z.enum(['CONSOMMABLE', 'DURABLE']).optional(),
   stockState: z.enum(STOCK_STATES).optional(),
   status: z.enum(['ACTIF', 'INACTIF', 'TOUS']).default('ACTIF'),
-  from: z.coerce.date({ message: 'Date de début invalide' }).optional(),
-  to: z.coerce.date({ message: 'Date de fin invalide' }).optional(),
+  /** Dates locales (fuseau de l'organisation), bornes incluses */
+  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date de début invalide (AAAA-MM-JJ)').optional(),
+  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date de fin invalide (AAAA-MM-JJ)').optional(),
   sort: z.enum(['code', 'designation', 'category', 'available']).default('designation'),
   order: z.enum(['asc', 'desc']).default('asc'),
   pageSize: z.coerce.number().int().min(1).max(1000).default(50),
@@ -41,10 +44,6 @@ export interface StockStateRow {
   stockState: StockState;
 }
 
-/** Fin de journée incluse pour une date sans heure (« au 31/12 » = jusqu'à 23:59:59). */
-function endOfDay(d: Date) {
-  return d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0 ? new Date(d.getTime() + 86_400_000 - 1) : d;
-}
 
 /**
  * État du stock calculé directement depuis les mouvements VALIDÉS (les annulés sont exclus) :
@@ -58,9 +57,11 @@ function endOfDay(d: Date) {
  * Requête SQL paramétrée (aucune concaténation de valeurs saisies).
  */
 export async function stockState(q: StockStateQuery) {
-  const from = q.from ?? new Date(0);
-  const to = q.to ? endOfDay(q.to) : new Date('9999-12-31T00:00:00Z');
-  if (from > to) throw AppError.badRequest('La date de début doit précéder la date de fin');
+  if (q.from && q.to && q.from > q.to) throw AppError.badRequest('La date de début doit précéder la date de fin');
+  // Journées LOCALES de l'organisation : « au 15/11 » = jusqu'au 15/11 à 23:59:59 heure locale
+  const tz = String(await getSetting('app.timezone'));
+  const from = q.from ? startOfLocalDay(tz, q.from) : new Date(0);
+  const to = q.to ? new Date(startOfLocalDay(tz, addDays(q.to, 1)).getTime() - 1) : new Date('9999-12-31T00:00:00Z');
 
   const search = q.search ? `%${q.search.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null;
   const conditions = [
@@ -179,7 +180,8 @@ export async function stockState(q: StockStateQuery) {
       availableStock: n(totals.available_stock),
       byState: { RUPTURE: n(totals.rupture), CRITIQUE: n(totals.critique), FAIBLE: n(totals.faible), NORMAL: n(totals.normal) },
     },
-    period: q.from || q.to ? { from: q.from ?? null, to: q.to ? endOfDay(q.to) : null } : null,
+    /** Bornes telles que saisies (AAAA-MM-JJ, dates locales) : affichage sans décalage de fuseau */
+    period: q.from || q.to ? { from: q.from ?? null, to: q.to ?? null } : null,
   };
 }
 

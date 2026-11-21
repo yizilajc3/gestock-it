@@ -28,7 +28,8 @@ const MAX_ROWS = 20_000;
 const formatParam = z.object({ format: z.enum(['xlsx', 'pdf'], { message: 'Format attendu : xlsx ou pdf' }) });
 const STATE_LABELS: Record<string, string> = { RUPTURE: 'Rupture', CRITIQUE: 'Critique', FAIBLE: 'Stock faible', NORMAL: 'Normal' };
 const TYPE_LABELS: Record<string, string> = { ENTREE: 'Entrée', SORTIE: 'Sortie', REGULARISATION: 'Régularisation' };
-const fr = (d: Date | string) => new Date(d).toLocaleDateString('fr-FR', { timeZone: 'Africa/Kinshasa' });
+const fr = (d: Date | string) =>
+  typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.split('-').reverse().join('/') : new Date(d).toLocaleDateString('fr-FR', { timeZone: 'Africa/Kinshasa' });
 const stamp = () => new Date().toISOString().slice(0, 10);
 
 /** stampName : ajoute la date de génération au nom du fichier (inutile quand le nom porte déjà la période). */
@@ -87,7 +88,9 @@ exportRoute('/stock-state', ['stock.view'], async (req, res) => {
       code: 'TOTAL', designation: `${result.meta.total} article(s)`, initial: withPeriod ? t.openingStock : t.initialStock,
       entries: t.totalEntries, exits: t.totalExits, adjustments: t.totalAdjustments, available: t.availableStock,
     },
-  }], 'etat-du-stock', `état du stock (${subtitle.toLowerCase()})`);
+  }],
+  withPeriod ? `etat-du-stock-${result.period!.from ?? 'debut'}-au-${result.period!.to ?? stamp()}` : 'etat-du-stock',
+  `état du stock (${subtitle.toLowerCase()})`, !withPeriod);
 });
 
 // ---------------------------------------------------------------------------

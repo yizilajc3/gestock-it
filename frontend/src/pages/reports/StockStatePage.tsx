@@ -42,6 +42,9 @@ const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
  * État détaillé du stock : Stock disponible = Stock initial + Entrées − Sorties ± Ajustements.
  * Recalculé côté serveur depuis les mouvements validés (les annulés sont exclus).
  */
+/** Date locale AAAA-MM-JJ renvoyée par l'API → JJ/MM/AAAA, sans conversion de fuseau. */
+const frDate = (ymd: string) => ymd.slice(0, 10).split('-').reverse().join('/');
+
 export function StockStatePage() {
   const options = useReferentialOptions();
   const [result, setResult] = useState<StockStateResult | null>(null);
@@ -92,7 +95,7 @@ export function StockStatePage() {
 
   const t = result?.totals;
   const periodLabel = result?.period
-    ? `du ${result.period.from ? new Date(result.period.from).toLocaleDateString('fr-FR') : 'début'} au ${result.period.to ? new Date(result.period.to).toLocaleDateString('fr-FR') : "aujourd'hui"}`
+    ? `du ${result.period.from ? frDate(result.period.from) : 'début'} au ${result.period.to ? frDate(result.period.to) : "aujourd'hui"}`
     : `au ${new Date().toLocaleDateString('fr-FR')}`;
 
   return (

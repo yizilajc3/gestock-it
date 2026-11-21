@@ -88,6 +88,19 @@ describe('État du stock', () => {
     expect((await state('from=2026-03-01&to=2026-02-01')).status).toBe(400);
   });
 
+  it('borne la période en journées locales de l’organisation (Africa/Kinshasa, UTC+1)', async () => {
+    const a = await fx.article(10, `Fuseau ${fx.s}`);
+    // 31/01 23:30 UTC = 01/02 00:30 à Kinshasa → février ; 28/02 23:30 UTC = 01/03 00:30 à Kinshasa → mars
+    await post('exits', { beneficiaryId: fx.beneficiary.id, reason: 'Début février local', movementDate: '2026-01-31T23:30:00Z', lines: [{ articleId: a.id, quantity: 2 }] });
+    await post('exits', { beneficiaryId: fx.beneficiary.id, reason: 'Début mars local', movementDate: '2026-02-28T23:30:00Z', lines: [{ articleId: a.id, quantity: 3 }] });
+
+    const feb = await state(`search=${encodeURIComponent(`Fuseau ${fx.s}`)}&from=2026-02-01&to=2026-02-28`);
+    expect(feb.body.data[0]).toMatchObject({ openingStock: 10, totalExits: 2, availableStock: 8 });
+    // La période renvoyée est celle saisie, sans décalage d'un jour
+    expect(feb.body.period).toEqual({ from: '2026-02-01', to: '2026-02-28' });
+    expect((await state('from=01/02/2026')).status).toBe(400);
+  });
+
   it('filtre par état et renvoie les totaux', async () => {
     await fx.article(0, `Vide ${fx.s}`);
     const res = await state('stockState=RUPTURE');
