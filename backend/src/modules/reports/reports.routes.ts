@@ -9,7 +9,7 @@ import { idParam } from '../../utils/schemas';
 import type { PeriodicReport } from '../alerts/report.service';
 import * as analytics from '../analytics/analytics.service';
 import { localDate, periodQuery, resolvePeriod } from '../analytics/period';
-import { auditInclude, auditQuery, auditWhere } from '../audit/audit.routes';
+import { ACTION_LABELS, CATEGORY_LABELS, auditInclude, auditQuery, auditWhere } from '../audit/audit.routes';
 import { writeAudit } from '../audit/audit.service';
 import { listMovementsQuery } from '../movements/movements.schemas';
 import { movementInclude, movementWhere } from '../movements/movements.service';
@@ -30,6 +30,11 @@ const STATE_LABELS: Record<string, string> = { RUPTURE: 'Rupture', CRITIQUE: 'Cr
 const TYPE_LABELS: Record<string, string> = { ENTREE: 'Entrée', SORTIE: 'Sortie', REGULARISATION: 'Régularisation' };
 const fr = (d: Date | string) =>
   typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.split('-').reverse().join('/') : new Date(d).toLocaleDateString('fr-FR', { timeZone: 'Africa/Kinshasa' });
+/** Période saisie (journées locales AAAA-MM-JJ) en toutes lettres pour les sous-titres */
+const period = (from?: string, to?: string) =>
+  from && to ? `du ${fr(from)} au ${fr(to)}` : from ? `depuis le ${fr(from)}` : to ? `jusqu'au ${fr(to)}` : null;
+/** Rôles en clair, version courte pour les colonnes */
+const AUDIT_ROLES: Record<string, string> = { SUPER_ADMIN: 'Super Administrateur', ADMIN: 'Administrateur', GESMAT: 'GESMAT' };
 /** Date du jour (AAAA-MM-JJ) dans le fuseau de l'organisation, pour les noms de fichiers */
 const today = async () => localDate(String(await getSetting('app.timezone')), new Date());
 
@@ -115,9 +120,8 @@ exportRoute('/movements', ['movements.view'], async (req, res) => {
   })));
   // Le type figure déjà dans le titre ; le sous-titre décrit les autres filtres
   const title = q.type ? `Historique des ${TYPE_LABELS[q.type].toLowerCase()}s` : 'Historique des mouvements';
-  const period = q.from && q.to ? `du ${fr(q.from)} au ${fr(q.to)}` : q.from ? `depuis le ${fr(q.from)}` : q.to ? `jusqu'au ${fr(q.to)}` : null;
   const parts = [
-    q.status && `${q.status === 'VALIDE' ? 'validé' : 'annulé'}${q.type ? 'e' : ''}s uniquement`, period, q.search && `recherche « ${q.search} »`,
+    q.status && `${q.status === 'VALIDE' ? 'validé' : 'annulé'}${q.type ? 'e' : ''}s uniquement`, period(q.from, q.to), q.search && `recherche « ${q.search} »`,
   ].filter(Boolean) as string[];
   const filters = parts.join(', ');
   const base = q.type ? `${q.type.toLowerCase()}s` : 'mouvements';
@@ -155,14 +159,20 @@ exportRoute('/audit', ['audit.view'], async (req, res) => {
   const q = auditQuery.parse({ ...req.query, page: 1, pageSize: 1 });
   const logs = await prisma.auditLog.findMany({ where: await auditWhere(q), include: auditInclude, orderBy: [{ createdAt: q.order }, { id: q.order }], take: MAX_ROWS });
   const title = { operations: 'Journal des opérations', connexions: 'Historique des connexions', modifications: 'Historique des modifications' }[q.view];
+  const filters = [
+    period(q.from, q.to),
+    q.action && `actions : ${q.action.map((a) => ACTION_LABELS[a]).join(', ')}`,
+    q.category && `types : ${q.category.map((c) => CATEGORY_LABELS[c]).join(', ')}`,
+    q.movementRef && `référence ${q.movementRef}`, q.ip && `adresse IP ${q.ip}`, q.search && `recherche « ${q.search} »`,
+  ].filter(Boolean).join(', ');
   await send(req, res, [{
     name: 'Audit',
     title,
-    subtitle: [q.from && `du ${fr(q.from)}`, q.to && `au ${fr(q.to)}`, q.action?.join(', '), q.search && `recherche « ${q.search} »`].filter(Boolean).join(', ') || undefined,
+    subtitle: filters ? filters.charAt(0).toUpperCase() + filters.slice(1) : undefined,
     columns: [
       { header: 'Date et heure', key: 'date', width: 16, type: 'datetime' },
       { header: 'Utilisateur', key: 'user', width: 20 },
-      { header: 'Rôle', key: 'role', width: 12 },
+      { header: 'Rôle', key: 'role', width: 20 },
       { header: 'Action', key: 'action', width: 18 },
       { header: 'Type', key: 'category', width: 14 },
       { header: 'Description', key: 'description', width: 50 },
@@ -174,11 +184,14 @@ exportRoute('/audit', ['audit.view'], async (req, res) => {
       { header: 'Adresse IP', key: 'ip', width: 14 },
     ],
     rows: logs.map((l) => ({
-      date: l.createdAt, user: l.userName ?? l.userEmail ?? 'Système', role: l.userRole ?? '', action: l.action, category: l.category,
+      date: l.createdAt, user: l.userName ?? l.userEmail ?? 'Système', role: l.userRole ? AUDIT_ROLES[l.userRole] ?? l.userRole : '',
+      action: ACTION_LABELS[l.action], category: CATEGORY_LABELS[l.category],
       description: l.description, article: l.article?.code ?? '', before: l.quantityBefore, after: l.quantityAfter,
       ref: l.movementRef ?? '', reason: l.reason ?? '', ip: l.ipAddress ?? '',
     })),
-  }], `audit-${q.view}`, title.toLowerCase());
+  }],
+  q.from || q.to ? `audit-${q.view}-${q.from ?? 'debut'}-au-${q.to ?? await today()}` : `audit-${q.view}`,
+  `${title.toLowerCase()}${filters ? ` (${filters})` : ''}`, !(q.from || q.to));
 });
 
 // ---------------------------------------------------------------------------

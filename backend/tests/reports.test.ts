@@ -81,6 +81,17 @@ describe('Exports Excel et PDF', () => {
     expect(audit.status).toBe(200);
     const aws = (await workbook(audit.body as Buffer)).worksheets[0];
     expect(String(aws.getCell(1, 1).value)).toMatch(/Historique des connexions/);
+    // Libellés en clair (comme à l'écran), pas les codes internes
+    const labels = new Set<string>();
+    for (let i = 5; i <= aws.rowCount; i++) labels.add(`${String(aws.getCell(i, 3).value)}|${String(aws.getCell(i, 4).value)}|${String(aws.getCell(i, 5).value)}`);
+    expect([...labels].join(' ')).not.toMatch(/SUPER_ADMIN|ECHEC_CONNEXION|AUTHENTIFICATION/);
+    expect([...labels].some((l) => l.includes('|Connexion|Authentification'))).toBe(true);
+
+    // Filtres repris en clair dans le sous-titre, période dans le nom du fichier
+    const filtered = await download('/api/reports/audit.xlsx?action=SORTIE_STOCK,ANNULATION&category=MOUVEMENT&from=2026-01-01&to=2026-01-31');
+    expect(filtered.headers['content-disposition']).toBe('attachment; filename="audit-operations-2026-01-01-au-2026-01-31.xlsx"');
+    expect(String((await workbook(filtered.body as Buffer)).worksheets[0].getCell(2, 1).value))
+      .toMatch(/^Du 01\/01\/2026 au 31\/01\/2026, actions : Sortie de stock, Annulation, types : Mouvements - Généré le/);
 
     const consumption = await download('/api/reports/consumption.xlsx?period=30d');
     expect(consumption.status).toBe(200);
