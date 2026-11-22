@@ -43,8 +43,12 @@ describe('Historique des mouvements : période en journées locales', () => {
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(xlsx.body as unknown as ArrayBuffer);
     const ws = wb.worksheets[0];
-    expect(String(ws.getCell(2, 1).value)).toContain(`du 01/02/${year}, au 28/02/${year}`);
+    expect(String(ws.getCell(2, 1).value)).toMatch(new RegExp(`^Du 01/02/${year} au 28/02/${year} - Généré le`));
     expect(ws.rowCount - 4).toBe(1); // une seule ligne de données sous l'en-tête
+    // Excel n'a pas de fuseau : la cellule porte l'heure de Kinshasa (01/02 00:30), pas l'heure UTC (31/01 23:30)
+    expect((ws.getCell(5, 2).value as Date).toISOString()).toBe(`${year}-02-01T00:30:00.000Z`);
+    // Le nom du fichier porte la période filtrée
+    expect(xlsx.headers['content-disposition']).toBe(`attachment; filename="mouvements-${year}-02-01-au-${year}-02-28.xlsx"`);
 
     expect((await request(app).get(`/api/movements?from=${year}-03-01&to=${year}-02-01`).set(bearer(admin))).status).toBe(400);
     expect((await request(app).get('/api/movements?from=01/02/2026').set(bearer(admin))).status).toBe(400);

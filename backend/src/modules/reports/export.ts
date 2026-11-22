@@ -1,5 +1,6 @@
 import ExcelJS from 'exceljs';
 import PDFDocument from 'pdfkit';
+import { offsetMinutes } from '../analytics/period';
 import { getSettings } from '../settings/settings.service';
 
 /**
@@ -32,14 +33,23 @@ const NUM_FMT: Record<NonNullable<Column['type']>, string | undefined> = {
   text: undefined, int: '#,##0', money: '#,##0.00', date: 'dd/mm/yyyy', datetime: 'dd/mm/yyyy hh:mm',
 };
 
-async function orgName() {
-  const s = await getSettings(['organization.name']);
-  return String(s['organization.name']);
+/** Nom de l'organisation et fuseau horaire (paramètre app.timezone) des dates affichées. */
+async function exportContext() {
+  const s = await getSettings(['organization.name', 'app.timezone']);
+  return { org: String(s['organization.name']), tz: String(s['app.timezone']) };
+}
+
+/**
+ * Excel ne connaît pas les fuseaux horaires : une date y est une heure « murale ».
+ * On écrit donc l'heure locale de l'organisation (sinon 14:51 à Kinshasa s'afficherait 13:51).
+ */
+function excelWallClock(v: Date, tz: string) {
+  return new Date(v.getTime() + offsetMinutes(tz, v) * 60_000);
 }
 
 /** Classeur Excel : une feuille par tableau, en-tête figé, filtres automatiques, formats numériques. */
 export async function toExcel(sheets: Sheet[]): Promise<Buffer> {
-  const org = await orgName();
+  const { org, tz } = await exportContext();
   const wb = new ExcelJS.Workbook();
   wb.creator = 'GESTOCK IT';
   wb.created = new Date();
@@ -56,7 +66,7 @@ export async function toExcel(sheets: Sheet[]): Promise<Buffer> {
     ws.getCell(1, 1).value = `${org} - ${s.title}`;
     ws.getCell(1, 1).font = { bold: true, size: 14, color: { argb: `FF${NAVY}` } };
     ws.mergeCells(2, 1, 2, s.columns.length);
-    ws.getCell(2, 1).value = `${s.subtitle ? `${s.subtitle} - ` : ''}Généré le ${new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Kinshasa' })} par GESTOCK IT`;
+    ws.getCell(2, 1).value = `${s.subtitle ? `${s.subtitle} - ` : ''}Généré le ${new Date().toLocaleString('fr-FR', { timeZone: tz })} par GESTOCK IT`;
     ws.getCell(2, 1).font = { italic: true, size: 9, color: { argb: 'FF64748B' } };
 
     const header = ws.getRow(4);
@@ -69,11 +79,12 @@ export async function toExcel(sheets: Sheet[]): Promise<Buffer> {
     });
     header.height = 20;
 
+    const cell = (v: CellValue) => (v instanceof Date ? excelWallClock(v, tz) : v ?? null);
     for (const r of s.rows) {
-      ws.addRow(Object.fromEntries(s.columns.map((c) => [c.key, (r as Record<string, CellValue>)[c.key] ?? null])));
+      ws.addRow(Object.fromEntries(s.columns.map((c) => [c.key, cell((r as Record<string, CellValue>)[c.key])])));
     }
     if (s.totals) {
-      const row = ws.addRow(Object.fromEntries(s.columns.map((c) => [c.key, s.totals![c.key] ?? null])));
+      const row = ws.addRow(Object.fromEntries(s.columns.map((c) => [c.key, cell(s.totals![c.key])])));
       row.font = { bold: true };
       row.eachCell((cell) => (cell.border = { top: { style: 'thin', color: { argb: `FF${NAVY}` } } }));
     }
@@ -82,12 +93,12 @@ export async function toExcel(sheets: Sheet[]): Promise<Buffer> {
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
 
-function formatCell(v: CellValue, type: Column['type']) {
+function formatCell(v: CellValue, type: Column['type'], tz: string) {
   if (v === null || v === undefined || v === '') return '';
   if (v instanceof Date) {
     return type === 'date'
-      ? v.toLocaleDateString('fr-FR', { timeZone: 'Africa/Kinshasa' })
-      : v.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Africa/Kinshasa' });
+      ? v.toLocaleDateString('fr-FR', { timeZone: tz })
+      : v.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short', timeZone: tz });
   }
   if (typeof v === 'number') {
     const s = type === 'money' ? v.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : v.toLocaleString('fr-FR');
@@ -98,7 +109,7 @@ function formatCell(v: CellValue, type: Column['type']) {
 
 /** PDF A4 paysage : en-tête de l'organisation, tableau paginé (en-tête répété), totaux, pied de page. */
 export async function toPdf(sheets: Sheet[]): Promise<Buffer> {
-  const org = await orgName();
+  const { org, tz } = await exportContext();
   const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 32, bufferPages: true, info: { Title: sheets[0]?.title ?? 'Rapport', Author: 'GESTOCK IT' } });
   const chunks: Buffer[] = [];
   doc.on('data', (c: Buffer) => chunks.push(c));
@@ -139,7 +150,7 @@ export async function toPdf(sheets: Sheet[]): Promise<Buffer> {
       let x = left;
       doc.font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(7.5).fillColor('#0f172a');
       s.columns.forEach((c, i) => {
-        doc.text(formatCell(r[c.key], c.type), x + 3, y + 3.5, { width: widths[i] - 6, align: right(c) ? 'right' : 'left', height: 9, ellipsis: true, lineBreak: false });
+        doc.text(formatCell(r[c.key], c.type, tz), x + 3, y + 3.5, { width: widths[i] - 6, align: right(c) ? 'right' : 'left', height: 9, ellipsis: true, lineBreak: false });
         x += widths[i];
       });
       y += 14;
@@ -155,7 +166,7 @@ export async function toPdf(sheets: Sheet[]): Promise<Buffer> {
   });
 
   const range = doc.bufferedPageRange();
-  const generated = new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Kinshasa' });
+  const generated = new Date().toLocaleString('fr-FR', { timeZone: tz });
   for (let i = range.start; i < range.start + range.count; i++) {
     doc.switchToPage(i);
     const bottom = doc.page.margins.bottom;

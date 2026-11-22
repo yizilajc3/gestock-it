@@ -8,7 +8,7 @@ import { clientInfo, currentUser } from '../../utils/request';
 import { idParam } from '../../utils/schemas';
 import type { PeriodicReport } from '../alerts/report.service';
 import * as analytics from '../analytics/analytics.service';
-import { periodQuery, resolvePeriod } from '../analytics/period';
+import { localDate, periodQuery, resolvePeriod } from '../analytics/period';
 import { auditInclude, auditQuery, auditWhere } from '../audit/audit.routes';
 import { writeAudit } from '../audit/audit.service';
 import { listMovementsQuery } from '../movements/movements.schemas';
@@ -30,7 +30,8 @@ const STATE_LABELS: Record<string, string> = { RUPTURE: 'Rupture', CRITIQUE: 'Cr
 const TYPE_LABELS: Record<string, string> = { ENTREE: 'Entrée', SORTIE: 'Sortie', REGULARISATION: 'Régularisation' };
 const fr = (d: Date | string) =>
   typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.split('-').reverse().join('/') : new Date(d).toLocaleDateString('fr-FR', { timeZone: 'Africa/Kinshasa' });
-const stamp = () => new Date().toISOString().slice(0, 10);
+/** Date du jour (AAAA-MM-JJ) dans le fuseau de l'organisation, pour les noms de fichiers */
+const today = async () => localDate(String(await getSetting('app.timezone')), new Date());
 
 /** stampName : ajoute la date de génération au nom du fichier (inutile quand le nom porte déjà la période). */
 async function send(req: Request, res: Response, sheets: Sheet[], baseName: string, description: string, stampName = true) {
@@ -43,7 +44,7 @@ async function send(req: Request, res: Response, sheets: Sheet[], baseName: stri
     newData: { query: JSON.parse(JSON.stringify(req.query)) },
   });
   res.setHeader('Content-Type', format === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/pdf');
-  res.setHeader('Content-Disposition', `attachment; filename="${stampName ? `${baseName}-${stamp()}` : baseName}.${format}"`);
+  res.setHeader('Content-Disposition', `attachment; filename="${stampName ? `${baseName}-${await today()}` : baseName}.${format}"`);
   res.setHeader('Cache-Control', 'no-store');
   res.send(buffer);
 }
@@ -89,7 +90,7 @@ exportRoute('/stock-state', ['stock.view'], async (req, res) => {
       entries: t.totalEntries, exits: t.totalExits, adjustments: t.totalAdjustments, available: t.availableStock,
     },
   }],
-  withPeriod ? `etat-du-stock-${result.period!.from ?? 'debut'}-au-${result.period!.to ?? stamp()}` : 'etat-du-stock',
+  withPeriod ? `etat-du-stock-${result.period!.from ?? 'debut'}-au-${result.period!.to ?? await today()}` : 'etat-du-stock',
   `état du stock (${subtitle.toLowerCase()})`, !withPeriod);
 });
 
@@ -112,14 +113,18 @@ exportRoute('/movements', ['movements.view'], async (req, res) => {
     price: i.unitPrice !== null ? Number(i.unitPrice) : null, before: i.stockBefore, after: i.stockAfter,
     user: `${m.createdBy.firstName} ${m.createdBy.lastName}`,
   })));
+  // Le type figure déjà dans le titre ; le sous-titre décrit les autres filtres
+  const title = q.type ? `Historique des ${TYPE_LABELS[q.type].toLowerCase()}s` : 'Historique des mouvements';
+  const period = q.from && q.to ? `du ${fr(q.from)} au ${fr(q.to)}` : q.from ? `depuis le ${fr(q.from)}` : q.to ? `jusqu'au ${fr(q.to)}` : null;
   const parts = [
-    q.type && TYPE_LABELS[q.type], q.status && (q.status === 'VALIDE' ? 'validés' : 'annulés'),
-    q.from && `du ${fr(q.from)}`, q.to && `au ${fr(q.to)}`, q.search && `recherche « ${q.search} »`,
-  ].filter(Boolean);
+    q.status && `${q.status === 'VALIDE' ? 'validé' : 'annulé'}${q.type ? 'e' : ''}s uniquement`, period, q.search && `recherche « ${q.search} »`,
+  ].filter(Boolean) as string[];
+  const filters = parts.join(', ');
+  const base = q.type ? `${q.type.toLowerCase()}s` : 'mouvements';
   await send(req, res, [{
     name: 'Mouvements',
-    title: q.type ? `Historique des ${TYPE_LABELS[q.type].toLowerCase()}s` : 'Historique des mouvements',
-    subtitle: parts.length ? parts.join(', ') : 'Tous les mouvements',
+    title,
+    subtitle: filters ? filters.charAt(0).toUpperCase() + filters.slice(1) : q.type ? `Toutes les ${TYPE_LABELS[q.type].toLowerCase()}s` : 'Tous les mouvements',
     columns: [
       { header: 'N° de bon', key: 'number', width: 15 },
       { header: 'Date', key: 'date', width: 15, type: 'datetime' },
@@ -137,7 +142,10 @@ exportRoute('/movements', ['movements.view'], async (req, res) => {
       { header: 'Gestionnaire', key: 'user', width: 18 },
     ],
     rows,
-  }], q.type ? `${q.type.toLowerCase()}s` : 'mouvements', `historique des mouvements${parts.length ? ` (${parts.join(', ')})` : ''}`);
+  }],
+  // Avec une période, le nom porte la période (comme l'état du stock) plutôt que la date de génération
+  q.from || q.to ? `${base}-${q.from ?? 'debut'}-au-${q.to ?? await today()}` : base,
+  `${title.toLowerCase()}${filters ? ` (${filters})` : ''}`, !(q.from || q.to));
 });
 
 // ---------------------------------------------------------------------------

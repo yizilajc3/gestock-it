@@ -23,7 +23,7 @@ export interface Period {
 }
 
 /** Décalage (minutes) d'un fuseau horaire à une date donnée. */
-function offsetMinutes(timeZone: string, at: Date) {
+export function offsetMinutes(timeZone: string, at: Date) {
   const part = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longOffset' })
     .formatToParts(at)
     .find((p) => p.type === 'timeZoneName')?.value ?? 'GMT';
