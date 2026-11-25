@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { AuthProvider } from '@/contexts/AuthContext';
+import { BudgetProvider } from '@/contexts/BudgetContext';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/sonner';
 import './index.css';
@@ -13,9 +14,11 @@ createRoot(document.getElementById('root')!).render(
     <ThemeProvider>
       <TooltipProvider delayDuration={200}>
         <BrowserRouter>
-          <AuthProvider>
-            <App />
-          </AuthProvider>
+          <BudgetProvider>
+            <AuthProvider>
+              <App />
+            </AuthProvider>
+          </BudgetProvider>
         </BrowserRouter>
         <Toaster position="top-right" richColors closeButton />
       </TooltipProvider>

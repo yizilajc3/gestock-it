@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { paginationSchema, searchParam } from '../../utils/pagination';
 import { optionalText, optionalUuid } from '../../utils/schemas';
 import { localDateParam } from '../../utils/localDays';
+import { budgetParam } from '../../utils/budget';
 
 const movementDate = z.coerce
   .date({ message: 'Date invalide' })
@@ -23,8 +24,12 @@ const lineBase = {
 const uniqueArticles = (lines: { articleId: string }[]) => new Set(lines.map((l) => l.articleId)).size === lines.length;
 const uniqueMessage = { message: 'Un même article ne peut apparaître qu’une seule fois dans le bon : regroupez les quantités' };
 
+/** Budget du bon : facultatif (déduit des articles), contrôlé s'il est fourni */
+const budget = budgetParam;
+
 export const entrySchema = z.object({
   movementDate,
+  budget,
   supplierId: z.uuid('Choisissez le fournisseur'),
   invoiceNumber: optionalText(100, 'Le numéro de facture'),
   observation: optionalText(2000, "L'observation"),
@@ -49,6 +54,7 @@ export const entrySchema = z.object({
 
 export const exitSchema = z.object({
   movementDate,
+  budget,
   beneficiaryId: z.uuid('Choisissez le bénéficiaire'),
   reason: z.string().trim().min(3, 'Le motif de sortie est requis').max(500),
   observation: optionalText(2000, "L'observation"),
@@ -57,6 +63,7 @@ export const exitSchema = z.object({
 
 export const adjustmentSchema = z.object({
   movementDate,
+  budget,
   reason: z.string().trim().min(10, 'La justification doit comporter au moins 10 caractères').max(1000),
   observation: optionalText(2000, "L'observation"),
   attachmentIds: z.array(z.uuid()).max(10).default([]),
@@ -73,6 +80,7 @@ export const cancelSchema = z.object({
 
 export const listMovementsQuery = paginationSchema.extend({
   search: searchParam,
+  budget: budgetParam,
   type: z.enum(['ENTREE', 'SORTIE', 'REGULARISATION']).optional(),
   status: z.enum(['VALIDE', 'ANNULE']).optional(),
   /** Journées locales de l'organisation, bornes incluses */

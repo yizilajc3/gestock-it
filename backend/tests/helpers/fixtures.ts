@@ -43,7 +43,7 @@ export async function createContext(prisma: PrismaClient) {
     const exit = type === 'SORTIE';
     return db.stockMovement.create({
       data: {
-        number: n, type, movementDate: new Date(), createdById: user.id,
+        number: n, type, budget: 'EXPLOITATION', movementDate: new Date(), createdById: user.id,
         beneficiaryId: exit ? beneficiary.id : undefined,
         departmentId: exit ? department.id : undefined, directionId: exit ? direction.id : undefined,
         unitId: exit ? unit.id : undefined, serviceId: exit ? service.id : undefined,

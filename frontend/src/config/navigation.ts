@@ -4,6 +4,7 @@ import {
   Building2, Landmark, Boxes, Network, Users,
   ClipboardList, TrendingUp, PieChart, BarChart3, FileClock, CalendarRange,
   TriangleAlert, PackageX, Flame, Bell,
+  PackagePlus, PackageMinus, BookOpenText,
   ScrollText, LogIn, FilePen,
   UserCog, ShieldCheck, Settings, Mail,
   type LucideIcon,
@@ -56,6 +57,15 @@ export const navigation: NavSection[] = [
     ],
   },
   {
+    title: 'Situations',
+    items: [
+      { label: 'Situation du stock', path: '/situations/stock', icon: ClipboardList, phase: 16, permission: 'stock.view', description: 'Stock d’ouverture, entrées, sorties, régularisations et stock de clôture.' },
+      { label: 'Situation des entrées', path: '/situations/entrees', icon: PackagePlus, phase: 16, permission: 'stock.view', description: 'Réceptions par article et par fournisseur, avec montants.' },
+      { label: 'Situation des sorties', path: '/situations/sorties', icon: PackageMinus, phase: 16, permission: 'stock.view', description: 'Sorties par article, direction, service et bénéficiaire.' },
+      { label: 'Fiche de stock', path: '/situations/fiche-stock', icon: BookOpenText, phase: 16, permission: 'stock.view', description: 'Chronologie d’un article avec solde progressif.' },
+    ],
+  },
+  {
     title: 'Organisation',
     items: [
       { label: 'Départements', path: '/departements', icon: Building2, phase: 4, permission: 'organization.view', description: 'Départements de l’organisation.' },
@@ -68,7 +78,6 @@ export const navigation: NavSection[] = [
   {
     title: 'Rapports',
     items: [
-      { label: 'État du stock', path: '/rapports/etat-stock', icon: ClipboardList, phase: 8, permission: 'stock.view', description: 'Stock initial, entrées, sorties, ajustements.' },
       { label: 'Articles les plus consommés', path: '/rapports/top-articles', icon: TrendingUp, phase: 10, permission: 'statistics.view', description: 'Classement des articles les plus sortis.' },
       { label: 'Consommation par département', path: '/rapports/consommation-departements', icon: PieChart, phase: 10, permission: 'statistics.view', description: 'Répartition des sorties par département.' },
       { label: 'Consommation par service', path: '/rapports/consommation-services', icon: BarChart3, phase: 10, permission: 'statistics.view', description: 'Répartition des sorties par service.' },

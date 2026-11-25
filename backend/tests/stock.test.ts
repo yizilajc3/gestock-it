@@ -31,7 +31,7 @@ describe('Régularisations (inventaire)', () => {
       lines: [{ articleId: a.id, quantity: 2, direction: 'SORTANT' }, { articleId: b.id, quantity: 5, direction: 'ENTRANT' }],
     });
     expect(res.status).toBe(201);
-    expect(res.body.data.number).toMatch(/^RG-\d{4}-\d{5}$/);
+    expect(res.body.data.number).toMatch(/^RG-BE-\d{4}-\d{5}$/);
     expect(await fx.stock(a.id)).toBe(8);
     expect(await fx.stock(b.id)).toBe(8);
     const audit = await prisma.auditLog.findFirstOrThrow({ where: { movementRef: res.body.data.number, articleId: a.id } });

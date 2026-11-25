@@ -12,6 +12,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
 import { api, getErrorMessage } from '@/lib/api';
+import { useCurrentBudget } from '@/contexts/BudgetContext';
+import { BudgetPill } from '@/pages/situations/common';
 import { openProtectedFile } from '@/lib/files';
 import type { Movement } from '@/types/movements';
 import type { Article } from '@/types/stock';
@@ -35,6 +37,7 @@ const textareaClass =
  * l'API revérifie la disponibilité de chaque article sous verrou.
  */
 export function ExitFormPage() {
+  const budget = useCurrentBudget();
   const navigate = useNavigate();
   const { user } = useAuth();
   const [date, setDate] = useState(localDateTimeValue(new Date()));
@@ -69,6 +72,7 @@ export function ExitFormPage() {
     setSaving(true);
     try {
       const { data } = await api.post<{ data: Movement }>('/exits', {
+        budget,
         movementDate: toApiDate(date),
         beneficiaryId: beneficiary!.id,
         reason: reason.trim(),
@@ -99,6 +103,7 @@ export function ExitFormPage() {
         <Link to="/sorties"><ArrowLeft /> Sorties de stock</Link>
       </Button>
       <PageHeader title="Nouvelle sortie de stock" description="Le stock disponible est vérifié article par article au moment de la validation." />
+      <div className="-mt-3 mb-4"><BudgetPill /></div>
 
       <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
         <Card>

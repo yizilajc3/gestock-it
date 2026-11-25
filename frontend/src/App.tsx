@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { RequireAuth, RequirePermission } from '@/components/auth/RouteGuards';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { allNavItems } from '@/config/navigation';
@@ -11,6 +11,7 @@ import { LoginPage } from '@/pages/auth/LoginPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { ModulePendingPage } from '@/pages/ModulePendingPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { SpaceSelectPage } from '@/pages/SpaceSelectPage';
 import { BeneficiariesPage } from '@/pages/organization/BeneficiariesPage';
 import { OrgLevelPage } from '@/pages/organization/OrgLevelPage';
 import { ArticleDetailPage } from '@/pages/stock/articles/ArticleDetailPage';
@@ -20,6 +21,9 @@ import { EntryFormPage } from '@/pages/movements/EntryFormPage';
 import { ExitFormPage } from '@/pages/movements/ExitFormPage';
 import { AdjustmentFormPage } from '@/pages/movements/AdjustmentFormPage';
 import { StockStatePage } from '@/pages/reports/StockStatePage';
+import { EntriesSituationPage } from '@/pages/situations/EntriesSituationPage';
+import { ExitsSituationPage } from '@/pages/situations/ExitsSituationPage';
+import { StockCardPage } from '@/pages/situations/StockCardPage';
 import { ConsumptionPage } from '@/pages/reports/ConsumptionPage';
 import { AlertsPage } from '@/pages/alerts/AlertsPage';
 import { NotificationsPage } from '@/pages/alerts/NotificationsPage';
@@ -46,7 +50,10 @@ const IMPLEMENTED: Record<string, ReactElement> = {
   '/regularisations': <MovementsListPage key="regularisations" type="REGULARISATION" title="Régularisations" description="Corrections de stock justifiées (inventaires, casse, pertes, erreurs)." />,
   '/mouvements': <MovementsListPage key="mouvements" title="Historique des mouvements" description="Toutes les entrées, sorties et régularisations, validées ou annulées." />,
   '/rapports/mouvements': <MovementsListPage key="rapport-mouvements" title="Historique des mouvements" description="Rapport des mouvements par période, type et statut." />,
-  '/rapports/etat-stock': <StockStatePage />,
+  '/situations/stock': <StockStatePage />,
+  '/situations/entrees': <EntriesSituationPage />,
+  '/situations/sorties': <ExitsSituationPage />,
+  '/situations/fiche-stock': <StockCardPage key="picker" />,
   '/rapports/periodiques': <PeriodicReportsPage />,
   '/alertes/stock-faible': <AlertsPage key="faible" type="STOCK_FAIBLE" />,
   '/alertes/ruptures': <AlertsPage key="rupture" type="RUPTURE" />,
@@ -75,6 +82,7 @@ export default function App() {
 
       <Route element={<RequireAuth />}>
         <Route path="/changer-mot-de-passe" element={<ChangePasswordPage />} />
+        <Route path="/espace" element={<SpaceSelectPage />} />
 
         <Route element={<AppLayout />}>
           <Route
@@ -114,6 +122,12 @@ export default function App() {
             path="mouvements/:id"
             element={<RequirePermission permission="movements.view"><MovementDetailPage /></RequirePermission>}
           />
+          <Route
+            path="situations/fiche-stock/:id"
+            element={<RequirePermission permission="stock.view"><StockCardPage /></RequirePermission>}
+          />
+          {/* Ancienne adresse de l'état du stock */}
+          <Route path="rapports/etat-stock" element={<Navigate to="/situations/stock" replace />} />
           <Route path="mon-compte/mot-de-passe" element={<AccountPasswordPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

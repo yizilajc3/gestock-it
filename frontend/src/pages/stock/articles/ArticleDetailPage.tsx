@@ -4,6 +4,7 @@ import { ArrowDownToLine, ArrowLeft, ArrowUpFromLine, Pencil, SlidersHorizontal 
 import { toast } from 'sonner';
 import { Can } from '@/components/auth/RouteGuards';
 import { PageHeader } from '@/components/PageHeader';
+import { BUDGET_INFO, BUDGET_TONE } from '@/lib/budget';
 import { StockStateBadge } from '@/components/stock/StockStateBadge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -95,6 +96,7 @@ export function ArticleDetailPage() {
             <dl className="grid gap-4 sm:grid-cols-3">
               <Info label="Catégorie">{a.category.name}</Info>
               <Info label="Nature"><Badge variant={a.nature === 'DURABLE' ? 'secondary' : 'outline'}>{NATURE_LABELS[a.nature]}</Badge></Info>
+              <Info label="Budget"><span className={cn('rounded px-1.5 py-0.5 text-xs font-semibold', BUDGET_TONE[a.budget].soft)}>{BUDGET_INFO[a.budget].code} · {BUDGET_INFO[a.budget].label}</span></Info>
               <Info label="Unité de mesure">{`${a.unitOfMeasure.name} (${a.unitOfMeasure.abbreviation})`}</Info>
               <Info label="Marque">{a.brand?.name}</Info>
               <Info label="Modèle">{a.model}</Info>

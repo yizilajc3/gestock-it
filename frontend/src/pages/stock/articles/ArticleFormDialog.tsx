@@ -12,6 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator';
 import { useReferentialOptions } from '@/hooks/useReferentialOptions';
 import { api, getErrorMessage } from '@/lib/api';
+import { useCurrentBudget } from '@/contexts/BudgetContext';
+import { BUDGET_INFO, BUDGETS } from '@/lib/budget';
 import { NATURE_LABELS, type Article, type ArticleNature } from '@/types/stock';
 
 const NONE = '__none__';
@@ -27,6 +29,7 @@ const schema = z
     description: z.string().trim().max(2000),
     categoryId: z.string().min(1, 'Choisissez une catégorie'),
     nature: z.enum(['CONSOMMABLE', 'DURABLE']),
+    budget: z.enum(['INVESTISSEMENT', 'EXPLOITATION']),
     brandId: z.string(),
     unitOfMeasureId: z.string().min(1, "Choisissez l'unité de mesure"),
     defaultSupplierId: z.string(),
@@ -74,6 +77,7 @@ function RefSelect({
 
 export function ArticleFormDialog({ open, onOpenChange, article, onSaved }: Props) {
   const editing = !!article;
+  const currentBudget = useCurrentBudget();
   const options = useReferentialOptions(open);
   const { register, handleSubmit, reset, control, setValue, watch, formState: { errors, isSubmitting } } = useForm<Values, unknown, Output>({
     resolver: zodResolver(schema),
@@ -84,12 +88,12 @@ export function ArticleFormDialog({ open, onOpenChange, article, onSaved }: Prop
     const a = article;
     reset({
       code: a?.code ?? '', designation: a?.designation ?? '', reference: a?.reference ?? '', model: a?.model ?? '',
-      description: a?.description ?? '', categoryId: a?.categoryId ?? '', nature: a?.nature ?? 'CONSOMMABLE',
+      description: a?.description ?? '', categoryId: a?.categoryId ?? '', nature: a?.nature ?? 'CONSOMMABLE', budget: a?.budget ?? currentBudget,
       brandId: a?.brandId ?? '', unitOfMeasureId: a?.unitOfMeasureId ?? '', defaultSupplierId: a?.defaultSupplierId ?? '',
       storageLocationId: a?.storageLocationId ?? '', initialStock: a?.initialStock ?? 0,
       minThreshold: a?.minThreshold ?? 5, criticalThreshold: a?.criticalThreshold ?? 2,
     });
-  }, [open, article, reset]);
+  }, [open, article, reset, currentBudget]);
 
   // La catégorie propose sa nature par défaut (consommable / durable) à la création
   const categoryId = watch('categoryId');
@@ -165,6 +169,23 @@ export function ArticleFormDialog({ open, onOpenChange, article, onSaved }: Prop
                   <SelectTrigger id="nature" className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {(Object.keys(NATURE_LABELS) as ArticleNature[]).map((n) => <SelectItem key={n} value={n}>{NATURE_LABELS[n]}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              )} />
+            </FormField>
+            <FormField
+              id="budget"
+              label="Budget"
+              required
+              hint={editing
+                ? (watch('budget') !== article!.budget ? "Reclassement : l'article et son historique passent dans l'autre espace. Les bons déjà émis gardent leur numéro." : undefined)
+                : "Espace dans lequel l'article est créé"}
+            >
+              <Controller control={control} name="budget" render={({ field }) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger id="budget" className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {BUDGETS.map((b) => <SelectItem key={b} value={b}>{BUDGET_INFO[b].code} · {BUDGET_INFO[b].label}</SelectItem>)}
                   </SelectContent>
                 </Select>
               )} />

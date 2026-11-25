@@ -2,6 +2,8 @@ import { NavLink } from 'react-router-dom';
 import { PackageOpen } from 'lucide-react';
 import { navigation } from '@/config/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { useBudget } from '@/contexts/BudgetContext';
+import { BUDGET_INFO, BUDGET_TONE } from '@/lib/budget';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
@@ -13,6 +15,7 @@ interface SidebarNavProps {
 /** Contenu du menu latéral (partagé entre la version bureau et le tiroir mobile). */
 export function SidebarNav({ collapsed = false, onNavigate }: SidebarNavProps) {
   const { can } = useAuth();
+  const { budget } = useBudget();
   // Seuls les modules autorisés pour le rôle sont affichés
   const sections = navigation
     .map((s) => ({ ...s, items: s.items.filter((i) => can(i.permission)) }))
@@ -31,6 +34,18 @@ export function SidebarNav({ collapsed = false, onNavigate }: SidebarNavProps) {
           </div>
         )}
       </div>
+
+      {budget && (
+        <NavLink
+          to="/espace"
+          onClick={onNavigate}
+          title="Changer d'espace"
+          className={cn('mx-2 mt-3 flex items-center gap-2 rounded-md px-2 py-2 text-xs font-semibold', BUDGET_TONE[budget].solid, collapsed && 'justify-center px-0')}
+        >
+          <span className="rounded bg-white/20 px-1.5 py-0.5 tracking-wide">{BUDGET_INFO[budget].code}</span>
+          {!collapsed && <span className="truncate">{BUDGET_INFO[budget].label}</span>}
+        </NavLink>
+      )}
 
       <nav className="flex-1 overflow-y-auto px-2 py-3" aria-label="Menu principal">
         {sections.map((section) => (

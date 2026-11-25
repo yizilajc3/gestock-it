@@ -36,7 +36,7 @@ describe('Sorties de stock', () => {
     });
     expect(res.status).toBe(201);
     const m = res.body.data;
-    expect(m.number).toMatch(/^BS-\d{4}-\d{5}$/);
+    expect(m.number).toMatch(/^BS-BE-\d{4}-\d{5}$/);
     expect(m).toMatchObject({
       type: 'SORTIE', reason: 'Dotation du service',
       beneficiary: { id: fx.beneficiary.id },

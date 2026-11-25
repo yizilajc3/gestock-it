@@ -4,6 +4,7 @@ import { ArrowLeft, Ban, FileDown, FileText, Loader2, Paperclip } from 'lucide-r
 import { toast } from 'sonner';
 import { Can } from '@/components/auth/RouteGuards';
 import { PageHeader } from '@/components/PageHeader';
+import { BUDGET_INFO } from '@/lib/budget';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -79,7 +80,7 @@ export function MovementDetailPage() {
       </Button>
       <PageHeader
         title={`${meta.voucher} ${m.number}`}
-        description={`${fmtDateTime(m.movementDate)} · enregistré par ${m.createdBy.firstName} ${m.createdBy.lastName}`}
+        description={`${m.budget ? BUDGET_INFO[m.budget].label : 'Ancien bon (budgets mélangés)'} · ${fmtDateTime(m.movementDate)} · enregistré par ${m.createdBy.firstName} ${m.createdBy.lastName}`}
         actions={
           <>
             <Can permission="vouchers.view">

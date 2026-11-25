@@ -1,3 +1,4 @@
+import type { Budget } from '@/lib/budget';
 import type { ArticleNature } from './stock';
 
 export type MovementType = 'ENTREE' | 'SORTIE' | 'REGULARISATION';
@@ -27,6 +28,8 @@ export interface Movement {
   number: string;
   type: MovementType;
   status: MovementStatus;
+  /** Budget du bon ; null pour un ancien bon mélangeant les deux budgets */
+  budget: Budget | null;
   movementDate: string;
   invoiceNumber: string | null;
   reason: string | null;

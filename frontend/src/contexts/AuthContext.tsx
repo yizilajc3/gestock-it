@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { toast } from 'sonner';
 import { api, configureSession, refreshSession, setAccessToken } from '@/lib/api';
 import type { UserProfile } from '@/types/auth';
+import { useBudget } from './BudgetContext';
 
 type Status = 'loading' | 'authenticated' | 'anonymous';
 
@@ -24,6 +25,7 @@ const IDLE_MINUTES = 30;
 const ACTIVITY_EVENTS = ['mousedown', 'keydown', 'scroll', 'touchstart'] as const;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { clearBudget } = useBudget();
   const [status, setStatus] = useState<Status>('loading');
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loggedOutByUser, setLoggedOutByUser] = useState(false);
@@ -74,9 +76,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       setLoggedOutByUser(true);
       clear();
+      // À la prochaine connexion, l'espace (BI / BE) est choisi de nouveau
+      clearBudget();
       if (reason) toast.info(reason);
     },
-    [clear],
+    [clear, clearBudget],
   );
 
   const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {

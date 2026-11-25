@@ -33,7 +33,7 @@ describe("Entrées de stock", () => {
     });
     expect(res.status).toBe(201);
     const m = res.body.data;
-    expect(m.number).toMatch(/^BE-\d{4}-\d{5}$/);
+    expect(m.number).toMatch(/^BE-BE-\d{4}-\d{5}$/);
     expect(m).toMatchObject({ type: 'ENTREE', status: 'VALIDE', invoiceNumber: 'FAC-001', supplier: { id: fx.supplier.id } });
     expect(m.totals).toEqual({ lines: 2, quantity: 13, value: 125 });
     const lineA = m.items.find((i: { articleId: string }) => i.articleId === a.id);
@@ -83,7 +83,7 @@ describe("Entrées de stock", () => {
     const a = await fx.article(0);
     const res = await createEntry(gesmat, { supplierId: fx.supplier.id, movementDate: '2025-12-30T10:00:00Z', lines: [{ articleId: a.id, quantity: 4 }] });
     expect(res.status).toBe(201);
-    expect(res.body.data.number).toMatch(/^BE-2025-/);
+    expect(res.body.data.number).toMatch(/^BE-BE-2025-/);
   });
 
   it('génère le bon PDF', async () => {

@@ -8,6 +8,7 @@ import {
   DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { BudgetSwitch } from './BudgetSwitch';
 import { GlobalSearch } from './GlobalSearch';
 import { NotificationBell } from './NotificationBell';
 
@@ -41,6 +42,7 @@ export function Topbar({ collapsed, onToggleSidebar, onOpenMobileMenu }: TopbarP
       <GlobalSearch />
 
       <div className="ml-auto flex items-center gap-1">
+        <BudgetSwitch />
         <Button
           variant="ghost"
           size="icon"

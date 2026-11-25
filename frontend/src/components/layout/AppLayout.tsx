@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { useBudget } from '@/contexts/BudgetContext';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { useSidebarState } from '@/hooks/useSidebarState';
 import { cn } from '@/lib/utils';
@@ -10,6 +11,11 @@ import { Topbar } from './Topbar';
 export function AppLayout() {
   const { collapsed, toggle } = useSidebarState();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { budget } = useBudget();
+  const location = useLocation();
+
+  // Entrée dans l'application : choix de l'espace BI / BE
+  if (!budget) return <Navigate to="/espace" replace state={{ from: location.pathname + location.search }} />;
 
   return (
     <div className="flex h-dvh overflow-hidden bg-background print:block print:h-auto print:overflow-visible">
@@ -34,7 +40,7 @@ export function AppLayout() {
         <Topbar collapsed={collapsed} onToggleSidebar={toggle} onOpenMobileMenu={() => setMobileOpen(true)} />
         <main className="flex-1 overflow-y-auto print:overflow-visible">
           <div className="mx-auto w-full max-w-[1600px] p-4 md:p-6">
-            <Outlet />
+            <Outlet key={budget} />
           </div>
         </main>
       </div>

@@ -18,7 +18,7 @@ analyticsRouter.get('/dashboard', requirePermission('dashboard.view'), async (re
 /** Analyse des consommations : classements, organisation, bénéficiaires, évolution 15 jours, hausses. */
 analyticsRouter.get('/consumption', requirePermission('statistics.view'), async (req, res) => {
   const p = await period(req.query);
-  const last15 = resolvePeriod({ period: 'custom', from: shiftDays(p.toDate, -14), to: p.toDate }, p.timezone);
+  const last15 = resolvePeriod({ period: 'custom', from: shiftDays(p.toDate, -14), to: p.toDate, budget: p.budget }, p.timezone);
   res.json({ success: true, data: await analytics.consumption(p, last15) });
 });
 

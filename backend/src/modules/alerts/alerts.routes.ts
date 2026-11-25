@@ -6,6 +6,7 @@ import { requirePermission } from '../../middlewares/authorize';
 import { AppError } from '../../utils/AppError';
 import { pageMeta, paginate, paginationSchema, searchParam } from '../../utils/pagination';
 import { idParam } from '../../utils/schemas';
+import { budgetParam } from '../../utils/budget';
 
 export const alertsRouter = Router();
 
@@ -13,6 +14,7 @@ const listQuery = paginationSchema.extend({
   type: z.enum(['STOCK_FAIBLE', 'RUPTURE', 'FORTE_CONSOMMATION']).optional(),
   status: z.enum(['ACTIVE', 'RESOLUE']).optional(),
   search: searchParam,
+  budget: budgetParam,
 });
 
 /** Journal des alertes (hors rapports périodiques), avec le stock actuel de l'article. */
@@ -21,7 +23,9 @@ alertsRouter.get('/', requirePermission('alerts.view'), async (req, res) => {
   const where: Prisma.AlertLogWhereInput = {
     type: q.type ?? { not: 'RAPPORT_PERIODIQUE' },
     status: q.status,
-    article: q.search ? { OR: [{ code: { contains: q.search } }, { designation: { contains: q.search } }] } : undefined,
+    article: q.search || q.budget
+      ? { budget: q.budget, OR: q.search ? [{ code: { contains: q.search } }, { designation: { contains: q.search } }] : undefined }
+      : undefined,
   };
   const [total, data] = await prisma.$transaction([
     prisma.alertLog.count({ where }),
@@ -44,8 +48,13 @@ alertsRouter.get('/', requirePermission('alerts.view'), async (req, res) => {
 });
 
 /** Nombre d'alertes ouvertes par type (badges du menu). */
-alertsRouter.get('/summary', requirePermission('alerts.view'), async (_req, res) => {
-  const rows = await prisma.alertLog.groupBy({ by: ['type'], where: { status: 'ACTIVE', type: { not: 'RAPPORT_PERIODIQUE' } }, _count: { _all: true } });
+alertsRouter.get('/summary', requirePermission('alerts.view'), async (req, res) => {
+  const budget = budgetParam.parse(req.query.budget);
+  const rows = await prisma.alertLog.groupBy({
+    by: ['type'],
+    where: { status: 'ACTIVE', type: { not: 'RAPPORT_PERIODIQUE' }, article: budget ? { budget } : undefined },
+    _count: { _all: true },
+  });
   const summary = { STOCK_FAIBLE: 0, RUPTURE: 0, FORTE_CONSOMMATION: 0 } as Record<string, number>;
   rows.forEach((r) => (summary[r.type] = r._count._all));
   res.json({ success: true, data: summary });

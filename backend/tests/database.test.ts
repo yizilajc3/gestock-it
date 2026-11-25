@@ -177,13 +177,13 @@ describe('Règles de données', () => {
 
   it('exige bénéficiaire et motif pour une sortie', async () => {
     await expect(
-      prisma.stockMovement.create({ data: { number: 'BS-TEST-NOBEN', type: 'SORTIE', movementDate: new Date(), createdById: ctx.user.id } }),
+      prisma.stockMovement.create({ data: { number: 'BS-TEST-NOBEN', type: 'SORTIE', budget: 'EXPLOITATION', movementDate: new Date(), createdById: ctx.user.id } }),
     ).rejects.toThrow(/stock_movements_sortie_chk/);
   });
 
   it('exige une justification pour une régularisation', async () => {
     await expect(
-      prisma.stockMovement.create({ data: { number: 'RG-TEST-NOREASON', type: 'REGULARISATION', movementDate: new Date(), createdById: ctx.user.id } }),
+      prisma.stockMovement.create({ data: { number: 'RG-TEST-NOREASON', type: 'REGULARISATION', budget: 'EXPLOITATION', movementDate: new Date(), createdById: ctx.user.id } }),
     ).rejects.toThrow(/stock_movements_regularisation_chk/);
   });
 

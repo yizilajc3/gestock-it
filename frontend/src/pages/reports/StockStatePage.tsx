@@ -16,6 +16,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { useDebounce } from '@/hooks/useDebounce';
 import { useReferentialOptions } from '@/hooks/useReferentialOptions';
 import { api, getErrorMessage } from '@/lib/api';
+import { BudgetPill } from '@/pages/situations/common';
 import { cn } from '@/lib/utils';
 import type { PageMeta } from '@/types/auth';
 import { STOCK_STATE_LABELS, type StockState } from '@/types/stock';
@@ -101,20 +102,22 @@ export function StockStatePage() {
   return (
     <>
       <PageHeader
-        title="État du stock"
+        title="Situation du stock"
         description={`Stock disponible = stock initial + entrées − sorties ± ajustements, ${periodLabel}. Mouvements annulés exclus.`}
         actions={
           <div className="flex gap-2 print:hidden">
             <Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={cn(loading && 'animate-spin')} /> Actualiser</Button>
             <ExportMenu
               path="/reports/stock-state"
-              fileName="etat-du-stock"
+              fileName="situation-du-stock"
               params={{ search: debounced, categoryId: category === ALL ? undefined : category, nature: nature === ALL ? undefined : nature, stockState: state === ALL ? undefined : state, status, from, to }}
             />
             <Button variant="outline" onClick={() => window.print()}><Printer /> Imprimer</Button>
           </div>
         }
       />
+
+      <div className="mb-4"><BudgetPill /></div>
 
       {integrity && (
         <div className={cn('mb-4 flex items-center gap-2 rounded-md border px-3 py-2 text-sm print:hidden', integrity.ok ? 'border-success/40 bg-success/10 text-success' : 'border-destructive/40 bg-destructive/10 text-destructive')}>
@@ -170,7 +173,7 @@ export function StockStatePage() {
         </div>
 
         <div className="hidden p-2 text-sm print:block">
-          <strong>État du stock</strong> - {periodLabel} - imprimé le {new Date().toLocaleString('fr-FR')}
+          <strong>Situation du stock</strong> - <BudgetPill /> - {periodLabel} - imprimé le {new Date().toLocaleString('fr-FR')}
         </div>
 
         <div className="overflow-x-auto">
@@ -196,7 +199,7 @@ export function StockStatePage() {
                 : result?.data.map((r) => (
                     <TableRow key={r.articleId} className={cn(r.status === 'INACTIF' && 'opacity-60')}>
                       <TableCell className="pl-4 font-mono text-xs">
-                        <Link to={`/articles/${r.articleId}`} className="hover:underline">{r.code}</Link>
+                        <Link to={`/situations/fiche-stock/${r.articleId}`} className="hover:underline" title="Fiche de stock">{r.code}</Link>
                       </TableCell>
                       <TableCell className="font-medium">{r.designation}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{r.categoryName}</TableCell>

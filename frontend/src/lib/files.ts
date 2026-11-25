@@ -23,11 +23,11 @@ export async function openProtectedFile(url: string) {
 /** Télécharge un fichier protégé sous le nom donné. */
 export async function downloadProtectedFile(url: string, filename: string) {
   try {
-    const { data } = await api.get<Blob>(url, { responseType: 'blob' });
+    const { data, headers } = await api.get<Blob>(url, { responseType: 'blob' });
     const blobUrl = URL.createObjectURL(data);
     const a = document.createElement('a');
     a.href = blobUrl;
-    a.download = filename;
+    a.download = /filename="([^"]+)"/.exec(String(headers['content-disposition'] ?? ''))?.[1] ?? filename;
     a.click();
     setTimeout(() => URL.revokeObjectURL(blobUrl), 10_000);
   } catch (e) {

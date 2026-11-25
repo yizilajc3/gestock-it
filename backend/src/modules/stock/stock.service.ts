@@ -5,10 +5,12 @@ import { pageMeta, paginationSchema, searchParam } from '../../utils/pagination'
 import { optionalUuid } from '../../utils/schemas';
 import { STOCK_STATES, type StockState } from '../articles/articles.schemas';
 import { localDateParam, localDayRange } from '../../utils/localDays';
+import { budgetParam } from '../../utils/budget';
 
 export const stockStateQuery = paginationSchema.extend({
   search: searchParam,
   categoryId: optionalUuid,
+  budget: budgetParam,
   nature: z.enum(['CONSOMMABLE', 'DURABLE']).optional(),
   stockState: z.enum(STOCK_STATES).optional(),
   status: z.enum(['ACTIF', 'INACTIF', 'TOUS']).default('ACTIF'),
@@ -67,6 +69,7 @@ export async function stockState(q: StockStateQuery) {
     q.status !== 'TOUS' ? Prisma.sql`a.status = ${q.status}` : Prisma.empty,
     q.categoryId ? Prisma.sql`a.category_id = ${q.categoryId}` : Prisma.empty,
     q.nature ? Prisma.sql`a.nature = ${q.nature}` : Prisma.empty,
+    q.budget ? Prisma.sql`a.budget = ${q.budget}` : Prisma.empty,
     // Collation utf8mb4_unicode_ci : recherche insensible à la casse et aux accents
     search ? Prisma.sql`(a.code LIKE ${search} OR a.designation LIKE ${search} OR a.reference LIKE ${search})` : Prisma.empty,
   ].filter((c) => c !== Prisma.empty);

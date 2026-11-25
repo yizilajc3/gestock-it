@@ -18,6 +18,7 @@ import { referentialOptionsRouter, referentialRouters } from '../modules/referen
 import { notificationsRouter } from '../modules/notifications/notifications.routes';
 import { rolesRouter } from '../modules/roles/roles.routes';
 import { settingsRouter } from '../modules/settings/settings.routes';
+import { situationsRouter } from '../modules/situations/situations.routes';
 import { stockRouter } from '../modules/stock/stock.routes';
 import { usersRouter } from '../modules/users/users.routes';
 import { healthRouter } from './health.routes';
@@ -54,6 +55,7 @@ protectedRouter.use('/exits', exitsRouter);
 protectedRouter.use('/adjustments', adjustmentsRouter);
 protectedRouter.use('/movements', movementsRouter);
 protectedRouter.use('/stock', stockRouter);
+protectedRouter.use('/situations', situationsRouter);
 protectedRouter.use('/analytics', analyticsRouter);
 protectedRouter.use('/alerts', alertsRouter);
 protectedRouter.use('/notifications', notificationsRouter);

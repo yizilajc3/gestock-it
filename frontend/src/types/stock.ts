@@ -1,3 +1,4 @@
+import type { Budget } from '@/lib/budget';
 import type { RecordStatus } from './auth';
 
 export type ArticleNature = 'CONSOMMABLE' | 'DURABLE';
@@ -33,6 +34,8 @@ export interface Article {
   description: string | null;
   model: string | null;
   nature: ArticleNature;
+  /** Espace de l'article : budget d'investissement ou d'exploitation */
+  budget: Budget;
   initialStock: number;
   minThreshold: number;
   criticalThreshold: number;

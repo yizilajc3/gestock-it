@@ -43,6 +43,12 @@ enum ArticleNature {
   DURABLE
 }
 
+/// Budget de rattachement : investissement (BI) ou exploitation (BE)
+enum Budget {
+  INVESTISSEMENT
+  EXPLOITATION
+}
+
 enum MovementType {
   ENTREE
   SORTIE
@@ -424,6 +430,8 @@ model Article {
   model             String?       @db.VarChar(100)
   unitOfMeasureId   String        @map("unit_of_measure_id") @db.Char(36)
   nature            ArticleNature @default(CONSOMMABLE)
+  /// Budget d'investissement (BI) ou d'exploitation (BE) : espace de l'application
+  budget            Budget        @default(EXPLOITATION)
   /// Stock initial : figé après création (toute correction passe par une régularisation)
   initialStock      Int           @default(0) @map("initial_stock")
   minThreshold      Int           @default(0) @map("min_threshold")
@@ -453,6 +461,7 @@ model Article {
   @@index([brandId])
   @@index([status])
   @@index([nature])
+  @@index([budget])
   @@index([designation])
   @@map("articles")
 }
@@ -484,6 +493,8 @@ model StockMovement {
   number        String         @unique @db.VarChar(30)
   type          MovementType
   status        MovementStatus @default(VALIDE)
+  /// Budget du bon (série de numéros propre). NULL = bon antérieur mélangeant les deux budgets
+  budget        Budget?
   movementDate  DateTime       @map("movement_date") @db.DateTime(3)
   // --- Entrée ---
   supplierId    String?        @map("supplier_id") @db.Char(36)
@@ -517,6 +528,7 @@ model StockMovement {
   attachments Attachment[]
 
   @@index([type, status, movementDate])
+  @@index([budget, type, status, movementDate])
   @@index([movementDate])
   @@index([supplierId])
   @@index([beneficiaryId])

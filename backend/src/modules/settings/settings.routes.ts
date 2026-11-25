@@ -30,6 +30,8 @@ const generalSchema = z
     'documents.entryPrefix': prefix,
     'documents.exitPrefix': prefix,
     'documents.adjustmentPrefix': prefix,
+    'documents.investmentCode': z.string().trim().toUpperCase().regex(/^[A-Z]{1,4}$/, 'Code du budget : 1 à 4 lettres'),
+    'documents.operatingCode': z.string().trim().toUpperCase().regex(/^[A-Z]{1,4}$/, 'Code du budget : 1 à 4 lettres'),
     'stock.defaultMinThreshold': qty,
     'stock.defaultCriticalThreshold': qty,
     'security.sessionTimeoutMinutes': z.coerce.number().int().min(5, '5 minutes minimum').max(480, '8 heures maximum'),
@@ -50,6 +52,10 @@ const generalSchema = z
   .refine((d) => new Set([d['documents.entryPrefix'], d['documents.exitPrefix'], d['documents.adjustmentPrefix']].filter(Boolean)).size === [d['documents.entryPrefix'], d['documents.exitPrefix'], d['documents.adjustmentPrefix']].filter(Boolean).length, {
     message: 'Les préfixes des bons doivent être différents',
     path: ['documents.exitPrefix'],
+  })
+  .refine((d) => !d['documents.investmentCode'] || d['documents.investmentCode'] !== d['documents.operatingCode'], {
+    message: 'Les codes des deux budgets doivent être différents',
+    path: ['documents.operatingCode'],
   });
 
 const KEYS = Object.keys(SETTING_DEFAULTS) as SettingKey[];

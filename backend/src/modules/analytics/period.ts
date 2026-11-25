@@ -1,10 +1,13 @@
+import type { Budget } from '@prisma/client';
 import { z } from 'zod';
 import { AppError } from '../../utils/AppError';
+import { budgetParam } from '../../utils/budget';
 
 export const PERIOD_PRESETS = ['today', 'week', 'month', '15d', '30d', 'custom'] as const;
 export type PeriodPreset = (typeof PERIOD_PRESETS)[number];
 
 export const periodQuery = z.object({
+  budget: budgetParam,
   period: z.enum(PERIOD_PRESETS).default('30d'),
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date de début invalide (AAAA-MM-JJ)').optional(),
   to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date de fin invalide (AAAA-MM-JJ)').optional(),
@@ -20,6 +23,8 @@ export interface Period {
   days: number;
   label: string;
   timezone: string;
+  /** Espace (budget) filtré ; absent = les deux budgets */
+  budget?: Budget;
 }
 
 /** Décalage (minutes) d'un fuseau horaire à une date donnée. */
@@ -96,5 +101,5 @@ export function resolvePeriod(q: z.infer<typeof periodQuery>, timeZone: string, 
   const to = new Date(startOfLocalDay(timeZone, addDays(toDate, 1)).getTime() - 1);
   const days = Math.round((startOfLocalDay(timeZone, addDays(toDate, 1)).getTime() - from.getTime()) / 86_400_000);
   if (days > 3660) throw AppError.badRequest('Période trop longue (10 ans maximum)');
-  return { preset: q.period, from, to, fromDate, toDate, days, label, timezone: timeZone };
+  return { preset: q.period, from, to, fromDate, toDate, days, label, timezone: timeZone, budget: q.budget };
 }

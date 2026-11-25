@@ -16,6 +16,10 @@ import { movementInclude, movementWhere } from '../movements/movements.service';
 import { getSetting } from '../settings/settings.service';
 import { stockState, stockStateQuery } from '../stock/stock.service';
 import { toExcel, toPdf, type Sheet } from './export';
+import { BUDGET_LABELS, budgetFileTag } from '../../utils/budget';
+import {
+  articleCard, articleCardQuery, entriesSituation, entriesSituationQuery, exitsSituation, exitsSituationQuery,
+} from '../situations/situations.service';
 import { periodicReportSheets } from './periodic.sheets';
 
 /**
@@ -64,13 +68,15 @@ exportRoute('/stock-state', ['stock.view'], async (req, res) => {
   const q = stockStateQuery.parse({ ...req.query, page: 1, pageSize: 1000 });
   const result = await stockState({ ...q, pageSize: MAX_ROWS });
   const withPeriod = !!result.period;
-  const subtitle = withPeriod
+  const when = withPeriod
     ? `Période du ${result.period!.from ? fr(result.period!.from) : 'début'} au ${result.period!.to ? fr(result.period!.to) : "aujourd'hui"}`
     : `Situation au ${fr(new Date())}`;
+  const subtitle = q.budget ? `${BUDGET_LABELS[q.budget]} - ${when.charAt(0).toLowerCase()}${when.slice(1)}` : when;
+  const tag = await budgetFileTag(q.budget);
   const t = result.totals;
   await send(req, res, [{
-    name: 'État du stock',
-    title: 'État du stock',
+    name: 'Situation du stock',
+    title: 'Situation du stock',
     subtitle,
     columns: [
       { header: 'Code', key: 'code', width: 12 },
@@ -95,8 +101,8 @@ exportRoute('/stock-state', ['stock.view'], async (req, res) => {
       entries: t.totalEntries, exits: t.totalExits, adjustments: t.totalAdjustments, available: t.availableStock,
     },
   }],
-  withPeriod ? `etat-du-stock-${result.period!.from ?? 'debut'}-au-${result.period!.to ?? await today()}` : 'etat-du-stock',
-  `état du stock (${subtitle.toLowerCase()})`, !withPeriod);
+  withPeriod ? `situation-du-stock${tag}-${result.period!.from ?? 'debut'}-au-${result.period!.to ?? await today()}` : `situation-du-stock${tag}`,
+  `situation du stock (${subtitle.charAt(0).toLowerCase()}${subtitle.slice(1)})`, !withPeriod);
 });
 
 // ---------------------------------------------------------------------------
@@ -121,10 +127,11 @@ exportRoute('/movements', ['movements.view'], async (req, res) => {
   // Le type figure déjà dans le titre ; le sous-titre décrit les autres filtres
   const title = q.type ? `Historique des ${TYPE_LABELS[q.type].toLowerCase()}s` : 'Historique des mouvements';
   const parts = [
+    q.budget && BUDGET_LABELS[q.budget].toLowerCase(),
     q.status && `${q.status === 'VALIDE' ? 'validé' : 'annulé'}${q.type ? 'e' : ''}s uniquement`, period(q.from, q.to), q.search && `recherche « ${q.search} »`,
   ].filter(Boolean) as string[];
   const filters = parts.join(', ');
-  const base = q.type ? `${q.type.toLowerCase()}s` : 'mouvements';
+  const base = `${q.type ? `${q.type.toLowerCase()}s` : 'mouvements'}${await budgetFileTag(q.budget)}`;
   await send(req, res, [{
     name: 'Mouvements',
     title,
@@ -199,7 +206,7 @@ exportRoute('/audit', ['audit.view'], async (req, res) => {
 // ---------------------------------------------------------------------------
 exportRoute('/consumption', ['statistics.view'], async (req, res) => {
   const p = resolvePeriod(periodQuery.parse(req.query), String(await getSetting('app.timezone')));
-  const subtitle = `${p.label} (${fr(p.from)} - ${fr(p.to)})`;
+  const subtitle = `${p.budget ? `${BUDGET_LABELS[p.budget]} - ` : ''}${p.label} (${fr(p.from)} - ${fr(p.to)})`;
   const [byQuantity, byOrgDep, byOrgService, beneficiaries, rising] = await Promise.all([
     analytics.topArticles(p, { limit: 50 }),
     analytics.consumptionByOrg(p, 'department', 100),
@@ -246,7 +253,7 @@ exportRoute('/consumption', ['statistics.view'], async (req, res) => {
       ],
       rows: rising.map((r) => ({ ...r, evolution: r.increasePercent === null ? 'nouvelle demande' : `+${r.increasePercent} %` })),
     },
-  ], 'consommation', `analyse des consommations (${subtitle})`);
+  ], `consommation${await budgetFileTag(p.budget)}`, `analyse des consommations (${subtitle})`);
 });
 
 // ---------------------------------------------------------------------------
@@ -259,4 +266,130 @@ exportRoute('/periodic/:id', ['reports.view'], async (req, res) => {
   const report = log.payload as unknown as PeriodicReport;
   // Même nom que la pièce jointe de l'email (la période identifie le rapport)
   await send(req, res, periodicReportSheets(report), `rapport-consommation-${report.period.from}-au-${report.period.to}`, log.title, false);
+});
+
+// ---------------------------------------------------------------------------
+// Situations d'état (par budget)
+// ---------------------------------------------------------------------------
+type BudgetKey = keyof typeof BUDGET_LABELS;
+/** Sous-titre commun : budget et période */
+const situationSubtitle = (budget: BudgetKey | undefined, from?: string, to?: string) => {
+  const parts = [budget && BUDGET_LABELS[budget], period(from, to) ?? 'toutes périodes'].filter(Boolean).join(', ');
+  return parts.charAt(0).toUpperCase() + parts.slice(1);
+};
+const situationFile = async (base: string, budget: BudgetKey | undefined, from?: string, to?: string) =>
+  `${base}${await budgetFileTag(budget)}${from || to ? `-${from ?? 'debut'}-au-${to ?? await today()}` : ''}`;
+const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+exportRoute('/situations/entries', ['stock.view'], async (req, res) => {
+  const q = entriesSituationQuery.parse(req.query);
+  const s = await entriesSituation(q);
+  const subtitle = situationSubtitle(q.budget, q.from, q.to);
+  const t = s.totals;
+  await send(req, res, [
+    {
+      name: 'Par article', title: 'Situation des entrées par article', subtitle,
+      columns: [
+        { header: 'Code', key: 'code', width: 12 }, { header: 'Article', key: 'designation', width: 34 },
+        { header: 'Catégorie', key: 'category', width: 20 }, { header: 'Unité', key: 'unit', width: 8 },
+        { header: 'Quantité reçue', key: 'quantity', width: 14, type: 'int' }, { header: 'Bons', key: 'vouchers', width: 8, type: 'int' },
+        { header: 'Prix moyen', key: 'averagePrice', width: 12, type: 'money' }, { header: 'Montant', key: 'amount', width: 14, type: 'money' },
+      ],
+      rows: s.byArticle,
+      totals: { code: 'TOTAL', designation: `${t.articles} article(s)`, quantity: t.quantity, vouchers: t.vouchers, amount: t.amount },
+    },
+    {
+      name: 'Par fournisseur', title: 'Situation des entrées par fournisseur', subtitle,
+      columns: [
+        { header: 'Fournisseur', key: 'supplier', width: 34 }, { header: 'Bons', key: 'vouchers', width: 8, type: 'int' },
+        { header: 'Articles différents', key: 'articles', width: 16, type: 'int' }, { header: 'Quantité reçue', key: 'quantity', width: 14, type: 'int' },
+        { header: 'Montant', key: 'amount', width: 14, type: 'money' },
+      ],
+      rows: s.bySupplier,
+      totals: { supplier: `TOTAL (${t.suppliers} fournisseur(s))`, vouchers: t.vouchers, quantity: t.quantity, amount: t.amount },
+    },
+    {
+      name: 'Détail', title: 'Détail des réceptions', subtitle,
+      columns: [
+        { header: 'Date', key: 'date', width: 15, type: 'datetime' }, { header: 'N° de bon', key: 'number', width: 17 },
+        { header: 'Fournisseur', key: 'supplier', width: 24 }, { header: 'Facture', key: 'invoice', width: 14 },
+        { header: 'Code', key: 'code', width: 11 }, { header: 'Article', key: 'designation', width: 30 },
+        { header: 'Quantité', key: 'quantity', width: 9, type: 'int' }, { header: 'Unité', key: 'unit', width: 7 },
+        { header: 'P.U.', key: 'unitPrice', width: 11, type: 'money' }, { header: 'Montant', key: 'amount', width: 13, type: 'money' },
+      ],
+      rows: s.lines,
+      totals: { date: 'TOTAL', quantity: t.quantity, amount: t.amount },
+    },
+  ], await situationFile('situation-des-entrees', q.budget, q.from, q.to), `situation des entrées (${lower(subtitle)})`, false);
+});
+
+exportRoute('/situations/exits', ['stock.view'], async (req, res) => {
+  const q = exitsSituationQuery.parse(req.query);
+  const s = await exitsSituation(q);
+  const subtitle = situationSubtitle(q.budget, q.from, q.to);
+  const t = s.totals;
+  const orgColumns = (label: string) => [
+    { header: label, key: 'name', width: 34 }, { header: 'Quantité sortie', key: 'quantity', width: 14, type: 'int' as const },
+    { header: 'Bons', key: 'vouchers', width: 8, type: 'int' as const }, { header: 'Articles différents', key: 'articles', width: 16, type: 'int' as const },
+    { header: 'Bénéficiaires', key: 'beneficiaries', width: 13, type: 'int' as const },
+  ];
+  await send(req, res, [
+    {
+      name: 'Par article', title: 'Situation des sorties par article', subtitle,
+      columns: [
+        { header: 'Code', key: 'code', width: 12 }, { header: 'Article', key: 'designation', width: 34 },
+        { header: 'Catégorie', key: 'category', width: 20 }, { header: 'Unité', key: 'unit', width: 8 },
+        { header: 'Quantité sortie', key: 'quantity', width: 14, type: 'int' }, { header: 'Bons', key: 'vouchers', width: 8, type: 'int' },
+        { header: 'Bénéficiaires', key: 'beneficiaries', width: 13, type: 'int' },
+      ],
+      rows: s.byArticle,
+      totals: { code: 'TOTAL', designation: `${t.articles} article(s)`, quantity: t.quantity, vouchers: t.vouchers, beneficiaries: t.beneficiaries },
+    },
+    { name: 'Par direction', title: 'Situation des sorties par direction', subtitle, columns: orgColumns('Direction'), rows: s.byDirection, totals: { name: 'TOTAL', quantity: t.quantity, vouchers: t.vouchers } },
+    { name: 'Par service', title: 'Situation des sorties par service', subtitle, columns: orgColumns('Service'), rows: s.byService, totals: { name: 'TOTAL', quantity: t.quantity, vouchers: t.vouchers } },
+    {
+      name: 'Par bénéficiaire', title: 'Situation des sorties par bénéficiaire', subtitle,
+      columns: [
+        { header: 'Matricule', key: 'matricule', width: 12 }, { header: 'Bénéficiaire', key: 'name', width: 30 },
+        { header: 'Service', key: 'service', width: 26 }, { header: 'Quantité reçue', key: 'quantity', width: 14, type: 'int' },
+        { header: 'Bons', key: 'vouchers', width: 8, type: 'int' }, { header: 'Articles différents', key: 'articles', width: 16, type: 'int' },
+      ],
+      rows: s.byBeneficiary,
+      totals: { matricule: 'TOTAL', name: `${t.beneficiaries} bénéficiaire(s)`, quantity: t.quantity, vouchers: t.vouchers },
+    },
+    {
+      name: 'Détail', title: 'Détail des sorties', subtitle,
+      columns: [
+        { header: 'Date', key: 'date', width: 15, type: 'datetime' }, { header: 'N° de bon', key: 'number', width: 17 },
+        { header: 'Bénéficiaire', key: 'beneficiary', width: 26 }, { header: 'Matricule', key: 'matricule', width: 11 },
+        { header: 'Direction', key: 'direction', width: 22 }, { header: 'Service', key: 'service', width: 22 },
+        { header: 'Code', key: 'code', width: 11 }, { header: 'Article', key: 'designation', width: 28 },
+        { header: 'Quantité', key: 'quantity', width: 9, type: 'int' }, { header: 'Unité', key: 'unit', width: 7 },
+        { header: 'Motif', key: 'reason', width: 26 },
+      ],
+      rows: s.lines,
+      totals: { date: 'TOTAL', quantity: t.quantity },
+    },
+  ], await situationFile('situation-des-sorties', q.budget, q.from, q.to), `situation des sorties (${lower(subtitle)})`, false);
+});
+
+exportRoute('/situations/article/:id', ['stock.view'], async (req, res) => {
+  const { id } = idParam.parse({ id: req.params.id });
+  const q = articleCardQuery.parse(req.query);
+  const c = await articleCard(id, q);
+  const a = c.article;
+  const subtitle = [`${a.code} - ${a.designation} (${a.unit})`, BUDGET_LABELS[a.budget], period(q.from, q.to) ?? 'depuis la création'].join(', ');
+  await send(req, res, [{
+    name: 'Fiche de stock',
+    title: 'Fiche de stock',
+    subtitle,
+    columns: [
+      { header: 'Date', key: 'date', width: 15, type: 'datetime' }, { header: 'N° de bon', key: 'number', width: 17 },
+      { header: 'Type', key: 'typeLabel', width: 14 }, { header: 'Fournisseur / bénéficiaire / motif', key: 'party', width: 40 },
+      { header: 'Entrée', key: 'entry', width: 9, type: 'int' }, { header: 'Sortie', key: 'exit', width: 9, type: 'int' },
+      { header: 'Stock', key: 'balance', width: 9, type: 'int' },
+    ],
+    rows: [{ party: c.period?.from ? 'Stock au début de la période' : 'Stock initial', balance: c.opening }, ...c.rows],
+    totals: { party: 'Stock en fin de période', balance: c.closing },
+  }], await situationFile(`fiche-de-stock-${a.code.toLowerCase()}`, undefined, q.from, q.to), `fiche de stock ${a.code}`, false);
 });

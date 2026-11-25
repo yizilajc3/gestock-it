@@ -8,6 +8,9 @@ export const SETTING_DEFAULTS = {
   'documents.entryPrefix': 'BE',
   'documents.exitPrefix': 'BS',
   'documents.adjustmentPrefix': 'RG',
+  /** Codes des budgets dans les numéros de bons : BS-BI-2026-00001, BS-BE-2026-00001 */
+  'documents.investmentCode': 'BI',
+  'documents.operatingCode': 'BE',
   'stock.defaultMinThreshold': 5,
   'stock.defaultCriticalThreshold': 2,
   'security.sessionTimeoutMinutes': 30,

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { requirePermission } from '../../middlewares/authorize';
 import { clientInfo, currentUser } from '../../utils/request';
 import { idParam, statusBody } from '../../utils/schemas';
-import { createArticleSchema, listArticlesQuery, lookupQuery, updateArticleSchema } from './articles.schemas';
+import { createArticleSchema, listArticlesQuery, lookupQuery, summaryQuery, updateArticleSchema } from './articles.schemas';
 import * as articles from './articles.service';
 
 /**
@@ -15,13 +15,13 @@ articlesRouter.get('/', requirePermission('articles.view'), async (req, res) => 
   res.json({ success: true, ...(await articles.list(listArticlesQuery.parse(req.query))) });
 });
 
-articlesRouter.get('/summary', requirePermission('articles.view'), async (_req, res) => {
-  res.json({ success: true, data: await articles.stateSummary() });
+articlesRouter.get('/summary', requirePermission('articles.view'), async (req, res) => {
+  res.json({ success: true, data: await articles.stateSummary(summaryQuery.parse(req.query).budget) });
 });
 
 articlesRouter.get('/lookup', requirePermission('articles.view'), async (req, res) => {
-  const { q, limit } = lookupQuery.parse(req.query);
-  res.json({ success: true, data: await articles.lookup(q, limit) });
+  const { q, limit, budget } = lookupQuery.parse(req.query);
+  res.json({ success: true, data: await articles.lookup(q, limit, budget) });
 });
 
 articlesRouter.get('/:id', requirePermission('articles.view'), async (req, res) => {

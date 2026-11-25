@@ -177,9 +177,13 @@ export function SettingsPage() {
               {field('organization.phone', 'Téléphone')}
             </div>
             <div className="grid gap-4 md:grid-cols-3">
-              {field('documents.entryPrefix', "Préfixe des bons d'entrée", { className: 'uppercase', hint: 'Ex. BE → BE-2026-00001' })}
+              {field('documents.entryPrefix', "Préfixe des bons d'entrée", { className: 'uppercase', hint: 'Ex. BE → BE-BI-2026-00001' })}
               {field('documents.exitPrefix', 'Préfixe des bons de sortie', { className: 'uppercase' })}
               {field('documents.adjustmentPrefix', 'Préfixe des régularisations', { className: 'uppercase' })}
+            </div>
+            <div className="grid gap-4 md:grid-cols-3">
+              {field('documents.investmentCode', "Code du budget d'investissement", { className: 'uppercase', hint: 'Ex. BI → BS-BI-2026-00001' })}
+              {field('documents.operatingCode', "Code du budget d'exploitation", { className: 'uppercase', hint: 'Ex. BE → BS-BE-2026-00001' })}
             </div>
             <div className="grid gap-4 md:grid-cols-4">
               {field('stock.defaultMinThreshold', 'Seuil minimum proposé', { type: 'number' })}

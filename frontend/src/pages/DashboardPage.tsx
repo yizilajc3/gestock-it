@@ -8,6 +8,8 @@ import { ChartCard } from '@/components/analytics/ChartCard';
 import { FlowChart, RankBarChart, type FlowPoint } from '@/components/analytics/charts';
 import { PeriodFilter, periodParams, periodReady, type PeriodValue } from '@/components/analytics/PeriodFilter';
 import { PageHeader } from '@/components/PageHeader';
+import { useCurrentBudget } from '@/contexts/BudgetContext';
+import { BUDGET_INFO } from '@/lib/budget';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -73,6 +75,7 @@ function Kpi({ label, value, sub, icon: Icon, tone = 'default', to }: {
 
 /** Tableau de bord : indicateurs clés et graphiques, filtrés par période. */
 export function DashboardPage() {
+  const budget = useCurrentBudget();
   const { user, can } = useAuth();
   const [period, setPeriod] = useState<PeriodValue>(readPeriod);
   const [data, setData] = useState<DashboardData | null>(null);
@@ -109,7 +112,7 @@ export function DashboardPage() {
   return (
     <>
       <PageHeader
-        title="Tableau de bord"
+        title={`Tableau de bord · ${BUDGET_INFO[budget].code}`}
         description={`Bonjour ${user?.firstName ?? ''} · ${data?.period.label ?? 'Chargement...'}${data && data.period.preset !== 'today' ? ` (${fmtDay(data.period.from)} – ${fmtDay(data.period.to)})` : ''}`}
         actions={<Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={cn(loading && 'animate-spin')} /> Actualiser</Button>}
       />
@@ -121,13 +124,13 @@ export function DashboardPage() {
       ) : (
         <div className={cn('grid gap-3 transition-opacity sm:grid-cols-2 xl:grid-cols-4', loading && 'opacity-60')}>
           <Kpi label="Articles en stock (actifs)" value={nf.format(k.totalArticles)} icon={Package} to={can('articles.view') ? '/articles' : undefined} />
-          <Kpi label="Quantité totale disponible" value={nf.format(k.totalQuantity)} sub="toutes unités confondues" icon={Boxes} to={can('stock.view') ? '/rapports/etat-stock' : undefined} />
+          <Kpi label="Quantité totale disponible" value={nf.format(k.totalQuantity)} sub="toutes unités confondues" icon={Boxes} to={can('stock.view') ? '/situations/stock' : undefined} />
           <Kpi label="Catégories" value={k.categories} icon={Layers} />
           <Kpi label={`Entrées · ${data!.period.label.toLowerCase()}`} value={nf.format(k.entries.quantity)} sub={`${k.entries.vouchers} bon(s) d'entrée`} icon={ArrowDownToLine} tone="in" to="/entrees" />
           <Kpi label={`Sorties · ${data!.period.label.toLowerCase()}`} value={nf.format(k.exits.quantity)} sub={`${k.exits.vouchers} bon(s) de sortie`} icon={ArrowUpFromLine} tone="out" to="/sorties" />
           <Kpi label="Articles en rupture" value={k.outOfStock} sub="stock à zéro" icon={OctagonX} tone={k.outOfStock ? 'danger' : 'default'} to="/articles?etat=RUPTURE" />
           <Kpi label="Articles en stock faible" value={k.lowStock} sub="sous le seuil minimum" icon={TriangleAlert} tone={k.lowStock ? 'warning' : 'default'} to="/articles?etat=FAIBLE" />
-          <Kpi label="À réapprovisionner" value={k.toReorder} sub="disponible ≤ seuil minimum" icon={ShoppingCart} tone={k.toReorder ? 'warning' : 'default'} to="/rapports/etat-stock" />
+          <Kpi label="À réapprovisionner" value={k.toReorder} sub="disponible ≤ seuil minimum" icon={ShoppingCart} tone={k.toReorder ? 'warning' : 'default'} to="/situations/stock" />
         </div>
       )}
 

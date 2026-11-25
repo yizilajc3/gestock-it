@@ -1,4 +1,4 @@
-import type { Prisma, RecordStatus } from '@prisma/client';
+import { Prisma, type Budget, type RecordStatus } from '@prisma/client';
 import type { z } from 'zod';
 import { prisma } from '../../config/prisma';
 import type { AuthUser } from '../../types/express';
@@ -7,6 +7,7 @@ import { pageMeta, paginate } from '../../utils/pagination';
 import type { ClientInfo } from '../../utils/request';
 import { afterMovement } from '../alerts/alerts.service';
 import { writeAudit } from '../audit/audit.service';
+import { BUDGET_LABELS } from '../../utils/budget';
 import type { createArticleSchema, listArticlesQuery, StockState, updateArticleSchema } from './articles.schemas';
 
 const ref = { select: { id: true, name: true } } as const;
@@ -40,7 +41,7 @@ function present(a: ArticleRow) {
 const snapshot = (a: ArticleRow) => ({
   code: a.code, reference: a.reference, designation: a.designation, description: a.description,
   category: a.category.name, brand: a.brand?.name ?? null, model: a.model, unitOfMeasure: a.unitOfMeasure.abbreviation,
-  nature: a.nature, initialStock: a.initialStock, minThreshold: a.minThreshold, criticalThreshold: a.criticalThreshold,
+  nature: a.nature, budget: BUDGET_LABELS[a.budget], initialStock: a.initialStock, minThreshold: a.minThreshold, criticalThreshold: a.criticalThreshold,
   defaultSupplier: a.defaultSupplier?.name ?? null, storageLocation: a.storageLocation?.name ?? null, status: a.status,
 });
 
@@ -99,6 +100,7 @@ export async function list(q: z.infer<typeof listArticlesQuery>) {
     defaultSupplierId: q.supplierId,
     storageLocationId: q.storageLocationId,
     nature: q.nature,
+    budget: q.budget,
     status: q.status,
     AND: terms.map((t) => ({
       OR: [
@@ -121,9 +123,11 @@ export async function list(q: z.infer<typeof listArticlesQuery>) {
 }
 
 /** Synthèse par état de stock (badges de filtre). */
-export async function stateSummary() {
+export async function stateSummary(budget?: Budget) {
   const rows = await prisma.$queryRaw<{ stock_state: StockState; n: bigint }[]>`
-    SELECT stock_state, count(*) AS n FROM v_stock_state WHERE status = 'ACTIF' GROUP BY stock_state`;
+    SELECT stock_state, count(*) AS n FROM v_stock_state
+     WHERE status = 'ACTIF' ${budget ? Prisma.sql`AND budget = ${budget}` : Prisma.empty}
+     GROUP BY stock_state`;
   const summary: Record<StockState, number> = { RUPTURE: 0, CRITIQUE: 0, FAIBLE: 0, NORMAL: 0 };
   rows.forEach((r) => (summary[r.stock_state] = Number(r.n)));
   return summary;
@@ -152,11 +156,12 @@ export async function get(id: string) {
 }
 
 /** Recherche rapide d'articles actifs avec leur stock (formulaires d'entrée et de sortie). */
-export async function lookup(q: string, limit: number) {
+export async function lookup(q: string, limit: number, budget?: Budget) {
   const terms = q.split(/\s+/).filter(Boolean);
   const rows = await prisma.article.findMany({
     where: {
       status: 'ACTIF',
+      budget,
       AND: terms.map((t) => ({
         OR: [
           { code: { contains: t } },
@@ -187,6 +192,8 @@ export async function create(input: z.infer<typeof createArticleSchema>, actor: 
         ...input,
         code,
         nature: input.nature ?? category.defaultNature, // consommable / durable proposé par la catégorie
+        // Espace de saisie ; à défaut, un équipement durable relève de l'investissement
+        budget: input.budget ?? ((input.nature ?? category.defaultNature) === 'DURABLE' ? 'INVESTISSEMENT' : 'EXPLOITATION'),
         brandId: input.brandId ?? null,
         defaultSupplierId: input.defaultSupplierId ?? null,
         storageLocationId: input.storageLocationId ?? null,
@@ -232,7 +239,9 @@ export async function update(id: string, input: z.infer<typeof updateArticleSche
     const updated = await tx.article.update({ where: { id }, data: { ...data, updatedById: actor.id }, include: articleInclude });
     await writeAudit({
       actor, client, action: 'MODIFICATION', category: 'ARTICLE',
-      description: `Modification de l'article ${updated.code} - ${updated.designation}`,
+      description: before.budget !== updated.budget
+        ? `Modification de l'article ${updated.code} - ${updated.designation} (reclassé du ${BUDGET_LABELS[before.budget].charAt(0).toLowerCase()}${BUDGET_LABELS[before.budget].slice(1)} au ${BUDGET_LABELS[updated.budget].charAt(0).toLowerCase()}${BUDGET_LABELS[updated.budget].slice(1)})`
+        : `Modification de l'article ${updated.code} - ${updated.designation}`,
       entityType: 'Article', entityId: id, articleId: id, oldData: snapshot(before), newData: snapshot(updated),
     }, tx);
     return updated;

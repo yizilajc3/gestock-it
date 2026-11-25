@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { paginationSchema, searchParam } from '../../utils/pagination';
 import { optionalText, optionalUuid } from '../../utils/schemas';
+import { budgetEnum, budgetParam } from '../../utils/budget';
 
 const quantity = (label: string) =>
   z.coerce.number({ message: `${label} invalide` }).int(`${label} : nombre entier attendu`).min(0, `${label} ne peut pas être négatif`).max(10_000_000);
@@ -27,6 +28,8 @@ const articleFields = {
   model: optionalText(100, 'Le modèle'),
   unitOfMeasureId: z.uuid('Unité de mesure requise'),
   nature: z.enum(['CONSOMMABLE', 'DURABLE']).optional(),
+  /** Espace de l'article. À la création : celui de l'écran (sinon déduit de la nature) */
+  budget: budgetEnum.optional(),
   minThreshold: quantity('Le seuil minimum'),
   criticalThreshold: quantity('Le seuil critique'),
   defaultSupplierId: nullableUuid,
@@ -60,6 +63,7 @@ export const listArticlesQuery = paginationSchema.extend({
   supplierId: optionalUuid,
   storageLocationId: optionalUuid,
   nature: z.enum(['CONSOMMABLE', 'DURABLE']).optional(),
+  budget: budgetParam,
   status: z.enum(['ACTIF', 'INACTIF']).optional(),
   stockState: z.enum(STOCK_STATES).optional(),
   sort: z.enum(['code', 'designation', 'quantity', 'createdAt']).default('designation'),
@@ -69,4 +73,7 @@ export const listArticlesQuery = paginationSchema.extend({
 export const lookupQuery = z.object({
   q: z.string().trim().min(1, 'Saisissez au moins un caractère').max(100),
   limit: z.coerce.number().int().min(1).max(30).default(15),
+  budget: budgetParam,
 });
+
+export const summaryQuery = z.object({ budget: budgetParam });

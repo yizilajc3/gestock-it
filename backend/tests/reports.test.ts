@@ -44,9 +44,9 @@ describe('Exports Excel et PDF', () => {
     const res = await download(`/api/reports/stock-state.xlsx?categoryId=${fx.category.id}&search=${encodeURIComponent(`Export ${fx.s}`)}`);
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('spreadsheetml');
-    expect(res.headers['content-disposition']).toMatch(/attachment; filename="etat-du-stock-\d{4}-\d{2}-\d{2}\.xlsx"/);
+    expect(res.headers['content-disposition']).toMatch(/attachment; filename="situation-du-stock-\d{4}-\d{2}-\d{2}\.xlsx"/);
     const ws = (await workbook(res.body as Buffer)).worksheets[0];
-    expect(String(ws.getCell(1, 1).value)).toMatch(/État du stock/);
+    expect(String(ws.getCell(1, 1).value)).toMatch(/Situation du stock/);
     expect(ws.getRow(4).getCell(1).value).toBe('Code');
     expect(ws.getRow(5).getCell(2).value).toBe(`Export ${fx.s}`);
     expect(ws.getRow(5).getCell(7).value).toBe(2); // sorties (nombre, pas texte)
@@ -102,7 +102,7 @@ describe('Exports Excel et PDF', () => {
   it('trace chaque export dans le journal d’audit', async () => {
     await download('/api/reports/stock-state.xlsx?stockState=RUPTURE', gesmat);
     const log = await prisma.auditLog.findFirst({ where: { action: 'EXPORT', userRole: 'GESMAT' }, orderBy: { createdAt: 'desc' } });
-    expect(log?.description).toMatch(/Export XLSX : état du stock/);
+    expect(log?.description).toMatch(/Export XLSX : situation du stock/);
   });
 
   it('refuse un format inconnu et les visiteurs anonymes', async () => {

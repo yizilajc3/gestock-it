@@ -1,5 +1,6 @@
 import axios, { AxiosError, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios';
 import type { UserProfile } from '@/types/auth';
+import { apiBudget } from './budget';
 
 /**
  * Client HTTP unique de l'application.
@@ -67,6 +68,12 @@ export function refreshSession(): Promise<RefreshResult> {
 
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   if (accessToken) config.headers.set('Authorization', `Bearer ${accessToken}`);
+  // Espace courant (BI / BE) joint à toutes les lectures, sauf si l'appel précise lui-même `budget`
+  const budget = apiBudget();
+  if (budget && (config.method ?? 'get').toLowerCase() === 'get') {
+    const params = (config.params ?? {}) as Record<string, unknown>;
+    if (!('budget' in params)) config.params = { ...params, budget };
+  }
   return config;
 });
 

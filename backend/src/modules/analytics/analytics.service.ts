@@ -4,6 +4,12 @@ import { addDays, localDate, type Period } from './period';
 
 const num = (v: unknown) => Number(v ?? 0);
 
+/** Restreint une colonne article_id aux articles du budget de la période (si filtré). */
+const inBudget = (p: Pick<Period, 'budget'>, column: Prisma.Sql = Prisma.sql`i.article_id`) =>
+  p.budget ? Prisma.sql`AND ${column} IN (SELECT id FROM articles WHERE budget = ${p.budget})` : Prisma.empty;
+/** Filtre de la vue v_stock_state */
+const viewBudget = (p: Pick<Period, 'budget'>) => (p.budget ? Prisma.sql`AND budget = ${p.budget}` : Prisma.empty);
+
 /** Sorties validées de la période (base de toutes les statistiques de consommation). */
 const exitsCte = (p: Period) => Prisma.sql`
   exits AS (
@@ -13,6 +19,7 @@ const exitsCte = (p: Period) => Prisma.sql`
       JOIN stock_movement_items i ON i.movement_id = m.id
      WHERE m.type = 'SORTIE' AND m.status = 'VALIDE'
        AND m.movement_date BETWEEN ${p.from} AND ${p.to}
+       ${inBudget(p)}
   )`;
 
 export type OrgLevel = 'department' | 'direction' | 'unit' | 'service';
@@ -32,15 +39,15 @@ export async function kpis(p: Period) {
              SUM(stock_state = 'RUPTURE') AS rupture,
              SUM(stock_state IN ('CRITIQUE', 'FAIBLE')) AS low,
              SUM(available_quantity <= min_threshold) AS reorder,
-             (SELECT count(*) FROM categories WHERE status = 'ACTIF') AS categories
-        FROM v_stock_state WHERE status = 'ACTIF'`,
+             ${p.budget ? Prisma.sql`COUNT(DISTINCT category_id)` : Prisma.sql`(SELECT count(*) FROM categories WHERE status = 'ACTIF')`} AS categories
+        FROM v_stock_state WHERE status = 'ACTIF' ${viewBudget(p)}`,
     prisma.$queryRaw<Record<string, unknown>[]>`
       SELECT COUNT(DISTINCT CASE WHEN m.type = 'ENTREE' THEN m.id END) AS entry_vouchers,
              COALESCE(SUM(CASE WHEN m.type = 'ENTREE' THEN i.quantity END), 0) AS entry_quantity,
              COUNT(DISTINCT CASE WHEN m.type = 'SORTIE' THEN m.id END) AS exit_vouchers,
              COALESCE(SUM(CASE WHEN m.type = 'SORTIE' THEN i.quantity END), 0) AS exit_quantity
         FROM stock_movements m JOIN stock_movement_items i ON i.movement_id = m.id
-       WHERE m.status = 'VALIDE' AND m.movement_date BETWEEN ${p.from} AND ${p.to}`,
+       WHERE m.status = 'VALIDE' AND m.movement_date BETWEEN ${p.from} AND ${p.to} ${inBudget(p)}`,
   ]);
   return {
     totalArticles: num(stock.articles),
@@ -66,6 +73,7 @@ export async function flowSeries(p: Period) {
     SELECT m.id, m.type, m.movement_date, SUM(i.quantity) AS quantity
       FROM stock_movements m JOIN stock_movement_items i ON i.movement_id = m.id
      WHERE m.status = 'VALIDE' AND m.type IN ('ENTREE', 'SORTIE') AND m.movement_date BETWEEN ${p.from} AND ${p.to}
+       ${inBudget(p)}
      GROUP BY m.id, m.type, m.movement_date`;
 
   /** Début du seau (jour, ou lundi de la semaine) d'une date locale AAAA-MM-JJ. */
@@ -130,11 +138,11 @@ export async function consumptionByOrg(p: Period, level: OrgLevel, limit = 10) {
 }
 
 /** Répartition du stock disponible par catégorie (articles actifs). */
-export async function stockByCategory() {
+export async function stockByCategory(p: Pick<Period, 'budget'> = {}) {
   const rows = await prisma.$queryRaw<Record<string, unknown>[]>`
     SELECT category_id, category_name, count(*) AS articles, COALESCE(SUM(available_quantity), 0) AS quantity,
            SUM(available_quantity <= min_threshold) AS to_reorder
-      FROM v_stock_state WHERE status = 'ACTIF'
+      FROM v_stock_state WHERE status = 'ACTIF' ${viewBudget(p)}
      GROUP BY category_id, category_name
      ORDER BY quantity DESC`;
   return rows.map((r) => ({
@@ -147,10 +155,10 @@ export async function stockByCategory() {
 export async function dashboard(p: Period) {
   const [k, series, top, byDepartment, byDirection, byUnit, byService, byCategory] = await Promise.all([
     kpis(p), flowSeries(p), topArticles(p), consumptionByOrg(p, 'department'), consumptionByOrg(p, 'direction'),
-    consumptionByOrg(p, 'unit'), consumptionByOrg(p, 'service'), stockByCategory(),
+    consumptionByOrg(p, 'unit'), consumptionByOrg(p, 'service'), stockByCategory(p),
   ]);
   return {
-    period: { preset: p.preset, from: p.fromDate, to: p.toDate, label: p.label, days: p.days },
+    period: { preset: p.preset, from: p.fromDate, to: p.toDate, label: p.label, days: p.days, budget: p.budget ?? null },
     kpis: k,
     series,
     topArticles: top,
@@ -209,6 +217,7 @@ export async function risingConsumption(p: Period, params: RisingParams, limit =
         FROM stock_movement_items i
         JOIN stock_movements m ON m.id = i.movement_id
        WHERE m.type = 'SORTIE' AND m.status = 'VALIDE' AND m.movement_date BETWEEN ${prev.from} AND ${p.to}
+         ${inBudget(p)}
        GROUP BY i.article_id
     )
     SELECT a.id, a.code, a.designation, u.abbreviation AS unit, b.quantity AS available,
@@ -265,7 +274,7 @@ export async function consumption(p: Period, last15: Period) {
     risingConsumption(p, params),
   ]);
   return {
-    period: { preset: p.preset, from: p.fromDate, to: p.toDate, label: p.label, days: p.days },
+    period: { preset: p.preset, from: p.fromDate, to: p.toDate, label: p.label, days: p.days, budget: p.budget ?? null },
     totals: { quantity: num(totals.quantity), movements: num(totals.movements), articles: num(totals.articles), beneficiaries: num(totals.beneficiaries) },
     topArticles: { byQuantity, byMovements },
     topConsumables: consumables,

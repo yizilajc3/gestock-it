@@ -12,6 +12,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
 import { api, getErrorMessage } from '@/lib/api';
+import { useCurrentBudget } from '@/contexts/BudgetContext';
+import { BudgetPill } from '@/pages/situations/common';
 import { cn } from '@/lib/utils';
 import type { Movement } from '@/types/movements';
 import { localDateTimeValue, toApiDate } from './dates';
@@ -27,6 +29,7 @@ const textareaClass =
  * Justification obligatoire (10 caractères minimum), pièce justificative possible (PV d'inventaire).
  */
 export function AdjustmentFormPage() {
+  const budget = useCurrentBudget();
   const navigate = useNavigate();
   const { user } = useAuth();
   const [inventory, setInventory] = useState(true);
@@ -51,6 +54,7 @@ export function AdjustmentFormPage() {
     setSaving(true);
     try {
       const { data } = await api.post<{ data: Movement }>('/adjustments', {
+        budget,
         movementDate: toApiDate(date),
         reason: reason.trim(),
         observation,
@@ -76,6 +80,7 @@ export function AdjustmentFormPage() {
         <Link to="/regularisations"><ArrowLeft /> Régularisations</Link>
       </Button>
       <PageHeader title="Nouvelle régularisation" description="Correction justifiée du stock après inventaire, casse, perte ou erreur constatée." />
+      <div className="-mt-3 mb-4"><BudgetPill /></div>
 
       <div className="mb-4 inline-flex rounded-lg border bg-muted/40 p-1" role="radiogroup" aria-label="Mode de saisie">
         {[

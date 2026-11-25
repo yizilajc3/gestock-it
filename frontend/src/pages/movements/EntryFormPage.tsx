@@ -13,12 +13,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAuth } from '@/contexts/AuthContext';
 import { useReferentialOptions } from '@/hooks/useReferentialOptions';
 import { api, getErrorMessage } from '@/lib/api';
+import { useCurrentBudget } from '@/contexts/BudgetContext';
+import { BudgetPill } from '@/pages/situations/common';
 import { openProtectedFile } from '@/lib/files';
 import type { Movement } from '@/types/movements';
 import { localDateTimeValue, toApiDate } from './dates';
 
 /** Saisie d'un bon d'entrée (réception fournisseur), validé directement par le GESMAT. */
 export function EntryFormPage() {
+  const budget = useCurrentBudget();
   const navigate = useNavigate();
   const { user } = useAuth();
   const options = useReferentialOptions();
@@ -43,6 +46,7 @@ export function EntryFormPage() {
     setSaving(true);
     try {
       const { data } = await api.post<{ data: Movement }>('/entries', {
+        budget,
         movementDate: toApiDate(date),
         supplierId,
         invoiceNumber,
@@ -67,6 +71,7 @@ export function EntryFormPage() {
         <Link to="/entrees"><ArrowLeft /> Entrées de stock</Link>
       </Button>
       <PageHeader title="Nouvelle entrée de stock" description="Réception de marchandises : le stock est mis à jour dès la validation." />
+      <div className="-mt-3 mb-4"><BudgetPill /></div>
 
       <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
         <Card>

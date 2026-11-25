@@ -1,4 +1,4 @@
-import { Prisma, type MovementType, type StockDirection } from '@prisma/client';
+import { Prisma, type Budget, type MovementType, type StockDirection } from '@prisma/client';
 import type { z } from 'zod';
 import { prisma } from '../../config/prisma';
 import type { AuthUser } from '../../types/express';
@@ -10,6 +10,7 @@ import { writeAudit } from '../audit/audit.service';
 import { getSetting } from '../settings/settings.service';
 import type { adjustmentSchema, entrySchema, exitSchema, listMovementsQuery } from './movements.schemas';
 import { localDayRange } from '../../utils/localDays';
+import { budgetCodes, ofBudget } from '../../utils/budget';
 
 const userRef = { select: { id: true, firstName: true, lastName: true, email: true } } as const;
 const orgRef = { select: { id: true, code: true, name: true } } as const;
@@ -29,7 +30,7 @@ export const movementInclude = {
     include: {
       article: {
         select: {
-          id: true, code: true, designation: true, reference: true, nature: true,
+          id: true, code: true, designation: true, reference: true, nature: true, budget: true,
           unitOfMeasure: { select: { abbreviation: true, name: true } },
         },
       },
@@ -63,7 +64,7 @@ const present = (m: MovementFull) => ({ ...m, totals: totalsOf(m) });
 async function loadArticles(ids: string[]) {
   const articles = await prisma.article.findMany({
     where: { id: { in: ids } },
-    select: { id: true, code: true, designation: true, status: true },
+    select: { id: true, code: true, designation: true, status: true, budget: true },
   });
   const byId = new Map(articles.map((a) => [a.id, a]));
   const missing = ids.filter((id) => !byId.has(id));
@@ -73,6 +74,27 @@ async function loadArticles(ids: string[]) {
     throw AppError.badRequest(`Article(s) désactivé(s) : ${inactive.map((a) => `${a.code} - ${a.designation}`).join(', ')}`);
   }
   return byId;
+}
+
+/**
+ * Budget du bon : tous ses articles doivent relever du même budget, et de celui
+ * de l'espace de saisie s'il est indiqué. Message clair listant les articles en cause.
+ */
+function movementBudget(articles: Map<string, { code: string; designation: string; budget: Budget }>, requested?: Budget): Budget {
+  const list = [...articles.values()];
+  const budget = requested ?? list[0].budget;
+  const others = list.filter((a) => a.budget !== budget);
+  if (others.length) {
+    const mixed = !requested;
+    throw new AppError(
+      400,
+      mixed
+        ? "Un bon ne peut pas mélanger des articles du budget d'investissement et du budget d'exploitation : faites un bon par budget"
+        : `Article(s) hors ${ofBudget(budget).replace('du ', '')} : ${others.map((a) => `${a.code} - ${a.designation}`).join(', ')}. Saisissez-les dans l'espace de leur budget`,
+      'BUDGET_MIXTE',
+    );
+  }
+  return budget;
 }
 
 async function linkAttachments(tx: Prisma.TransactionClient, ids: string[], movementId: string, actorId: string) {
@@ -102,8 +124,10 @@ async function createMovement(
   client: ClientInfo,
 ) {
   const articles = await loadArticles(lines.map((l) => l.articleId));
+  const budget = movementBudget(articles, header.budget ?? undefined);
   const label = LABELS[type];
-  const prefix = await getSetting(label.prefix);
+  // Série propre à chaque budget : BS-BI-2026-00001, BS-BE-2026-00001
+  const prefix = `${await getSetting(label.prefix)}-${(await budgetCodes())[budget]}`;
   const sorted = [...lines].sort((a, b) => a.articleId.localeCompare(b.articleId));
   const date = header.movementDate ?? new Date();
 
@@ -135,6 +159,7 @@ async function createMovement(
       const created = await tx.stockMovement.create({
         data: {
           ...header,
+          budget,
           movementDate: date,
           number: n,
           type,
@@ -180,7 +205,7 @@ export async function createEntry(input: z.infer<typeof entrySchema>, actor: Aut
 
   return createMovement(
     'ENTREE',
-    { movementDate: input.movementDate, supplierId: supplier.id, invoiceNumber: input.invoiceNumber, observation: input.observation },
+    { budget: input.budget, movementDate: input.movementDate, supplierId: supplier.id, invoiceNumber: input.invoiceNumber, observation: input.observation },
     input.lines.map((l) => ({ ...l, direction: 'ENTRANT' as const })),
     input.attachmentIds,
     actor,
@@ -202,7 +227,7 @@ export async function createExit(input: z.infer<typeof exitSchema>, actor: AuthU
   return createMovement(
     'SORTIE',
     {
-      movementDate: input.movementDate, beneficiaryId: b.id, reason: input.reason, observation: input.observation,
+      budget: input.budget, movementDate: input.movementDate, beneficiaryId: b.id, reason: input.reason, observation: input.observation,
       departmentId: b.departmentId, directionId: b.directionId, unitId: b.unitId, serviceId: b.serviceId,
     },
     input.lines.map((l) => ({ ...l, direction: 'SORTANT' as const })),
@@ -215,7 +240,7 @@ export async function createExit(input: z.infer<typeof exitSchema>, actor: AuthU
 export async function createAdjustment(input: z.infer<typeof adjustmentSchema>, actor: AuthUser, client: ClientInfo) {
   return createMovement(
     'REGULARISATION',
-    { movementDate: input.movementDate, reason: input.reason, observation: input.observation },
+    { budget: input.budget, movementDate: input.movementDate, reason: input.reason, observation: input.observation },
     input.lines,
     input.attachmentIds,
     actor,
@@ -232,6 +257,8 @@ export async function getMovement(id: string, type?: MovementType) {
 /** Critères de filtrage communs à la liste et aux exports. */
 export async function movementWhere(q: Omit<z.infer<typeof listMovementsQuery>, 'page' | 'pageSize' | 'order'>): Promise<Prisma.StockMovementWhereInput> {
   return {
+    // Bons du budget, plus les anciens bons mixtes contenant au moins un article du budget
+    AND: q.budget ? [{ OR: [{ budget: q.budget }, { budget: null, items: { some: { article: { budget: q.budget } } } }] }] : undefined,
     type: q.type,
     status: q.status,
     movementDate: await localDayRange(q.from, q.to),
