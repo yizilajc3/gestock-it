@@ -131,7 +131,7 @@ export function AllocationsPage() {
           <Progress rate={t?.rate ?? null} className="mt-2" />
           {t && t.lines > 0 && <div className="mt-1 text-[11px] text-muted-foreground">{t.linesCompleted} ligne(s) sur {t.lines} entièrement servie(s)</div>}
         </div>
-        <Figure label="Prévu" value={t ? fmtInt(t.planned) : '…'} hint={t ? `${t.directions} direction(s)` : undefined} />
+        <Figure label="Prévu" value={t ? fmtInt(t.planned) : '…'} hint={data ? `${data.byDirection.filter((d) => d.lines > 0).length} direction(s) au plan` : undefined} />
         <Figure label="Fait" value={t ? fmtInt(t.done) : '…'} tone="success" hint="sorties validées sur le plan" />
         <Figure label="Reste à affecter" value={t ? fmtInt(t.remaining) : '…'} />
         <Figure label="Hors plan" value={t ? fmtInt(t.outOfPlan) : '…'} hint="sorties non prévues" />
@@ -153,7 +153,7 @@ export function AllocationsPage() {
               <Card key={d.directionId} className="gap-0 overflow-hidden py-0 print:break-inside-avoid">
                 <button
                   type="button"
-                  className="grid w-full grid-cols-[20px_minmax(0,1fr)] items-center gap-3 p-4 text-left hover:bg-muted/40 md:grid-cols-[20px_minmax(0,1.4fr)_minmax(0,1fr)_repeat(4,80px)]"
+                  className="grid w-full grid-cols-[20px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 p-4 text-left hover:bg-muted/40 xl:grid-cols-[20px_minmax(0,1.4fr)_minmax(160px,1fr)_repeat(4,76px)]"
                   onClick={() => setOpen((o) => ({ ...o, [d.directionId]: !expanded }))}
                   aria-expanded={expanded}
                 >
@@ -161,9 +161,12 @@ export function AllocationsPage() {
                   <span>
                     <span className="block font-medium">{d.name}</span>
                     <span className="block text-xs text-muted-foreground">{d.department}</span>
+                    <span className="mt-1 block text-xs text-muted-foreground xl:hidden">
+                      Prévu {fmtInt(d.planned)} · fait {fmtInt(d.done)} · reste {fmtInt(d.remaining)}{d.outOfPlan ? ` · hors plan ${fmtInt(d.outOfPlan)}` : ''}
+                    </span>
                   </span>
-                  <span className="col-span-2 flex items-center gap-2 md:col-span-1">
-                    <Progress rate={d.rate} />
+                  <span className="col-start-2 flex items-center gap-2 xl:col-start-auto">
+                    <Progress rate={d.rate} className="min-w-0 flex-1" />
                     <span className="w-16 shrink-0 text-right text-sm font-semibold tabular-nums">{pct(d.rate)}</span>
                   </span>
                   <Stat label="Prévu" value={d.planned} />
@@ -196,7 +199,7 @@ export function AllocationsPage() {
                               {l.excess > 0 && <span className="ml-1 text-xs text-warning">(+{l.excess})</span>}
                             </TableCell>
                             <TableCell className="text-right tabular-nums">{fmtInt(l.remaining)}</TableCell>
-                            <TableCell><div className="flex items-center gap-2"><Progress rate={l.rate} /><span className="w-14 shrink-0 text-right text-xs tabular-nums">{pct(l.rate)}</span></div></TableCell>
+                            <TableCell><div className="flex min-w-36 items-center gap-2"><Progress rate={l.rate} className="min-w-0 flex-1" /><span className="w-14 shrink-0 text-right text-xs tabular-nums">{pct(l.rate)}</span></div></TableCell>
                             <TableCell className="max-w-56 truncate text-sm text-muted-foreground" title={l.observation ?? ''}>{l.observation}</TableCell>
                             <TableCell className="pr-4 print:hidden">
                               <Can permission="allocations.manage">
@@ -252,7 +255,7 @@ export function AllocationsPage() {
 
 function Stat({ label, value, className }: { label: string; value: number; className?: string }) {
   return (
-    <span className="hidden text-right md:block">
+    <span className="hidden text-right xl:block">
       <span className="block text-[11px] text-muted-foreground">{label}</span>
       <span className={cn('block text-sm font-semibold tabular-nums', className)}>{fmtInt(value)}</span>
     </span>
@@ -320,7 +323,7 @@ function AddDialog({ open, onOpenChange, year, directions, defaultDirection, onS
               <ArticlePicker onSelect={setArticle} placeholder="Rechercher un article (code, désignation, marque)..." />
             )}
           </FormField>
-          <div className="grid gap-4 sm:grid-cols-[140px_minmax(0,1fr)]">
+          <div className="grid gap-4 sm:grid-cols-[180px_minmax(0,1fr)]">
             <FormField id="alloc-qty" label={`Quantité prévue${article ? ` (${article.unitOfMeasure.abbreviation})` : ''}`} required>
               <Input id="alloc-qty" type="number" min={1} step={1} value={quantity} onChange={(e) => setQuantity(e.target.value)} />
             </FormField>

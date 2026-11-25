@@ -4,7 +4,6 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { cn } from '@/lib/utils';
 
 interface Props {
   open: boolean;
@@ -43,12 +42,13 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
         <AlertDialogFooter>
           <AlertDialogCancel disabled={busy}>Annuler</AlertDialogCancel>
           <AlertDialogAction
+            // La variante (et non une classe) : Slot concatène les classes sans les fusionner
+            variant={destructive ? 'destructive' : 'default'}
             disabled={busy}
             onClick={(e) => {
               e.preventDefault();
               void run();
             }}
-            className={cn(destructive && 'bg-destructive text-white hover:bg-destructive/90')}
           >
             {busy && <Loader2 className="animate-spin" />} {confirmLabel}
           </AlertDialogAction>
