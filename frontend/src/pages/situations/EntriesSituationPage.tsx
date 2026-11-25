@@ -12,7 +12,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { useReferentialOptions } from '@/hooks/useReferentialOptions';
 import { api, getErrorMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { BudgetPill, Figure, PeriodFields, ViewTabs, currentMonth, fmtInt, fmtMoney, frDateTime, periodText } from './common';
+import { BudgetPill, Figure, PeriodFields, ViewTabs, currentExercise, fmtInt, fmtMoney, frDateTime, periodText } from './common';
 
 interface EntriesSituation {
   totals: { vouchers: number; lines: number; articles: number; suppliers: number; quantity: number; amount: number | null; unpricedLines: number };
@@ -28,7 +28,7 @@ const ALL = 'TOUS';
 /** Situation des entrées de l'espace : réceptions de la période par article, par fournisseur et en détail. */
 export function EntriesSituationPage() {
   const options = useReferentialOptions();
-  const [{ from, to }, setPeriod] = useState(currentMonth);
+  const [{ from, to }, setPeriod] = useState(currentExercise);
   const [category, setCategory] = useState(ALL);
   const [supplier, setSupplier] = useState(ALL);
   const [view, setView] = useState<View>('articles');

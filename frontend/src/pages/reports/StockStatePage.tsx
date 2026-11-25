@@ -16,7 +16,8 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { useDebounce } from '@/hooks/useDebounce';
 import { useReferentialOptions } from '@/hooks/useReferentialOptions';
 import { api, getErrorMessage } from '@/lib/api';
-import { BudgetPill } from '@/pages/situations/common';
+import { BudgetPill, useExerciseYears } from '@/pages/situations/common';
+import { useCurrentBudget } from '@/contexts/BudgetContext';
 import { cn } from '@/lib/utils';
 import type { PageMeta } from '@/types/auth';
 import { STOCK_STATE_LABELS, type StockState } from '@/types/stock';
@@ -24,19 +25,21 @@ import { STOCK_STATE_LABELS, type StockState } from '@/types/stock';
 export interface StockStateRow {
   articleId: string; code: string; designation: string; nature: string; status: string; categoryName: string; unit: string;
   initialStock: number; openingStock: number; totalEntries: number; totalExits: number; totalAdjustments: number;
-  availableStock: number; minThreshold: number; criticalThreshold: number; stockState: StockState;
+  availableStock: number; carryOverLeft: number; periodRemainder: number; minThreshold: number; criticalThreshold: number; stockState: StockState;
 }
 interface StockStateResult {
   data: StockStateRow[];
   meta: PageMeta;
   totals: {
     initialStock: number; openingStock: number; totalEntries: number; totalExits: number; totalAdjustments: number; availableStock: number;
+    carryOverLeft: number; periodRemainder: number;
     byState: Record<StockState, number>;
   };
   period: { from: string | null; to: string | null } | null;
 }
 
 const ALL = 'TOUS';
+const FREE = 'LIBRE';
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 
 /**
@@ -58,10 +61,20 @@ export function StockStatePage() {
   const [status, setStatus] = useState('ACTIF');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  // Exercice (année civile) par défaut ; « Période libre » pour des dates quelconques
+  const budget = useCurrentBudget();
+  const years = useExerciseYears();
+  const [year, setYear] = useState(String(new Date().getFullYear()));
+  const free = year === FREE;
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
   const debounced = useDebounce(search);
-  const withPeriod = !!(from || to);
+  const withPeriod = !free || !!(from || to);
+  /** Lecture « exercice » du budget d'investissement : acquisitions de l'année et reliquat antérieur séparés */
+  const biYear = !free && budget === 'INVESTISSEMENT';
+  const openingLabel = !withPeriod ? 'Stock initial' : biYear ? 'Reliquat antérieur' : !free ? `Report au 01/01/${year}` : 'Stock début';
+  const closingLabel = free ? 'Disponible' : `Stock au 31/12/${year}`;
+  const cols = biYear ? 13 : 11;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -74,8 +87,9 @@ export function StockStatePage() {
           nature: nature === ALL ? undefined : nature,
           stockState: state === ALL ? undefined : state,
           status,
-          from: from || undefined,
-          to: to || undefined,
+          year: free ? undefined : year,
+          from: free ? from || undefined : undefined,
+          to: free ? to || undefined : undefined,
         },
       });
       setResult(data);
@@ -84,18 +98,20 @@ export function StockStatePage() {
     } finally {
       setLoading(false);
     }
-  }, [page, pageSize, debounced, category, nature, state, status, from, to]);
+  }, [page, pageSize, debounced, category, nature, state, status, from, to, year, free]);
 
   useEffect(() => {
     void load();
   }, [load]);
-  useEffect(() => setPage(1), [debounced, category, nature, state, status, from, to, pageSize]);
+  useEffect(() => setPage(1), [debounced, category, nature, state, status, from, to, year, pageSize]);
   useEffect(() => {
     api.get<{ data: { ok: boolean; checkedArticles: number; anomalies: unknown[] } }>('/stock/integrity').then((r) => setIntegrity(r.data.data)).catch(() => undefined);
   }, []);
 
   const t = result?.totals;
-  const periodLabel = result?.period
+  const periodLabel = !free
+    ? `exercice ${year}`
+    : result?.period
     ? `du ${result.period.from ? frDate(result.period.from) : 'début'} au ${result.period.to ? frDate(result.period.to) : "aujourd'hui"}`
     : `au ${new Date().toLocaleDateString('fr-FR')}`;
 
@@ -103,14 +119,20 @@ export function StockStatePage() {
     <>
       <PageHeader
         title="Situation du stock"
-        description={`Stock disponible = stock initial + entrées − sorties ± ajustements, ${periodLabel}. Mouvements annulés exclus.`}
+        description={
+          free
+            ? `Stock disponible = stock initial + entrées − sorties ± ajustements, ${periodLabel}. Mouvements annulés exclus.`
+            : biYear
+              ? `Exercice ${year} : l'exercice d'investissement se clôture au 31/12. Les acquisitions de l'année sont suivies à part du reliquat des exercices antérieurs, que les sorties consomment en premier.`
+              : `Exercice ${year} : le stock au 31/12/${Number(year) - 1} est reporté en ouverture, et le stock au 31/12/${year} sera reporté sur ${Number(year) + 1}.`
+        }
         actions={
           <div className="flex gap-2 print:hidden">
             <Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={cn(loading && 'animate-spin')} /> Actualiser</Button>
             <ExportMenu
               path="/reports/stock-state"
               fileName="situation-du-stock"
-              params={{ search: debounced, categoryId: category === ALL ? undefined : category, nature: nature === ALL ? undefined : nature, stockState: state === ALL ? undefined : state, status, from, to }}
+              params={{ search: debounced, categoryId: category === ALL ? undefined : category, nature: nature === ALL ? undefined : nature, stockState: state === ALL ? undefined : state, status, year: free ? undefined : year, from: free ? from : undefined, to: free ? to : undefined }}
             />
             <Button variant="outline" onClick={() => window.print()}><Printer /> Imprimer</Button>
           </div>
@@ -164,11 +186,23 @@ export function StockStatePage() {
             </Select>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 text-sm">
-            <span className="text-muted-foreground">Période : du</span>
-            <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" aria-label="Date de début" />
-            <span className="text-muted-foreground">au</span>
-            <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" aria-label="Date de fin" />
-            {withPeriod && <Button variant="ghost" size="sm" onClick={() => { setFrom(''); setTo(''); }}>Effacer la période</Button>}
+            <span className="text-muted-foreground">Exercice</span>
+            <Select value={year} onValueChange={setYear}>
+              <SelectTrigger className="w-40" aria-label="Exercice"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {years.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
+                <SelectItem value={FREE}>Période libre</SelectItem>
+              </SelectContent>
+            </Select>
+            {free && (
+              <>
+                <span className="ml-2 text-muted-foreground">du</span>
+                <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" aria-label="Date de début" />
+                <span className="text-muted-foreground">au</span>
+                <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" aria-label="Date de fin" />
+                {(from || to) && <Button variant="ghost" size="sm" onClick={() => { setFrom(''); setTo(''); }}>Effacer la période</Button>}
+              </>
+            )}
           </div>
         </div>
 
@@ -184,18 +218,20 @@ export function StockStatePage() {
                 <TableHead>Désignation</TableHead>
                 <TableHead>Catégorie</TableHead>
                 <TableHead>Unité</TableHead>
-                <TableHead className="text-right">{withPeriod ? 'Stock début' : 'Stock initial'}</TableHead>
-                <TableHead className="text-right">Entrées</TableHead>
+                <TableHead className="text-right">{openingLabel}</TableHead>
+                <TableHead className="text-right">{biYear ? `Acquisitions ${year}` : 'Entrées'}</TableHead>
                 <TableHead className="text-right">Sorties</TableHead>
                 <TableHead className="text-right">Ajustements</TableHead>
-                <TableHead className="text-right">Disponible</TableHead>
+                <TableHead className="text-right">{closingLabel}</TableHead>
+                {biYear && <TableHead className="text-right">Reste de l'exercice {year}</TableHead>}
+                {biYear && <TableHead className="text-right">Reliquat restant</TableHead>}
                 <TableHead className="text-right">Seuil min.</TableHead>
                 <TableHead className="pr-4">État</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading && !result
-                ? Array.from({ length: 10 }, (_, i) => <TableRow key={i}><TableCell colSpan={11} className="pl-4"><Skeleton className="h-6 w-full" /></TableCell></TableRow>)
+                ? Array.from({ length: 10 }, (_, i) => <TableRow key={i}><TableCell colSpan={cols} className="pl-4"><Skeleton className="h-6 w-full" /></TableCell></TableRow>)
                 : result?.data.map((r) => (
                     <TableRow key={r.articleId} className={cn(r.status === 'INACTIF' && 'opacity-60')}>
                       <TableCell className="pl-4 font-mono text-xs">
@@ -209,12 +245,14 @@ export function StockStatePage() {
                       <TableCell className="text-right text-destructive tabular-nums">{r.totalExits ? `−${r.totalExits}` : '0'}</TableCell>
                       <TableCell className="text-right tabular-nums">{signed(r.totalAdjustments)}</TableCell>
                       <TableCell className="text-right font-semibold tabular-nums">{r.availableStock}</TableCell>
+                      {biYear && <TableCell className="text-right tabular-nums">{r.periodRemainder}</TableCell>}
+                      {biYear && <TableCell className="text-right text-muted-foreground tabular-nums">{r.carryOverLeft}</TableCell>}
                       <TableCell className="text-right text-muted-foreground tabular-nums">{r.minThreshold}</TableCell>
                       <TableCell className="pr-4"><StockStateBadge state={r.stockState} /></TableCell>
                     </TableRow>
                   ))}
               {result && result.data.length === 0 && (
-                <TableRow><TableCell colSpan={11} className="py-10 text-center text-muted-foreground">Aucun article ne correspond aux critères</TableCell></TableRow>
+                <TableRow><TableCell colSpan={cols} className="py-10 text-center text-muted-foreground">Aucun article ne correspond aux critères</TableCell></TableRow>
               )}
             </TableBody>
             {t && result!.data.length > 0 && (
@@ -226,6 +264,8 @@ export function StockStatePage() {
                   <TableCell className="text-right text-destructive tabular-nums">−{t.totalExits}</TableCell>
                   <TableCell className="text-right tabular-nums">{signed(t.totalAdjustments)}</TableCell>
                   <TableCell className="text-right tabular-nums">{t.availableStock}</TableCell>
+                  {biYear && <TableCell className="text-right tabular-nums">{t.periodRemainder}</TableCell>}
+                  {biYear && <TableCell className="text-right tabular-nums">{t.carryOverLeft}</TableCell>}
                   <TableCell colSpan={2} className="pr-4 text-xs font-normal text-muted-foreground">
                     {(Object.keys(t.byState) as StockState[]).filter((s) => t.byState[s]).map((s) => `${t.byState[s]} ${STOCK_STATE_LABELS[s].toLowerCase()}`).join(' · ')}
                   </TableCell>

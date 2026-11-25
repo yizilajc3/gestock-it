@@ -162,6 +162,36 @@ describe("Situations d'état", () => {
     expect(period.body.data).toMatchObject({ opening: 15, closing: 10, totals: { entries: 0, exits: 4, adjustments: -1 } });
   });
 
+  it("exercice : BE reporte le stock de fin d'année, BI sépare acquisitions de l'année et reliquat", async () => {
+    const a = await article('INVESTISSEMENT', 0, { designation: `Exercice ${fx.s}` });
+    await entry([{ articleId: a.id, quantity: 10 }], undefined, '2025-06-01T10:00:00.000Z');
+    await exit([{ articleId: a.id, quantity: 4 }], undefined, '2026-03-01T10:00:00.000Z');
+    await entry([{ articleId: a.id, quantity: 5 }], undefined, '2026-04-01T10:00:00.000Z');
+    const state = async (year: number) => {
+      const r = await request(app).get('/api/stock/state').query({ year, budget: 'INVESTISSEMENT', search: `Exercice ${fx.s}` }).set(bearer(admin));
+      expect(r.status).toBe(200);
+      return r.body;
+    };
+    const y2025 = await state(2025);
+    expect(y2025.period).toEqual({ from: '2025-01-01', to: '2025-12-31' });
+    expect(y2025.data[0]).toMatchObject({ openingStock: 0, totalEntries: 10, totalExits: 0, availableStock: 10, periodRemainder: 10, carryOverLeft: 0 });
+    const y2026 = await state(2026);
+    // Ouverture 2026 = clôture 2025 (report) ; les 4 sorties consomment d'abord le reliquat de 2025
+    expect(y2026.data[0]).toMatchObject({ openingStock: 10, totalEntries: 5, totalExits: 4, availableStock: 11, carryOverLeft: 6, periodRemainder: 5 });
+    expect(y2026.totals).toMatchObject({ carryOverLeft: 6, periodRemainder: 5 });
+
+    const xlsx = await request(app).get('/api/reports/stock-state.xlsx').query({ year: 2026, budget: 'INVESTISSEMENT', search: `Exercice ${fx.s}` })
+      .set(bearer(admin)).buffer(true).parse((r, cb) => { const d: Buffer[] = []; r.on('data', (c: Buffer) => d.push(c)); r.on('end', () => cb(null, Buffer.concat(d))); });
+    expect(xlsx.headers['content-disposition']).toBe('attachment; filename="situation-du-stock-bi-exercice-2026.xlsx"');
+    const ExcelJS = (await import('exceljs')).default;
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(xlsx.body as Buffer);
+    const ws = wb.worksheets[0];
+    expect(String(ws.getCell(1, 1).value)).toMatch(/Situation du stock - exercice 2026$/);
+    const headers = (ws.getRow(4).values as unknown[]).slice(1);
+    expect(headers).toEqual(expect.arrayContaining(['Reliquat antérieur', 'Acquisitions 2026', 'Stock au 31/12/2026', "Reste de l'exercice 2026", 'Reliquat restant']));
+  });
+
   it('exporte les situations en Excel avec le budget dans le nom et le sous-titre', async () => {
     const res = await request(app).get('/api/reports/situations/exits.xlsx').query({ budget: 'EXPLOITATION', from: '2026-01-01', to: '2026-01-31' })
       .set(bearer(admin)).buffer(true).parse((r, cb) => { const d: Buffer[] = []; r.on('data', (c: Buffer) => d.push(c)); r.on('end', () => cb(null, Buffer.concat(d))); });

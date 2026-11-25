@@ -17,6 +17,8 @@ export const stockStateQuery = paginationSchema.extend({
   /** Journées locales de l'organisation, bornes incluses */
   from: localDateParam('début'),
   to: localDateParam('fin'),
+  /** Exercice (année civile) : remplace from / to par le 1er janvier et le 31 décembre */
+  year: z.coerce.number().int().min(2000, 'Exercice invalide').max(2100, 'Exercice invalide').optional(),
   sort: z.enum(['code', 'designation', 'category', 'available']).default('designation'),
   order: z.enum(['asc', 'desc']).default('asc'),
   pageSize: z.coerce.number().int().min(1).max(1000).default(50),
@@ -39,6 +41,13 @@ export interface StockStateRow {
   totalAdjustments: number;
   /** Stock disponible à la fin de la période (actuel sans période) */
   availableStock: number;
+  /**
+   * Répartition du stock de clôture (lecture « exercice » du budget d'investissement) :
+   * les sorties consomment d'abord le reliquat des exercices antérieurs (stock d'ouverture).
+   */
+  carryOverLeft: number;
+  /** Reste des acquisitions de la période (stock de clôture − reliquat restant) */
+  periodRemainder: number;
   minThreshold: number;
   criticalThreshold: number;
   stockState: StockState;
@@ -58,6 +67,7 @@ export interface StockStateRow {
  */
 export async function stockState(q: StockStateQuery) {
   // Journées LOCALES de l'organisation : « au 15/11 » = jusqu'au 15/11 à 23:59:59 heure locale
+  if (q.year) q = { ...q, from: `${q.year}-01-01`, to: `${q.year}-12-31` };
   const range = await localDayRange(q.from, q.to);
   const from = range?.gte ?? new Date(0);
   const to = range?.lte ?? new Date('9999-12-31T00:00:00Z');
@@ -116,13 +126,20 @@ export async function stockState(q: StockStateQuery) {
         LEFT JOIN agg g ON g.article_id = a.id
        ${conditions.length ? Prisma.sql`WHERE ${Prisma.join(conditions, ' AND ')}` : Prisma.empty}
     ),
-    stated AS (
+    split AS (
       SELECT article_rows.*,
+             -- Les sorties nettes (sorties - régularisations) consomment d'abord le reliquat d'ouverture
+             GREATEST(0, LEAST(available_stock, opening_stock - GREATEST(0, total_exits - total_adjustments))) AS carry_over_left
+        FROM article_rows
+    ),
+    stated AS (
+      SELECT split.*,
+             available_stock - carry_over_left AS period_remainder,
              CASE WHEN available_stock <= 0 THEN 'RUPTURE'
                   WHEN available_stock <= critical_threshold THEN 'CRITIQUE'
                   WHEN available_stock <= min_threshold THEN 'FAIBLE'
                   ELSE 'NORMAL' END AS stock_state
-        FROM article_rows
+        FROM split
     )`;
   const stateFilter = q.stockState ? Prisma.sql`WHERE stock_state = ${q.stockState}` : Prisma.empty;
 
@@ -141,6 +158,8 @@ export async function stockState(q: StockStateQuery) {
              COALESCE(SUM(total_exits), 0) AS total_exits,
              COALESCE(SUM(total_adjustments), 0) AS total_adjustments,
              COALESCE(SUM(available_stock), 0) AS available_stock,
+             COALESCE(SUM(carry_over_left), 0) AS carry_over_left,
+             COALESCE(SUM(period_remainder), 0) AS period_remainder,
              SUM(stock_state = 'RUPTURE') AS rupture,
              SUM(stock_state = 'CRITIQUE') AS critique,
              SUM(stock_state = 'FAIBLE') AS faible,
@@ -163,6 +182,8 @@ export async function stockState(q: StockStateQuery) {
     totalExits: n(r.total_exits),
     totalAdjustments: n(r.total_adjustments),
     availableStock: n(r.available_stock),
+    carryOverLeft: n(r.carry_over_left),
+    periodRemainder: n(r.period_remainder),
     minThreshold: n(r.min_threshold),
     criticalThreshold: n(r.critical_threshold),
     stockState: r.stock_state as StockState,
@@ -178,10 +199,14 @@ export async function stockState(q: StockStateQuery) {
       totalExits: n(totals.total_exits),
       totalAdjustments: n(totals.total_adjustments),
       availableStock: n(totals.available_stock),
+      carryOverLeft: n(totals.carry_over_left),
+      periodRemainder: n(totals.period_remainder),
       byState: { RUPTURE: n(totals.rupture), CRITIQUE: n(totals.critique), FAIBLE: n(totals.faible), NORMAL: n(totals.normal) },
     },
     /** Bornes telles que saisies (AAAA-MM-JJ, dates locales) : affichage sans décalage de fuseau */
     period: q.from || q.to ? { from: q.from ?? null, to: q.to ?? null } : null,
+    /** Exercice demandé (année civile) */
+    year: q.year ?? null,
   };
 }
 

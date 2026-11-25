@@ -5,6 +5,8 @@ import { AppError } from '../../utils/AppError';
 import { budgetParam } from '../../utils/budget';
 import { localDateParam, localDayRange } from '../../utils/localDays';
 import { optionalUuid } from '../../utils/schemas';
+import { localDate } from '../analytics/period';
+import { getSetting } from '../settings/settings.service';
 
 /**
  * Situations d'état d'un espace (budget) sur une période, calculées depuis les bons VALIDÉS
@@ -295,4 +297,15 @@ export async function articleCard(articleId: string, q: z.infer<typeof articleCa
     closing: balance,
     rows,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Exercices disponibles (années civiles ayant des bons, plus l'année en cours)
+// ---------------------------------------------------------------------------
+export async function exerciseYears() {
+  const tz = String(await getSetting('app.timezone'));
+  const [first] = await prisma.$queryRaw<{ d: Date | null }[]>`SELECT MIN(movement_date) AS d FROM stock_movements`;
+  const current = Number(localDate(tz, new Date()).slice(0, 4));
+  const start = first?.d ? Math.min(current, Number(localDate(tz, new Date(first.d)).slice(0, 4))) : current;
+  return Array.from({ length: current - start + 1 }, (_, i) => current - i);
 }

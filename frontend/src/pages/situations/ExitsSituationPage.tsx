@@ -13,7 +13,7 @@ import { useOrgTree } from '@/hooks/useOrgTree';
 import { useReferentialOptions } from '@/hooks/useReferentialOptions';
 import { api, getErrorMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { BudgetPill, Figure, PeriodFields, ViewTabs, currentMonth, fmtInt, frDateTime, periodText } from './common';
+import { BudgetPill, Figure, PeriodFields, ViewTabs, currentExercise, fmtInt, frDateTime, periodText } from './common';
 
 interface OrgRow { id: string; name: string; quantity: number; vouchers: number; articles: number; beneficiaries: number }
 interface ExitsSituation {
@@ -33,7 +33,7 @@ const ALL = 'TOUS';
 export function ExitsSituationPage() {
   const options = useReferentialOptions();
   const { tree } = useOrgTree(false);
-  const [{ from, to }, setPeriod] = useState(currentMonth);
+  const [{ from, to }, setPeriod] = useState(currentExercise);
   const [category, setCategory] = useState(ALL);
   const [direction, setDirection] = useState(ALL);
   const [view, setView] = useState<View>('articles');

@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCurrentBudget } from '@/contexts/BudgetContext';
@@ -14,6 +15,7 @@ export const fmtMoney = (n: number | null | undefined) =>
   n === null || n === undefined ? '—' : n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function periodText(from: string, to: string) {
+  if (from && to && from.slice(0, 4) === to.slice(0, 4) && from.endsWith('-01-01') && to.endsWith('-12-31')) return `exercice ${from.slice(0, 4)}`;
   if (from && to) return `du ${frDate(from)} au ${frDate(to)}`;
   if (from) return `depuis le ${frDate(from)}`;
   if (to) return `jusqu'au ${frDate(to)}`;
@@ -27,6 +29,12 @@ export function currentMonth() {
   return { from: ymd(new Date(d.getFullYear(), d.getMonth(), 1)), to: ymd(d) };
 }
 
+/** Exercice en cours : du 1er janvier au 31 décembre de l'année courante. */
+export function currentExercise() {
+  const y = new Date().getFullYear();
+  return { from: `${y}-01-01`, to: `${y}-12-31` };
+}
+
 /** Pastille de l'espace courant (rappel sur chaque situation et à l'impression). */
 export function BudgetPill({ className }: { className?: string }) {
   const b = useCurrentBudget();
@@ -37,10 +45,31 @@ export function BudgetPill({ className }: { className?: string }) {
   );
 }
 
+/** Exercices disponibles (années civiles), du plus récent au plus ancien. */
+export function useExerciseYears() {
+  const [years, setYears] = useState<number[]>([new Date().getFullYear()]);
+  useEffect(() => {
+    let alive = true;
+    api.get<{ data: number[] }>('/situations/years').then((r) => alive && r.data.data.length && setYears(r.data.data)).catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
+  return years;
+}
+
 export function PeriodFields({ from, to, onChange }: { from: string; to: string; onChange: (from: string, to: string) => void }) {
+  const years = useExerciseYears();
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-sm">
-      <span className="text-muted-foreground">Période : du</span>
+      <span className="text-muted-foreground">Exercice</span>
+      {years.map((y) => {
+        const active = from === `${y}-01-01` && to === `${y}-12-31`;
+        return (
+          <Button key={y} type="button" size="sm" variant={active ? 'default' : 'outline'} className="h-8" onClick={() => onChange(`${y}-01-01`, `${y}-12-31`)}>
+            {y}
+          </Button>
+        );
+      })}
+      <span className="ml-2 text-muted-foreground">ou du</span>
       <Input type="date" value={from} onChange={(e) => onChange(e.target.value, to)} className="w-40" aria-label="Date de début" />
       <span className="text-muted-foreground">au</span>
       <Input type="date" value={to} onChange={(e) => onChange(from, e.target.value)} className="w-40" aria-label="Date de fin" />

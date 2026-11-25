@@ -36,7 +36,8 @@ const fr = (d: Date | string) =>
   typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.split('-').reverse().join('/') : new Date(d).toLocaleDateString('fr-FR', { timeZone: 'Africa/Kinshasa' });
 /** Période saisie (journées locales AAAA-MM-JJ) en toutes lettres pour les sous-titres */
 const period = (from?: string, to?: string) =>
-  from && to ? `du ${fr(from)} au ${fr(to)}` : from ? `depuis le ${fr(from)}` : to ? `jusqu'au ${fr(to)}` : null;
+  from && to && from.slice(0, 4) === to.slice(0, 4) && from.endsWith('-01-01') && to.endsWith('-12-31') ? `exercice ${from.slice(0, 4)}`
+  : from && to ? `du ${fr(from)} au ${fr(to)}` : from ? `depuis le ${fr(from)}` : to ? `jusqu'au ${fr(to)}` : null;
 /** Rôles en clair, version courte pour les colonnes */
 const AUDIT_ROLES: Record<string, string> = { SUPER_ADMIN: 'Super Administrateur', ADMIN: 'Administrateur', GESMAT: 'GESMAT' };
 /** Date du jour (AAAA-MM-JJ) dans le fuseau de l'organisation, pour les noms de fichiers */
@@ -68,40 +69,56 @@ exportRoute('/stock-state', ['stock.view'], async (req, res) => {
   const q = stockStateQuery.parse({ ...req.query, page: 1, pageSize: 1000 });
   const result = await stockState({ ...q, pageSize: MAX_ROWS });
   const withPeriod = !!result.period;
-  const when = withPeriod
-    ? `Période du ${result.period!.from ? fr(result.period!.from) : 'début'} au ${result.period!.to ? fr(result.period!.to) : "aujourd'hui"}`
-    : `Situation au ${fr(new Date())}`;
+  const year = result.year;
+  /** Exercice du budget d'investissement : acquisitions de l'année et reliquat antérieur séparés */
+  const biYear = !!year && q.budget === 'INVESTISSEMENT';
+  const when = year
+    ? `Exercice ${year} (du 01/01/${year} au 31/12/${year})`
+    : withPeriod
+      ? `Période du ${result.period!.from ? fr(result.period!.from) : 'début'} au ${result.period!.to ? fr(result.period!.to) : "aujourd'hui"}`
+      : `Situation au ${fr(new Date())}`;
   const subtitle = q.budget ? `${BUDGET_LABELS[q.budget]} - ${when.charAt(0).toLowerCase()}${when.slice(1)}` : when;
   const tag = await budgetFileTag(q.budget);
   const t = result.totals;
+  const openingHeader = !withPeriod ? 'Stock initial' : biYear ? 'Reliquat antérieur' : year ? `Report au 01/01/${year}` : 'Stock début';
   await send(req, res, [{
     name: 'Situation du stock',
-    title: 'Situation du stock',
+    title: year ? `Situation du stock - exercice ${year}` : 'Situation du stock',
     subtitle,
     columns: [
       { header: 'Code', key: 'code', width: 12 },
       { header: 'Désignation', key: 'designation', width: 34 },
       { header: 'Catégorie', key: 'category', width: 22 },
       { header: 'Unité', key: 'unit', width: 8 },
-      { header: withPeriod ? 'Stock début' : 'Stock initial', key: 'initial', width: 11, type: 'int' },
-      { header: 'Entrées', key: 'entries', width: 10, type: 'int' },
+      { header: openingHeader, key: 'initial', width: 13, type: 'int' },
+      { header: biYear ? `Acquisitions ${year}` : 'Entrées', key: 'entries', width: 13, type: 'int' },
       { header: 'Sorties', key: 'exits', width: 10, type: 'int' },
       { header: 'Ajustements', key: 'adjustments', width: 12, type: 'int' },
-      { header: 'Disponible', key: 'available', width: 11, type: 'int' },
+      { header: year ? `Stock au 31/12/${year}` : 'Disponible', key: 'available', width: 14, type: 'int' },
+      ...(biYear
+        ? [
+            { header: `Reste de l'exercice ${year}`, key: 'remainder', width: 16, type: 'int' as const },
+            { header: 'Reliquat restant', key: 'carry', width: 14, type: 'int' as const },
+          ]
+        : []),
       { header: 'Seuil min.', key: 'min', width: 10, type: 'int' },
       { header: 'État', key: 'state', width: 12 },
     ],
     rows: result.data.map((r) => ({
       code: r.code, designation: r.designation, category: r.categoryName, unit: r.unit,
       initial: withPeriod ? r.openingStock : r.initialStock, entries: r.totalEntries, exits: r.totalExits,
-      adjustments: r.totalAdjustments, available: r.availableStock, min: r.minThreshold, state: STATE_LABELS[r.stockState],
+      adjustments: r.totalAdjustments, available: r.availableStock, remainder: r.periodRemainder, carry: r.carryOverLeft,
+      min: r.minThreshold, state: STATE_LABELS[r.stockState],
     })),
     totals: {
       code: 'TOTAL', designation: `${result.meta.total} article(s)`, initial: withPeriod ? t.openingStock : t.initialStock,
       entries: t.totalEntries, exits: t.totalExits, adjustments: t.totalAdjustments, available: t.availableStock,
+      remainder: t.periodRemainder, carry: t.carryOverLeft,
     },
   }],
-  withPeriod ? `situation-du-stock${tag}-${result.period!.from ?? 'debut'}-au-${result.period!.to ?? await today()}` : `situation-du-stock${tag}`,
+  year
+    ? `situation-du-stock${tag}-exercice-${year}`
+    : withPeriod ? `situation-du-stock${tag}-${result.period!.from ?? 'debut'}-au-${result.period!.to ?? await today()}` : `situation-du-stock${tag}`,
   `situation du stock (${subtitle.charAt(0).toLowerCase()}${subtitle.slice(1)})`, !withPeriod);
 });
 
