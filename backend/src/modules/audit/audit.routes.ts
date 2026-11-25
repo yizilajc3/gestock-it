@@ -32,7 +32,7 @@ export const ACTION_LABELS: Record<AuditAction, string> = {
 };
 export const CATEGORY_LABELS: Record<AuditCategory, string> = {
   AUTHENTIFICATION: 'Authentification', UTILISATEUR: 'Utilisateurs', ORGANISATION: 'Organisation', REFERENTIEL: 'Référentiels',
-  ARTICLE: 'Articles', MOUVEMENT: 'Mouvements', ALERTE: 'Alertes', PARAMETRE: 'Paramètres', RAPPORT: 'Rapports', SYSTEME: 'Système',
+  ARTICLE: 'Articles', MOUVEMENT: 'Mouvements', ALERTE: 'Alertes', PARAMETRE: 'Paramètres', RAPPORT: 'Rapports', SYSTEME: 'Système', AFFECTATION: 'Affectations',
 };
 
 /** Vues prédéfinies des écrans d'audit. */

@@ -17,6 +17,7 @@ import { getSetting } from '../settings/settings.service';
 import { stockState, stockStateQuery } from '../stock/stock.service';
 import { toExcel, toPdf, type Sheet } from './export';
 import { BUDGET_LABELS, budgetFileTag } from '../../utils/budget';
+import { allocationIndicator, allocationQuery } from '../allocations/allocations.service';
 import {
   articleCard, articleCardQuery, entriesSituation, entriesSituationQuery, exitsSituation, exitsSituationQuery,
 } from '../situations/situations.service';
@@ -409,4 +410,49 @@ exportRoute('/situations/article/:id', ['stock.view'], async (req, res) => {
     rows: [{ party: c.period?.from ? 'Stock au début de la période' : 'Stock initial', balance: c.opening }, ...c.rows],
     totals: { party: 'Stock en fin de période', balance: c.closing },
   }], await situationFile(`fiche-de-stock-${a.code.toLowerCase()}`, undefined, q.from, q.to), `fiche de stock ${a.code}`, false);
+});
+
+// ---------------------------------------------------------------------------
+// Indicateur des affectations : prévu / fait par direction
+// ---------------------------------------------------------------------------
+exportRoute('/allocations', ['stock.view'], async (req, res) => {
+  const q = allocationQuery.parse(req.query);
+  const s = await allocationIndicator(q);
+  const subtitle = [q.budget && BUDGET_LABELS[q.budget], `exercice ${q.year}`, `taux de réalisation ${s.totals.rate ?? 0} %`].filter(Boolean).join(', ');
+  const sub = subtitle.charAt(0).toUpperCase() + subtitle.slice(1);
+  const pct = (r: number | null) => (r === null ? '' : `${String(r).replace('.', ',')} %`);
+  const t = s.totals;
+  await send(req, res, [
+    {
+      name: 'Par direction', title: `Affectations prévues et faites - exercice ${q.year}`, subtitle: sub,
+      columns: [
+        { header: 'Direction', key: 'name', width: 32 }, { header: 'Département', key: 'department', width: 24 },
+        { header: 'Prévu', key: 'planned', width: 9, type: 'int' }, { header: 'Fait', key: 'done', width: 9, type: 'int' },
+        { header: 'Reste à affecter', key: 'remaining', width: 14, type: 'int' }, { header: 'Réalisation', key: 'rate', width: 12, align: 'right' },
+        { header: 'Hors plan', key: 'outOfPlan', width: 10, type: 'int' },
+      ],
+      rows: s.byDirection.map((d) => ({ ...d, rate: pct(d.rate) })),
+      totals: { name: 'TOTAL', planned: t.planned, done: t.done, remaining: t.remaining, rate: pct(t.rate), outOfPlan: t.outOfPlan },
+    },
+    {
+      name: 'Détail', title: 'Détail du plan d’affectation', subtitle: sub,
+      columns: [
+        { header: 'Direction', key: 'direction', width: 28 }, { header: 'Code', key: 'code', width: 11 },
+        { header: 'Article', key: 'designation', width: 32 }, { header: 'Unité', key: 'unit', width: 7 },
+        { header: 'Prévu', key: 'planned', width: 9, type: 'int' }, { header: 'Fait', key: 'done', width: 9, type: 'int' },
+        { header: 'Reste', key: 'remaining', width: 9, type: 'int' }, { header: 'Dépassement', key: 'excess', width: 12, type: 'int' },
+        { header: 'Réalisation', key: 'rate', width: 12, align: 'right' }, { header: 'Observation', key: 'observation', width: 24 },
+      ],
+      rows: s.byDirection.flatMap((d) => d.items.map((l) => ({ ...l, rate: pct(l.rate), observation: l.observation ?? '' }))),
+    },
+    {
+      name: 'Hors plan', title: 'Sorties hors plan d’affectation', subtitle: sub,
+      columns: [
+        { header: 'Direction', key: 'direction', width: 30 }, { header: 'Code', key: 'code', width: 11 },
+        { header: 'Article', key: 'designation', width: 34 }, { header: 'Unité', key: 'unit', width: 7 },
+        { header: 'Quantité sortie', key: 'done', width: 14, type: 'int' }, { header: 'Bons', key: 'vouchers', width: 8, type: 'int' },
+      ],
+      rows: s.outOfPlan,
+    },
+  ], `affectations${await budgetFileTag(q.budget)}-exercice-${q.year}`, `affectations prévues et faites (${sub.charAt(0).toLowerCase()}${sub.slice(1)})`, false);
 });

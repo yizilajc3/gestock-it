@@ -33,6 +33,7 @@ export const PERMISSIONS = {
   EXITS_CREATE: { code: 'exits.create', module: 'Mouvements', description: 'Enregistrer des sorties de stock' },
   ADJUSTMENTS_CREATE: { code: 'adjustments.create', module: 'Mouvements', description: 'Effectuer des inventaires et régularisations' },
   MOVEMENTS_CANCEL: { code: 'movements.cancel', module: 'Mouvements', description: 'Annuler un mouvement (avec justification)' },
+  ALLOCATIONS_MANAGE: { code: 'allocations.manage', module: 'Affectations', description: "Gérer le plan d'affectation (prévu par direction)" },
   VOUCHERS_VIEW: { code: 'vouchers.view', module: 'Mouvements', description: "Consulter et télécharger les bons d'entrée et de sortie" },
 
   // Organisation
@@ -103,6 +104,7 @@ export const ROLE_PERMISSIONS: Record<RoleCode, PermissionCode[]> = {
     'adjustments.create',
     'movements.cancel',
     'beneficiaries.manage',
+    'allocations.manage',
   ],
 };
 

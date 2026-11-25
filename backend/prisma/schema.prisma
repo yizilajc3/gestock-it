@@ -96,6 +96,7 @@ enum AuditCategory {
   PARAMETRE
   RAPPORT
   SYSTEME
+  AFFECTATION
 }
 
 enum AuditAction {
@@ -181,13 +182,15 @@ model User {
   role      Role  @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   createdBy User? @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: Restrict)
 
-  createdUsers        User[]          @relation("UserCreatedBy")
+  createdUsers        User[]           @relation("UserCreatedBy")
   sessions            UserSession[]
   notifications       Notification[]
-  createdArticles     Article[]       @relation("ArticleCreatedBy")
-  updatedArticles     Article[]       @relation("ArticleUpdatedBy")
-  createdMovements    StockMovement[] @relation("MovementCreatedBy")
-  cancelledMovements  StockMovement[] @relation("MovementCancelledBy")
+  createdArticles     Article[]        @relation("ArticleCreatedBy")
+  updatedArticles     Article[]        @relation("ArticleUpdatedBy")
+  createdAllocations  AllocationPlan[] @relation("AllocationCreatedBy")
+  updatedAllocations  AllocationPlan[] @relation("AllocationUpdatedBy")
+  createdMovements    StockMovement[]  @relation("MovementCreatedBy")
+  cancelledMovements  StockMovement[]  @relation("MovementCancelledBy")
   uploadedAttachments Attachment[]
   auditLogs           AuditLog[]
   updatedSettings     SystemSetting[]
@@ -253,10 +256,11 @@ model Direction {
   createdAt    DateTime     @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt    DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
 
-  department    Department      @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  units         Unit[]
-  beneficiaries Beneficiary[]
-  movements     StockMovement[]
+  department      Department       @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  units           Unit[]
+  beneficiaries   Beneficiary[]
+  movements       StockMovement[]
+  allocationPlans AllocationPlan[]
 
   @@unique([departmentId, name])
   @@index([departmentId])
@@ -456,6 +460,7 @@ model Article {
   movementItems StockMovementItem[]
   alertLogs     AlertLog[]
   auditLogs     AuditLog[]
+  allocations   AllocationPlan[]
 
   @@index([categoryId])
   @@index([brandId])
@@ -561,6 +566,33 @@ model StockMovementItem {
   @@unique([movementId, articleId])
   @@index([articleId])
   @@map("stock_movement_items")
+}
+
+/// Plan d'affectation : quantité d'un article prévue pour une direction sur un exercice
+/// (année civile). Le « fait » se calcule depuis les sorties validées vers cette direction.
+model AllocationPlan {
+  id          String   @id @default(uuid()) @db.Char(36)
+  year        Int
+  articleId   String   @map("article_id") @db.Char(36)
+  directionId String   @map("direction_id") @db.Char(36)
+  /// Quantité prévue, strictement positive (contrainte CHECK)
+  quantity    Int
+  observation String?  @db.Text
+  createdById String?  @map("created_by_id") @db.Char(36)
+  updatedById String?  @map("updated_by_id") @db.Char(36)
+  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  article   Article   @relation(fields: [articleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  direction Direction @relation(fields: [directionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy User?     @relation("AllocationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  updatedBy User?     @relation("AllocationUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: Restrict)
+
+  @@unique([year, articleId, directionId])
+  @@index([year, directionId])
+  @@index([articleId])
+  @@index([directionId])
+  @@map("allocation_plans")
 }
 
 /// Pièces justificatives (factures, bons de livraison...)

@@ -38,7 +38,7 @@ export const ACTION_LABELS: Record<string, string> = {
 };
 const CATEGORY_LABELS: Record<string, string> = {
   AUTHENTIFICATION: 'Authentification', UTILISATEUR: 'Utilisateurs', ORGANISATION: 'Organisation', REFERENTIEL: 'Référentiels',
-  ARTICLE: 'Articles', MOUVEMENT: 'Mouvements', ALERTE: 'Alertes', PARAMETRE: 'Paramètres', RAPPORT: 'Rapports', SYSTEME: 'Système',
+  ARTICLE: 'Articles', MOUVEMENT: 'Mouvements', ALERTE: 'Alertes', PARAMETRE: 'Paramètres', RAPPORT: 'Rapports', SYSTEME: 'Système', AFFECTATION: 'Affectations',
 };
 const VIEW_ACTIONS: Record<AuditView, string[]> = {
   operations: Object.keys(ACTION_LABELS),

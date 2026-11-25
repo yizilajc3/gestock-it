@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowDownToLine, ArrowUpFromLine, Boxes, Layers, OctagonX, Package, RefreshCw, ShoppingCart, TriangleAlert,
+  ArrowDownToLine, ArrowUpFromLine, Boxes, Layers, OctagonX, Package, RefreshCw, ShoppingCart, TriangleAlert, Target,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ChartCard } from '@/components/analytics/ChartCard';
@@ -77,6 +77,13 @@ function Kpi({ label, value, sub, icon: Icon, tone = 'default', to }: {
 export function DashboardPage() {
   const budget = useCurrentBudget();
   const { user, can } = useAuth();
+  // Indicateur des affectations de l'exercice en cours (prévu / fait)
+  const [alloc, setAlloc] = useState<{ planned: number; done: number; rate: number | null; lines: number } | null>(null);
+  useEffect(() => {
+    if (!can('stock.view')) return;
+    api.get<{ data: { totals: { planned: number; done: number; rate: number | null; lines: number } } }>('/allocations', { params: { year: new Date().getFullYear() } })
+      .then((r) => setAlloc(r.data.data.totals)).catch(() => undefined);
+  }, [can]);
   const [period, setPeriod] = useState<PeriodValue>(readPeriod);
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -125,7 +132,9 @@ export function DashboardPage() {
         <div className={cn('grid gap-3 transition-opacity sm:grid-cols-2 xl:grid-cols-4', loading && 'opacity-60')}>
           <Kpi label="Articles en stock (actifs)" value={nf.format(k.totalArticles)} icon={Package} to={can('articles.view') ? '/articles' : undefined} />
           <Kpi label="Quantité totale disponible" value={nf.format(k.totalQuantity)} sub="toutes unités confondues" icon={Boxes} to={can('stock.view') ? '/situations/stock' : undefined} />
-          <Kpi label="Catégories" value={k.categories} icon={Layers} />
+          {alloc && alloc.lines > 0
+            ? <Kpi label={`Affectations ${new Date().getFullYear()}`} value={`${(alloc.rate ?? 0).toLocaleString('fr-FR')} %`} sub={`${nf.format(alloc.done)} fait(s) sur ${nf.format(alloc.planned)} prévu(s)`} icon={Target} tone={(alloc.rate ?? 0) >= 100 ? 'in' : 'default'} to="/situations/affectations" />
+            : <Kpi label="Catégories" value={k.categories} icon={Layers} />}
           <Kpi label={`Entrées · ${data!.period.label.toLowerCase()}`} value={nf.format(k.entries.quantity)} sub={`${k.entries.vouchers} bon(s) d'entrée`} icon={ArrowDownToLine} tone="in" to="/entrees" />
           <Kpi label={`Sorties · ${data!.period.label.toLowerCase()}`} value={nf.format(k.exits.quantity)} sub={`${k.exits.vouchers} bon(s) de sortie`} icon={ArrowUpFromLine} tone="out" to="/sorties" />
           <Kpi label="Articles en rupture" value={k.outOfStock} sub="stock à zéro" icon={OctagonX} tone={k.outOfStock ? 'danger' : 'default'} to="/articles?etat=RUPTURE" />

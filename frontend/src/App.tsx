@@ -24,6 +24,7 @@ import { StockStatePage } from '@/pages/reports/StockStatePage';
 import { EntriesSituationPage } from '@/pages/situations/EntriesSituationPage';
 import { ExitsSituationPage } from '@/pages/situations/ExitsSituationPage';
 import { StockCardPage } from '@/pages/situations/StockCardPage';
+import { AllocationsPage } from '@/pages/situations/AllocationsPage';
 import { ConsumptionPage } from '@/pages/reports/ConsumptionPage';
 import { AlertsPage } from '@/pages/alerts/AlertsPage';
 import { NotificationsPage } from '@/pages/alerts/NotificationsPage';
@@ -54,6 +55,7 @@ const IMPLEMENTED: Record<string, ReactElement> = {
   '/situations/entrees': <EntriesSituationPage />,
   '/situations/sorties': <ExitsSituationPage />,
   '/situations/fiche-stock': <StockCardPage key="picker" />,
+  '/situations/affectations': <AllocationsPage />,
   '/rapports/periodiques': <PeriodicReportsPage />,
   '/alertes/stock-faible': <AlertsPage key="faible" type="STOCK_FAIBLE" />,
   '/alertes/ruptures': <AlertsPage key="rupture" type="RUPTURE" />,
