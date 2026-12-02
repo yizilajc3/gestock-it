@@ -29,3 +29,21 @@ export async function stockFixture(app: Express, saToken: string) {
   const stock = async (articleId: string) => (await prisma.stockBalance.findUniqueOrThrow({ where: { articleId } })).quantity;
   return { category, uom, supplier, dep, dir, unit, service, beneficiary, article, stock, s };
 }
+
+/**
+ * Date de référence (10:00 UTC) dont la fenêtre [jour + before, jour + after] ne contient
+ * encore aucun mouvement : la base de test est conservée d'une exécution à l'autre, et les
+ * totaux des analyses portent sur toute la période, pas seulement sur les données du test.
+ */
+export async function freeWindow(before: number, after: number): Promise<Date> {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const day = new Date(Date.UTC(2001 + Math.floor(Math.random() * 20), 0, 1, 10));
+    day.setUTCDate(day.getUTCDate() + Math.floor(Math.random() * 365));
+    const from = new Date(day);
+    from.setUTCDate(from.getUTCDate() + before - 2); // marge pour les journées locales (fuseau)
+    const to = new Date(day);
+    to.setUTCDate(to.getUTCDate() + after + 2);
+    if ((await prisma.stockMovement.count({ where: { movementDate: { gte: from, lte: to } } })) === 0) return day;
+  }
+  throw new Error('Aucune période libre trouvée dans la base de test');
+}

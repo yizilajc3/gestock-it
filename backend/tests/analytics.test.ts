@@ -4,7 +4,7 @@ import { createApp } from '../src/app';
 import { prisma } from '../src/config/prisma';
 import { resolvePeriod } from '../src/modules/analytics/period';
 import { bearer, createTestUser, loginAs } from './helpers/auth';
-import { stockFixture } from './helpers/stock';
+import { freeWindow, stockFixture } from './helpers/stock';
 
 const app = createApp();
 let sa: string;
@@ -54,8 +54,8 @@ describe('Tableau de bord', () => {
   it('compte entrées et sorties de la période et distingue quantité et nombre de bons', async () => {
     const a = await fx.article(0, `Dash A ${fx.s}`);
     const b = await fx.article(0, `Dash B ${fx.s}`);
-    // Jour unique par exécution : la base de test est conservée entre deux lancements
-    const day = `${2001 + Math.floor(Math.random() * 20)}-${String(1 + Math.floor(Math.random() * 12)).padStart(2, '0')}-${String(1 + Math.floor(Math.random() * 28)).padStart(2, '0')}`;
+    // Jour sans aucun mouvement : la base de test est conservée entre deux lancements
+    const day = (await freeWindow(0, 0)).toISOString().slice(0, 10);
     const post = (path: string, body: object) => request(app).post(`/api/${path}`).set(bearer(gesmat)).send({ movementDate: `${day}T10:00:00Z`, ...body });
     await post('entries', { supplierId: fx.supplier.id, lines: [{ articleId: a.id, quantity: 100 }, { articleId: b.id, quantity: 10 }] });
     // A : 1 bon de 50 unités ; B : 5 bons d'une unité
@@ -95,11 +95,10 @@ describe('Tableau de bord', () => {
 
 describe('Analyse des consommations', () => {
   it('détecte les consommables en forte hausse par rapport à la période précédente', async () => {
-    // Fenêtre unique par exécution : 15 jours [J0, J14], période précédente [J-15, J-1]
-    const year = 2001 + Math.floor(Math.random() * 20);
-    const month = String(2 + Math.floor(Math.random() * 10)).padStart(2, '0');
+    // Fenêtre sans aucun mouvement : 15 jours [J0, J14], période précédente [J-15, J-1], entrée à J-20
+    const base = await freeWindow(-20, 14);
     const d = (day: number) => {
-      const x = new Date(`${year}-${month}-15T10:00:00Z`);
+      const x = new Date(base);
       x.setUTCDate(x.getUTCDate() + day);
       return x.toISOString();
     };
