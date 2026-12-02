@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { MoreHorizontal, Pencil, Plus, Power, PowerOff, RefreshCw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Can } from '@/components/auth/RouteGuards';
@@ -42,6 +42,9 @@ function cellValue(field: string, value: unknown) {
 export function ReferentialPage({ kind }: { kind: keyof typeof REFERENTIAL_PAGES }) {
   const config = REFERENTIAL_PAGES[kind];
   const { can } = useAuth();
+  const navigate = useNavigate();
+  // Fournisseurs : un clic ouvre la fiche (articles et mouvements)
+  const detailHref = (row: Row) => (kind === 'suppliers' && can('articles.view') ? `/fournisseurs/${row.id}` : null);
   const [result, setResult] = useState<Paginated<Row> | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -141,10 +144,18 @@ export function ReferentialPage({ kind }: { kind: keyof typeof REFERENTIAL_PAGES
                     <TableRow key={i}><TableCell colSpan={colCount} className="pl-4"><Skeleton className="h-7 w-full" /></TableCell></TableRow>
                   ))
                 : result?.data.map((row) => (
-                    <TableRow key={row.id} className={cn(row.status === 'INACTIF' && 'opacity-60')}>
+                    <TableRow
+                      key={row.id}
+                      className={cn(row.status === 'INACTIF' && 'opacity-60', detailHref(row) && 'cursor-pointer')}
+                      onClick={() => { const href = detailHref(row); if (href) navigate(href); }}
+                    >
                       {config.columns.map((c, i) => (
                         <TableCell key={c.field} className={cn(i === 0 && 'pl-4', c.mono && 'font-mono text-xs font-medium')}>
-                          <div className={cn(i === 0 && !c.mono && 'font-medium', i === 1 && 'font-medium')}>{cellValue(c.field, row[c.field])}</div>
+                          <div className={cn(i === 0 && !c.mono && 'font-medium', i === 1 && 'font-medium')}>
+                            {i === 1 && detailHref(row)
+                              ? <Link to={detailHref(row)!} className="hover:underline" onClick={(e) => e.stopPropagation()}>{cellValue(c.field, row[c.field])}</Link>
+                              : cellValue(c.field, row[c.field])}
+                          </div>
                           {c.sub && !!row[c.sub] && <div className="line-clamp-1 max-w-sm text-xs font-normal text-muted-foreground">{String(row[c.sub])}</div>}
                         </TableCell>
                       ))}
@@ -156,13 +167,13 @@ export function ReferentialPage({ kind }: { kind: keyof typeof REFERENTIAL_PAGES
                         return (
                           <TableCell key={u.relation} className="text-right tabular-nums">
                             {articlesHref
-                              ? <Link to={articlesHref} className="font-medium text-primary hover:underline" aria-label={`Voir les articles de ${config.describe(row)}`}>{count}</Link>
+                              ? <Link to={articlesHref} className="font-medium text-primary hover:underline" aria-label={`Voir les articles de ${config.describe(row)}`} onClick={(e) => e.stopPropagation()}>{count}</Link>
                               : count}
                           </TableCell>
                         );
                       })}
                       <TableCell><StatusBadge status={row.status} feminine={config.feminine} /></TableCell>
-                      <TableCell className="pr-4">
+                      <TableCell className="pr-4" onClick={(e) => e.stopPropagation()}>
                         <Can permission={config.managePermission}>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>

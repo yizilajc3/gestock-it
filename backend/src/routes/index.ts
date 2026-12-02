@@ -17,6 +17,7 @@ import {
 } from '../modules/movements/movements.routes';
 import { reportsRouter } from '../modules/reports/reports.routes';
 import { referentialOptionsRouter, referentialRouters } from '../modules/referentials/referentials.routes';
+import { supplierOverviewRouter } from '../modules/suppliers/suppliers.routes';
 import { notificationsRouter } from '../modules/notifications/notifications.routes';
 import { rolesRouter } from '../modules/roles/roles.routes';
 import { settingsRouter } from '../modules/settings/settings.routes';
@@ -49,6 +50,8 @@ protectedRouter.use('/units', unitsRouter);
 protectedRouter.use('/services', servicesRouter);
 protectedRouter.use('/beneficiaries', beneficiariesRouter);
 protectedRouter.use('/referentials', referentialOptionsRouter);
+// Fiche fournisseur (articles et mouvements) avant le CRUD du référentiel
+protectedRouter.use('/suppliers', supplierOverviewRouter);
 for (const [path, router] of Object.entries(referentialRouters)) protectedRouter.use(`/${path}`, router);
 protectedRouter.use('/articles', articlesRouter);
 protectedRouter.use('/attachments', attachmentsRouter);

@@ -17,6 +17,7 @@ import { OrgLevelPage } from '@/pages/organization/OrgLevelPage';
 import { ArticleDetailPage } from '@/pages/stock/articles/ArticleDetailPage';
 import { ArticlesPage } from '@/pages/stock/articles/ArticlesPage';
 import { ReferentialPage } from '@/pages/stock/referentials/ReferentialPage';
+import { SupplierDetailPage } from '@/pages/stock/referentials/SupplierDetailPage';
 import { EntryFormPage } from '@/pages/movements/EntryFormPage';
 import { ExitFormPage } from '@/pages/movements/ExitFormPage';
 import { AdjustmentFormPage } from '@/pages/movements/AdjustmentFormPage';
@@ -107,6 +108,10 @@ export default function App() {
                 }
               />
             ))}
+          <Route
+            path="fournisseurs/:id"
+            element={<RequirePermission permission="referentials.view"><SupplierDetailPage /></RequirePermission>}
+          />
           <Route
             path="articles/:id"
             element={<RequirePermission permission="articles.view"><ArticleDetailPage /></RequirePermission>}
