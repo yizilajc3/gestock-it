@@ -19,6 +19,7 @@ import { ArticlesPage } from '@/pages/stock/articles/ArticlesPage';
 import { ReferentialPage } from '@/pages/stock/referentials/ReferentialPage';
 import { SupplierDetailPage } from '@/pages/stock/referentials/SupplierDetailPage';
 import { EntryFormPage } from '@/pages/movements/EntryFormPage';
+import { EquipmentPage } from '@/pages/movements/EquipmentPage';
 import { ExitFormPage } from '@/pages/movements/ExitFormPage';
 import { AdjustmentFormPage } from '@/pages/movements/AdjustmentFormPage';
 import { StockStatePage } from '@/pages/reports/StockStatePage';
@@ -59,6 +60,7 @@ const IMPLEMENTED: Record<string, ReactElement> = {
   '/situations/sorties': <ExitsSituationPage />,
   '/situations/fiche-stock': <StockCardPage key="picker" />,
   '/situations/affectations': <AllocationsPage />,
+  '/equipements': <EquipmentPage />,
   '/licences': <LicensesPage />,
   '/rapports/periodiques': <PeriodicReportsPage />,
   '/alertes/stock-faible': <AlertsPage key="faible" type="STOCK_FAIBLE" />,

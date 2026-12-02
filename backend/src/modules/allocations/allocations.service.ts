@@ -11,7 +11,8 @@ import { writeAudit } from '../audit/audit.service';
 
 /**
  * Indicateur des affectations : PRÉVU (plan saisi par exercice, article et direction)
- * face au FAIT (sorties validées de l'article vers la direction pendant l'exercice).
+ * face au FAIT (sorties validées de l'article vers la direction pendant l'exercice,
+ * moins les équipements qu'elle a restitués en stock).
  *
  *   taux de réalisation = Σ min(fait, prévu) / Σ prévu
  * Un dépassement sur une ligne ne compense pas un retard sur une autre. Les sorties
@@ -52,17 +53,21 @@ export async function allocationIndicator(q: z.infer<typeof allocationQuery>) {
     orderBy: [{ direction: { name: 'asc' } }, { article: { designation: 'asc' } }],
   });
 
-  // Sorties validées de l'exercice par article et direction
-  const exits = await prisma.$queryRaw<{ article_id: string; direction_id: string; quantity: unknown; vouchers: unknown }[]>`
-    SELECT i.article_id, m.direction_id, SUM(i.quantity) AS quantity, COUNT(DISTINCT m.id) AS vouchers
+  // Sorties validées de l'exercice par article et direction, moins les équipements
+  // restitués en stock par la direction (bons d'entrée de retour)
+  const exits = (await prisma.$queryRaw<{ article_id: string; direction_id: string; quantity: unknown; vouchers: unknown }[]>`
+    SELECT i.article_id, m.direction_id,
+           SUM(CASE WHEN m.type = 'SORTIE' THEN i.quantity ELSE -i.quantity END) AS quantity,
+           COUNT(DISTINCT CASE WHEN m.type = 'SORTIE' THEN m.id END) AS vouchers
       FROM stock_movement_items i
       JOIN stock_movements m ON m.id = i.movement_id
       JOIN articles a ON a.id = i.article_id
-     WHERE m.type = 'SORTIE' AND m.status = 'VALIDE'
+     WHERE m.status = 'VALIDE' AND m.direction_id IS NOT NULL
+       AND (m.type = 'SORTIE' OR (m.type = 'ENTREE' AND m.supplier_id IS NULL))
        AND m.movement_date BETWEEN ${range.gte} AND ${range.lte}
        ${q.budget ? Prisma.sql`AND a.budget = ${q.budget}` : Prisma.empty}
        ${q.directionId ? Prisma.sql`AND m.direction_id = ${q.directionId}` : Prisma.empty}
-     GROUP BY i.article_id, m.direction_id`;
+     GROUP BY i.article_id, m.direction_id`).filter((e) => Number(e.quantity) > 0);
   const key = (articleId: string, directionId: string) => `${articleId}|${directionId}`;
   const done = new Map(exits.map((e) => [key(e.article_id, e.direction_id), { quantity: Number(e.quantity), vouchers: Number(e.vouchers) }]));
   const planned = new Set(plans.map((p) => key(p.articleId, p.directionId)));

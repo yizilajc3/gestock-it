@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { fmtDateTime, fmtMoney, MOVEMENT_META, type Movement } from '@/types/movements';
 import { fullName } from '@/types/organization';
+import { destinationLabel, STATUS_META } from '@/types/equipment';
 import { MovementTypeBadge } from './MovementsListPage';
 
 function Info({ label, children }: { label: string; children: ReactNode }) {
@@ -114,8 +115,17 @@ export function MovementDetailPage() {
           <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {m.type === 'ENTREE' && (
               <>
-                <Info label="Fournisseur">{m.supplier && `${m.supplier.name} (${m.supplier.code})`}</Info>
-                <Info label="Facture / bon de livraison">{m.invoiceNumber}</Info>
+                {m.supplier ? (
+                  <>
+                    <Info label="Fournisseur">{`${m.supplier.name} (${m.supplier.code})`}</Info>
+                    <Info label="Facture / bon de livraison">{m.invoiceNumber}</Info>
+                  </>
+                ) : (
+                  <>
+                    <Info label="Origine">{`Retour d'équipement affecté${m.direction ? ` · ${m.direction.name}` : ''}`}</Info>
+                    <Info label="Motif">{m.reason}</Info>
+                  </>
+                )}
               </>
             )}
             {m.type === 'SORTIE' && m.beneficiary && (
@@ -124,6 +134,14 @@ export function MovementDetailPage() {
                 <Info label="Fonction">{m.beneficiary.jobTitle}</Info>
                 <Info label="Département / Direction">{`${m.department?.name ?? ''} / ${m.direction?.name ?? ''}`}</Info>
                 <Info label="Unité / Service">{`${m.unit?.name ?? ''} / ${m.service?.name ?? ''}`}</Info>
+                <Info label="Motif de sortie">{m.reason}</Info>
+              </>
+            )}
+            {m.type === 'SORTIE' && !m.beneficiary && (
+              <>
+                <Info label="Destinataire">{destinationLabel(m)}</Info>
+                <Info label="Département / Direction">{`${m.department?.name ?? ''} / ${m.direction?.name ?? ''}`}</Info>
+                {m.service && <Info label="Unité / Service">{`${m.unit?.name ?? ''} / ${m.service.name}`}</Info>}
                 <Info label="Motif de sortie">{m.reason}</Info>
               </>
             )}
@@ -189,6 +207,39 @@ export function MovementDetailPage() {
           </Table>
         </div>
       </Card>
+
+      {!!m.equipment?.length && (
+        <Card className="mt-4 gap-0 overflow-hidden pb-0">
+          <CardHeader className="pb-4">
+            <CardTitle>{m.type === 'SORTIE' ? 'Équipements affectés par ce bon' : 'Équipements restitués par ce bon'}</CardTitle>
+            <p className="text-sm text-muted-foreground">Situation actuelle de chaque unité durable. Le registre des équipements permet de les restituer, de les réaffecter ou de les identifier.</p>
+          </CardHeader>
+          <div className="overflow-x-auto border-t">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/40 hover:bg-muted/40">
+                  <TableHead className="pl-4">Équipement</TableHead>
+                  <TableHead>N° d'inventaire</TableHead>
+                  <TableHead>N° de série</TableHead>
+                  <TableHead>Affecté à</TableHead>
+                  <TableHead className="pr-4">Situation</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {m.equipment.map((e) => (
+                  <TableRow key={e.id}>
+                    <TableCell className="pl-4"><Link to={`/equipements?id=${e.id}`} className="font-medium hover:underline">{e.article.designation}</Link> <span className="font-mono text-xs text-muted-foreground">{e.article.code}</span></TableCell>
+                    <TableCell className="text-sm">{e.inventoryNumber ?? <span className="text-muted-foreground">à identifier</span>}</TableCell>
+                    <TableCell className="font-mono text-xs">{e.serialNumber ?? '—'}</TableCell>
+                    <TableCell className="text-sm">{destinationLabel(e)}</TableCell>
+                    <TableCell className="pr-4"><span className={cn('rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap', STATUS_META[e.status].className)}>{STATUS_META[e.status].label}</span></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </Card>
+      )}
 
       <Dialog open={cancelOpen} onOpenChange={(o) => !cancelling && setCancelOpen(o)}>
         <DialogContent>

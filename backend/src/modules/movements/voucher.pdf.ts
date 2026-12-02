@@ -1,6 +1,7 @@
 import PDFDocument from 'pdfkit';
 import { getSettings } from '../settings/settings.service';
 import { totalsOf, type MovementFull } from './movements.service';
+import { exitDestination, RETURN_LABEL } from './targets';
 
 const TITLES = { ENTREE: "BON D'ENTRÉE", SORTIE: 'BON DE SORTIE', REGULARISATION: 'BON DE RÉGULARISATION' } as const;
 const NAVY = '#1e3a8a';
@@ -44,12 +45,22 @@ export async function renderVoucherPdf(m: MovementFull): Promise<Buffer> {
   doc.roundedRect(left, y, width, 78, 4).lineWidth(0.8).strokeColor(LINE).stroke();
   const info: [string, string][] = [];
   if (m.type === 'ENTREE') {
-    info.push(['Fournisseur', m.supplier ? `${m.supplier.name} (${m.supplier.code})` : '']);
-    info.push(['Facture / BL', m.invoiceNumber ?? '-']);
+    if (m.supplier) {
+      info.push(['Fournisseur', `${m.supplier.name} (${m.supplier.code})`]);
+      info.push(['Facture / BL', m.invoiceNumber ?? '-']);
+    } else {
+      // Bon de retour : équipement affecté rendu par une direction
+      info.push(['Origine', `${RETURN_LABEL}${m.direction ? ` - ${m.direction.name}` : ''}`]);
+      info.push(['Motif', m.reason ?? '']);
+    }
   } else if (m.type === 'SORTIE' && m.beneficiary) {
     const b = m.beneficiary;
     info.push(['Bénéficiaire', `${[b.lastName, b.middleName, b.firstName].filter(Boolean).join(' ')} - Mat. ${b.matricule}`]);
     info.push(['Fonction', b.jobTitle ?? '-']);
+    info.push(['Rattachement', [m.department?.name, m.direction?.name, m.unit?.name, m.service?.name].filter(Boolean).join(' > ')]);
+    info.push(['Motif', m.reason ?? '']);
+  } else if (m.type === 'SORTIE') {
+    info.push(['Destinataire', exitDestination(m)]);
     info.push(['Rattachement', [m.department?.name, m.direction?.name, m.unit?.name, m.service?.name].filter(Boolean).join(' > ')]);
     info.push(['Motif', m.reason ?? '']);
   } else {

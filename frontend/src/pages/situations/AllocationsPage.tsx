@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ChevronRight, Loader2, Pencil, Plus, Printer, RefreshCw, Trash2, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, Loader2, PackageCheck, Pencil, Plus, Printer, RefreshCw, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Can } from '@/components/auth/RouteGuards';
 import { ConfirmDialog } from '@/components/data/ConfirmDialog';
@@ -95,7 +95,7 @@ export function AllocationsPage() {
     <>
       <PageHeader
         title="Affectations : prévu et fait"
-        description="Le plan d'affectation fixe, pour l'exercice, les quantités prévues par direction ; le fait correspond aux sorties validées vers chaque direction."
+        description="Le plan fixe, pour l'exercice, les quantités prévues par direction. Le fait correspond aux sorties validées vers chaque direction (agents, services, lieux), moins les équipements restitués en stock. Le bouton « Affecter » d'une ligne ouvre le bon de sortie pré-rempli."
         actions={
           <div className="flex gap-2 print:hidden">
             <Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={cn(loading && 'animate-spin')} /> Actualiser</Button>
@@ -182,7 +182,7 @@ export function AllocationsPage() {
                           <TableHead className="pl-4">Article</TableHead><TableHead className="text-right">Prévu</TableHead>
                           <TableHead className="text-right">Fait</TableHead><TableHead className="text-right">Reste</TableHead>
                           <TableHead className="w-48">Réalisation</TableHead><TableHead>Observation</TableHead>
-                          <TableHead className="w-24 pr-4 print:hidden"><span className="sr-only">Actions</span></TableHead>
+                          <TableHead className="w-40 pr-4 print:hidden"><span className="sr-only">Actions</span></TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -202,12 +202,24 @@ export function AllocationsPage() {
                             <TableCell><div className="flex min-w-36 items-center gap-2"><Progress rate={l.rate} className="min-w-0 flex-1" /><span className="w-14 shrink-0 text-right text-xs tabular-nums">{pct(l.rate)}</span></div></TableCell>
                             <TableCell className="max-w-56 truncate text-sm text-muted-foreground" title={l.observation ?? ''}>{l.observation}</TableCell>
                             <TableCell className="pr-4 print:hidden">
-                              <Can permission="allocations.manage">
-                                <div className="flex justify-end gap-1">
+                              <div className="flex items-center justify-end gap-1">
+                                {l.remaining > 0 && l.articleActive && (
+                                  <Can permission="exits.create">
+                                    <Button asChild variant="outline" size="sm" className="h-8">
+                                      <Link
+                                        to={`/sorties/nouvelle?article=${l.articleId}&direction=${l.directionId}&quantite=${l.remaining}&exercice=${l.year}`}
+                                        aria-label={`Affecter ${l.code} à ${l.direction}`}
+                                      >
+                                        <PackageCheck /> Affecter
+                                      </Link>
+                                    </Button>
+                                  </Can>
+                                )}
+                                <Can permission="allocations.manage">
                                   <Button variant="ghost" size="icon" className="size-8" aria-label={`Modifier ${l.code}`} onClick={() => setEditing(l)}><Pencil /></Button>
                                   <Button variant="ghost" size="icon" className="size-8 text-destructive" aria-label={`Retirer ${l.code}`} onClick={() => setRemoving(l)}><Trash2 /></Button>
-                                </div>
-                              </Can>
+                                </Can>
+                              </div>
                             </TableCell>
                           </TableRow>
                         ))}

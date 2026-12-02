@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { NATURE_LABELS, type ArticleDetail, type ArticleMovementLine } from '@/types/stock';
 import { ArticleFormDialog } from './ArticleFormDialog';
+import { destinationLabel } from '@/types/equipment';
 
 const fmtDate = (d: string | null) => (d ? new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '—');
 
@@ -35,8 +36,8 @@ const TYPE_STYLE = {
 } as const;
 
 function counterpart(m: ArticleMovementLine['movement']) {
-  if (m.type === 'ENTREE') return m.supplier?.name ?? '—';
-  if (m.type === 'SORTIE') return m.beneficiary ? `${m.beneficiary.lastName} ${m.beneficiary.firstName} · ${m.service?.name ?? ''}` : '—';
+  if (m.type === 'ENTREE') return m.supplier?.name ?? "Retour d'équipement affecté";
+  if (m.type === 'SORTIE') return m.beneficiary ? `${m.beneficiary.lastName} ${m.beneficiary.firstName} · ${m.service?.name ?? ''}` : destinationLabel(m);
   return m.reason ?? '—';
 }
 

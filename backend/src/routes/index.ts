@@ -18,6 +18,7 @@ import {
 import { reportsRouter } from '../modules/reports/reports.routes';
 import { referentialOptionsRouter, referentialRouters } from '../modules/referentials/referentials.routes';
 import { supplierOverviewRouter } from '../modules/suppliers/suppliers.routes';
+import { equipmentRouter } from '../modules/equipment/equipment.routes';
 import { notificationsRouter } from '../modules/notifications/notifications.routes';
 import { rolesRouter } from '../modules/roles/roles.routes';
 import { settingsRouter } from '../modules/settings/settings.routes';
@@ -59,6 +60,7 @@ protectedRouter.use('/entries', entriesRouter);
 protectedRouter.use('/exits', exitsRouter);
 protectedRouter.use('/adjustments', adjustmentsRouter);
 protectedRouter.use('/movements', movementsRouter);
+protectedRouter.use('/equipment', equipmentRouter);
 protectedRouter.use('/stock', stockRouter);
 protectedRouter.use('/situations', situationsRouter);
 protectedRouter.use('/allocations', allocationsRouter);

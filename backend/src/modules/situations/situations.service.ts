@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../config/prisma';
+import { exitDestination, RETURN_LABEL } from '../movements/targets';
 import { AppError } from '../../utils/AppError';
 import { budgetParam } from '../../utils/budget';
 import { localDateParam, localDayRange } from '../../utils/localDays';
@@ -99,7 +100,7 @@ export async function entriesSituation(q: EntriesSituationQuery) {
     const price = i.unitPrice === null ? null : Number(i.unitPrice);
     return {
       movementId: i.movement.id, number: i.movement.number, date: i.movement.movementDate,
-      supplierId: i.movement.supplier?.id ?? '', supplier: i.movement.supplier?.name ?? '', invoice: i.movement.invoiceNumber ?? '',
+      supplierId: i.movement.supplier?.id ?? '', supplier: i.movement.supplier?.name ?? RETURN_LABEL, invoice: i.movement.invoiceNumber ?? '',
       articleId: i.article.id, code: i.article.code, designation: i.article.designation,
       category: i.article.category.name, unit: i.article.unitOfMeasure.abbreviation,
       quantity: i.quantity, unitPrice: price, amount: price === null ? null : round2(price * i.quantity),
@@ -161,7 +162,7 @@ export async function exitsSituation(q: ExitsSituationQuery) {
       article: { select: articleSelect },
       movement: {
         select: {
-          id: true, number: true, movementDate: true, reason: true,
+          id: true, number: true, movementDate: true, reason: true, location: true,
           beneficiary: { select: { id: true, matricule: true, lastName: true, middleName: true, firstName: true } },
           department: ref, direction: ref, service: ref,
         },
@@ -174,7 +175,8 @@ export async function exitsSituation(q: ExitsSituationQuery) {
     const m = i.movement;
     return {
       movementId: m.id, number: m.number, date: m.movementDate, reason: m.reason ?? '',
-      beneficiaryId: m.beneficiary?.id ?? '', matricule: m.beneficiary?.matricule ?? '', beneficiary: m.beneficiary ? fullName(m.beneficiary) : '',
+      // Sortie vers une direction, un service ou un lieu : pas d'agent, destinataire en clair
+      beneficiaryId: m.beneficiary?.id ?? '', matricule: m.beneficiary?.matricule ?? '', beneficiary: m.beneficiary ? fullName(m.beneficiary) : exitDestination(m),
       departmentId: m.department?.id ?? '', department: m.department?.name ?? '',
       directionId: m.direction?.id ?? '', direction: m.direction?.name ?? '',
       serviceId: m.service?.id ?? '', service: m.service?.name ?? '',
@@ -188,7 +190,7 @@ export async function exitsSituation(q: ExitsSituationQuery) {
     group(
       lines, id,
       (l) => ({ id: id(l), name: name(l), quantity: 0, vouchers: new Set<string>(), articles: new Set<string>(), beneficiaries: new Set<string>() }),
-      (a, l) => { a.quantity += l.quantity; a.vouchers.add(l.movementId); a.articles.add(l.articleId); a.beneficiaries.add(l.beneficiaryId); },
+      (a, l) => { a.quantity += l.quantity; a.vouchers.add(l.movementId); a.articles.add(l.articleId); if (l.beneficiaryId) a.beneficiaries.add(l.beneficiaryId); },
     )
       .map(({ vouchers, articles, beneficiaries, ...a }) => ({ ...a, vouchers: vouchers.size, articles: articles.size, beneficiaries: beneficiaries.size }))
       .sort((x, y) => y.quantity - x.quantity || x.name.localeCompare(y.name, 'fr'));
@@ -196,13 +198,13 @@ export async function exitsSituation(q: ExitsSituationQuery) {
   const byArticle = group(
     lines, (l) => l.articleId,
     (l) => ({ articleId: l.articleId, code: l.code, designation: l.designation, category: l.category, unit: l.unit, quantity: 0, vouchers: new Set<string>(), beneficiaries: new Set<string>() }),
-    (a, l) => { a.quantity += l.quantity; a.vouchers.add(l.movementId); a.beneficiaries.add(l.beneficiaryId); },
+    (a, l) => { a.quantity += l.quantity; a.vouchers.add(l.movementId); if (l.beneficiaryId) a.beneficiaries.add(l.beneficiaryId); },
   )
     .map(({ vouchers, beneficiaries, ...a }) => ({ ...a, vouchers: vouchers.size, beneficiaries: beneficiaries.size }))
     .sort((x, y) => y.quantity - x.quantity || x.designation.localeCompare(y.designation, 'fr'));
 
   const byBeneficiary = group(
-    lines, (l) => l.beneficiaryId,
+    lines.filter((l) => l.beneficiaryId), (l) => l.beneficiaryId,
     (l) => ({ beneficiaryId: l.beneficiaryId, matricule: l.matricule, name: l.beneficiary, service: l.service, quantity: 0, vouchers: new Set<string>(), articles: new Set<string>() }),
     (a, l) => { a.quantity += l.quantity; a.vouchers.add(l.movementId); a.articles.add(l.articleId); },
   )
@@ -221,7 +223,7 @@ export async function exitsSituation(q: ExitsSituationQuery) {
     },
     byArticle,
     byDirection: byOrg((l) => l.directionId, (l) => l.direction),
-    byService: byOrg((l) => l.serviceId, (l) => l.service),
+    byService: byOrg((l) => l.serviceId, (l) => l.service).filter((g) => g.id),
     byBeneficiary,
     lines: lines.slice(0, MAX_DETAIL),
     truncated: lines.length > MAX_DETAIL,
@@ -254,7 +256,7 @@ export async function articleCard(articleId: string, q: z.infer<typeof articleCa
           id: true, number: true, type: true, movementDate: true, createdAt: true, reason: true, invoiceNumber: true,
           supplier: { select: { name: true } },
           beneficiary: { select: { matricule: true, lastName: true, middleName: true, firstName: true } },
-          service: { select: { name: true } },
+          service: { select: { name: true } }, direction: { select: { name: true } }, location: true,
         },
       },
     },
@@ -271,8 +273,9 @@ export async function articleCard(articleId: string, q: z.infer<typeof articleCa
     const m = i.movement;
     balance += delta(i);
     const party =
-      m.type === 'ENTREE' ? [m.supplier?.name, m.invoiceNumber && `facture ${m.invoiceNumber}`].filter(Boolean).join(', ')
+      m.type === 'ENTREE' ? (m.supplier ? [m.supplier.name, m.invoiceNumber && `facture ${m.invoiceNumber}`].filter(Boolean).join(', ') : `${RETURN_LABEL}${m.direction ? ` - ${m.direction.name}` : ''}`)
       : m.type === 'SORTIE' && m.beneficiary ? `${fullName(m.beneficiary)} (${m.beneficiary.matricule})${m.service ? ` - ${m.service.name}` : ''}`
+      : m.type === 'SORTIE' ? exitDestination(m)
       : m.reason ?? '';
     return {
       movementId: m.id, number: m.number, date: m.movementDate, type: m.type, typeLabel: TYPE_LABELS[m.type], party,

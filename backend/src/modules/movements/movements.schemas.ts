@@ -3,6 +3,7 @@ import { paginationSchema, searchParam } from '../../utils/pagination';
 import { optionalText, optionalUuid } from '../../utils/schemas';
 import { localDateParam } from '../../utils/localDays';
 import { budgetParam } from '../../utils/budget';
+import { checkTarget, targetFields } from './targets';
 
 const movementDate = z.coerce
   .date({ message: 'Date invalide' })
@@ -52,14 +53,27 @@ export const entrySchema = z.object({
     .refine(uniqueArticles, uniqueMessage),
 });
 
-export const exitSchema = z.object({
-  movementDate,
-  budget,
-  beneficiaryId: z.uuid('Choisissez le bénéficiaire'),
-  reason: z.string().trim().min(3, 'Le motif de sortie est requis').max(500),
-  observation: optionalText(2000, "L'observation"),
-  lines: z.array(z.object(lineBase)).min(1, 'Ajoutez au moins un article').max(200, '200 lignes maximum par bon').refine(uniqueArticles, uniqueMessage),
+/** Identification facultative d'une unité d'équipement durable (complétable plus tard). */
+export const equipmentIdSchema = z.object({
+  serialNumber: optionalText(100, 'Le numéro de série'),
+  inventoryNumber: optionalText(50, "Le numéro d'inventaire"),
 });
+
+export const exitSchema = z
+  .object({
+    movementDate,
+    budget,
+    ...targetFields,
+    reason: z.string().trim().min(3, 'Le motif de sortie est requis').max(500),
+    observation: optionalText(2000, "L'observation"),
+    lines: z
+      .array(z.object({ ...lineBase, equipment: z.array(equipmentIdSchema).max(500).default([]) }))
+      .min(1, 'Ajoutez au moins un article')
+      .max(200, '200 lignes maximum par bon')
+      .refine(uniqueArticles, uniqueMessage)
+      .refine((ls) => ls.every((l) => l.equipment.length <= l.quantity), { message: "Plus d'identifiants d'équipement que d'unités sorties" }),
+  })
+  .superRefine(checkTarget);
 
 export const adjustmentSchema = z.object({
   movementDate,

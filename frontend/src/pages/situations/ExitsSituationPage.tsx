@@ -229,7 +229,7 @@ export function ExitsSituationPage() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
-                  <TableHead className="pl-4">Date</TableHead><TableHead>N° de bon</TableHead><TableHead>Bénéficiaire</TableHead>
+                  <TableHead className="pl-4">Date</TableHead><TableHead>N° de bon</TableHead><TableHead>Destinataire</TableHead>
                   <TableHead>Service</TableHead><TableHead>Article</TableHead><TableHead className="text-right">Quantité</TableHead>
                   <TableHead className="pr-4">Motif</TableHead>
                 </TableRow>
@@ -239,7 +239,7 @@ export function ExitsSituationPage() {
                   <TableRow key={`${l.movementId}-${l.articleId}-${i}`}>
                     <TableCell className="pl-4 text-sm whitespace-nowrap">{frDateTime(l.date)}</TableCell>
                     <TableCell className="font-mono text-xs"><Link to={`/mouvements/${l.movementId}`} className="hover:underline">{l.number}</Link></TableCell>
-                    <TableCell className="text-sm">{l.beneficiary} <span className="text-xs text-muted-foreground">({l.matricule})</span></TableCell>
+                    <TableCell className="text-sm">{l.beneficiary}{l.matricule && <span className="text-xs text-muted-foreground"> ({l.matricule})</span>}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{l.service}</TableCell>
                     <TableCell><span className="font-mono text-xs text-muted-foreground">{l.code}</span> {l.designation}</TableCell>
                     <TableCell className="text-right text-destructive tabular-nums">−{fmtInt(l.quantity)} <span className="text-xs text-muted-foreground">{l.unit}</span></TableCell>

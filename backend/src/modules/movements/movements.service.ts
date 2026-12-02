@@ -11,6 +11,8 @@ import { getSetting } from '../settings/settings.service';
 import type { adjustmentSchema, entrySchema, exitSchema, listMovementsQuery } from './movements.schemas';
 import { localDayRange } from '../../utils/localDays';
 import { budgetCodes, ofBudget } from '../../utils/budget';
+import { createExitAssignments, onMovementCancel } from '../equipment/equipment.service';
+import { resolveTarget } from './targets';
 
 const userRef = { select: { id: true, firstName: true, lastName: true, email: true } } as const;
 const orgRef = { select: { id: true, code: true, name: true } } as const;
@@ -61,7 +63,7 @@ const present = (m: MovementFull) => ({ ...m, totals: totalsOf(m) });
 // ---------------------------------------------------------------------------
 
 /** Les articles doivent exister et être actifs. Renvoie les articles indexés par id. */
-async function loadArticles(ids: string[]) {
+async function loadArticles(ids: string[], allowInactive = false) {
   const articles = await prisma.article.findMany({
     where: { id: { in: ids } },
     select: { id: true, code: true, designation: true, status: true, budget: true },
@@ -69,7 +71,7 @@ async function loadArticles(ids: string[]) {
   const byId = new Map(articles.map((a) => [a.id, a]));
   const missing = ids.filter((id) => !byId.has(id));
   if (missing.length) throw AppError.badRequest(`${missing.length} article(s) introuvable(s)`);
-  const inactive = articles.filter((a) => a.status !== 'ACTIF');
+  const inactive = allowInactive ? [] : articles.filter((a) => a.status !== 'ACTIF');
   if (inactive.length) {
     throw AppError.badRequest(`Article(s) désactivé(s) : ${inactive.map((a) => `${a.code} - ${a.designation}`).join(', ')}`);
   }
@@ -108,6 +110,13 @@ async function linkAttachments(tx: Prisma.TransactionClient, ids: string[], move
 
 interface LineInput { articleId: string; quantity: number; direction: StockDirection; unitPrice?: number | null; observation?: string | null }
 
+interface CreateOptions {
+  /** Écritures liées au bon, dans sa transaction (affectations d'équipements...) */
+  after?: (tx: Prisma.TransactionClient, created: MovementFull) => Promise<void>;
+  /** Retour d'un équipement : accepté même si l'article a été désactivé depuis */
+  allowInactiveArticles?: boolean;
+}
+
 /**
  * Création transactionnelle d'un mouvement validé.
  *  - verrouille les soldes concernés (ordre fixe = pas d'interblocage) ;
@@ -122,8 +131,9 @@ async function createMovement(
   attachmentIds: string[],
   actor: AuthUser,
   client: ClientInfo,
+  options: CreateOptions = {},
 ) {
-  const articles = await loadArticles(lines.map((l) => l.articleId));
+  const articles = await loadArticles(lines.map((l) => l.articleId), options.allowInactiveArticles);
   const budget = movementBudget(articles, header.budget ?? undefined);
   const label = LABELS[type];
   // Série propre à chaque budget : BS-BI-2026-00001, BS-BE-2026-00001
@@ -174,6 +184,7 @@ async function createMovement(
         include: movementInclude,
       });
       await linkAttachments(tx, attachmentIds, created.id, actor.id);
+      await options.after?.(tx, created);
 
       for (const item of created.items) {
         await writeAudit({
@@ -214,26 +225,43 @@ export async function createEntry(input: z.infer<typeof entrySchema>, actor: Aut
 }
 
 export async function createExit(input: z.infer<typeof exitSchema>, actor: AuthUser, client: ClientInfo) {
-  const b = await prisma.beneficiary.findUnique({
-    where: { id: input.beneficiaryId },
-    include: { department: true, direction: true, unit: true, service: true },
-  });
-  if (!b) throw AppError.badRequest('Bénéficiaire introuvable');
-  if (b.status !== 'ACTIF') throw AppError.badRequest(`Le bénéficiaire ${b.lastName} ${b.firstName} est désactivé`);
-  const inactiveOrg = [b.department, b.direction, b.unit, b.service].find((o) => o.status !== 'ACTIF');
-  if (inactiveOrg) throw AppError.badRequest(`Le rattachement du bénéficiaire est désactivé (${inactiveOrg.name}) : mettez sa fiche à jour`);
-
-  // Rattachement repris automatiquement de la fiche du bénéficiaire (jamais du client)
+  // Destinataire et rattachement relus en base (jamais repris du client)
+  const t = await resolveTarget(input);
   return createMovement(
     'SORTIE',
     {
-      budget: input.budget, movementDate: input.movementDate, beneficiaryId: b.id, reason: input.reason, observation: input.observation,
-      departmentId: b.departmentId, directionId: b.directionId, unitId: b.unitId, serviceId: b.serviceId,
+      budget: input.budget, movementDate: input.movementDate, reason: input.reason, observation: input.observation,
+      beneficiaryId: t.beneficiaryId, departmentId: t.departmentId, directionId: t.directionId, unitId: t.unitId, serviceId: t.serviceId, location: t.location,
     },
-    input.lines.map((l) => ({ ...l, direction: 'SORTANT' as const })),
+    input.lines.map((l) => ({ articleId: l.articleId, quantity: l.quantity, observation: l.observation, direction: 'SORTANT' as const })),
     [],
     actor,
     client,
+    // Équipements durables : une affectation nominative par unité sortie
+    { after: (tx, created) => createExitAssignments(tx, created, input.lines, t, actor, client) },
+  );
+}
+
+/**
+ * Bon d'entrée de retour d'un équipement affecté (sans fournisseur, rattaché à la
+ * direction qui le rend : déduit du « fait » du plan d'affectation).
+ */
+export async function createReturnEntry(
+  a: { articleId: string; departmentId: string; directionId: string; unitId: string | null; serviceId: string | null },
+  at: Date,
+  reason: string,
+  actor: AuthUser,
+  client: ClientInfo,
+  after: NonNullable<CreateOptions['after']>,
+) {
+  return createMovement(
+    'ENTREE',
+    { movementDate: at, reason: `Restitution d'équipement affecté : ${reason}`, departmentId: a.departmentId, directionId: a.directionId, unitId: a.unitId, serviceId: a.serviceId },
+    [{ articleId: a.articleId, quantity: 1, direction: 'ENTRANT' }],
+    [],
+    actor,
+    client,
+    { after, allowInactiveArticles: true },
   );
 }
 
@@ -251,7 +279,19 @@ export async function createAdjustment(input: z.infer<typeof adjustmentSchema>, 
 export async function getMovement(id: string, type?: MovementType) {
   const m = await prisma.stockMovement.findUnique({ where: { id }, include: movementInclude });
   if (!m || (type && m.type !== type)) throw AppError.notFound('Mouvement introuvable');
-  return present(m);
+  // Équipements durables : situation actuelle de chaque unité sortie par ce bon, ou restituée par lui
+  const equipment = await prisma.equipmentAssignment.findMany({
+    where: { OR: [{ exitMovementId: id, next: { is: null } }, { returnMovementId: id }] },
+    orderBy: [{ article: { designation: 'asc' } }, { inventoryNumber: 'asc' }, { serialNumber: 'asc' }],
+    select: {
+      id: true, status: true, serialNumber: true, inventoryNumber: true, target: true, location: true, assignedAt: true, endedAt: true,
+      article: { select: { code: true, designation: true } },
+      beneficiary: { select: { matricule: true, lastName: true, firstName: true } },
+      direction: { select: { name: true } },
+      service: { select: { name: true } },
+    },
+  });
+  return { ...present(m), equipment };
 }
 
 /** Critères de filtrage communs à la liste et aux exports. */
@@ -303,6 +343,8 @@ export async function cancelMovement(id: string, reason: string, actor: AuthUser
   if (m.status === 'ANNULE') throw AppError.conflict(`${LABELS[m.type].the.charAt(0).toUpperCase() + LABELS[m.type].the.slice(1)} ${m.number} est déjà annulé(e)`);
 
   await prisma.$transaction(async (tx) => {
+    // Affectations d'équipements du bon : annulées avec lui (ou annulation refusée)
+    await onMovementCancel(tx, id, reason, actor);
     await tx.stockMovement.update({
       where: { id },
       data: { status: 'ANNULE', cancelledAt: new Date(), cancelledById: actor.id, cancelReason: reason },

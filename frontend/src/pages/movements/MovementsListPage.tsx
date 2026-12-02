@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils';
 import type { Paginated } from '@/types/auth';
 import { fmtDateTime, fmtMoney, MOVEMENT_META, type Movement, type MovementType } from '@/types/movements';
 import { fullName } from '@/types/organization';
+import { destinationLabel } from '@/types/equipment';
 
 const ALL = 'TOUS';
 
@@ -92,7 +93,7 @@ export function MovementsListPage({ type, vouchers, title, description }: Props)
 
   const pdfUrl = (m: Movement) => `${MOVEMENT_META[m.type].endpoint}/${m.id}/pdf`;
   const counterpart = (m: Movement) =>
-    m.type === 'ENTREE' ? m.supplier?.name : m.type === 'SORTIE' && m.beneficiary ? fullName(m.beneficiary) : m.reason;
+    m.type === 'ENTREE' ? m.supplier?.name ?? "Retour d'équipement affecté" : m.type === 'SORTIE' ? (m.beneficiary ? fullName(m.beneficiary) : destinationLabel(m)) : m.reason;
   const showType = !type;
   const showSupplier = type === 'ENTREE';
 

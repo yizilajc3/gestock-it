@@ -214,10 +214,12 @@ model User {
   updatedSettings     SystemSetting[]
   updatedEmailSetting EmailSetting[]
 
-  createdLicenses  SoftwareLicense[]   @relation("LicenseCreatedBy")
-  updatedLicenses  SoftwareLicense[]   @relation("LicenseUpdatedBy")
-  assignedLicenses LicenseAssignment[] @relation("LicenseAssignedBy")
-  releasedLicenses LicenseAssignment[] @relation("LicenseReleasedBy")
+  createdLicenses   SoftwareLicense[]     @relation("LicenseCreatedBy")
+  updatedLicenses   SoftwareLicense[]     @relation("LicenseUpdatedBy")
+  assignedLicenses  LicenseAssignment[]   @relation("LicenseAssignedBy")
+  releasedLicenses  LicenseAssignment[]   @relation("LicenseReleasedBy")
+  assignedEquipment EquipmentAssignment[] @relation("EquipmentAssignedBy")
+  endedEquipment    EquipmentAssignment[] @relation("EquipmentEndedBy")
 
   @@index([roleId])
   @@index([status])
@@ -262,9 +264,10 @@ model Department {
   createdAt   DateTime     @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt   DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
 
-  directions    Direction[]
-  beneficiaries Beneficiary[]
-  movements     StockMovement[]
+  directions           Direction[]
+  beneficiaries        Beneficiary[]
+  movements            StockMovement[]
+  equipmentAssignments EquipmentAssignment[]
 
   @@map("departments")
 }
@@ -279,11 +282,12 @@ model Direction {
   createdAt    DateTime     @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt    DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
 
-  department      Department       @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  units           Unit[]
-  beneficiaries   Beneficiary[]
-  movements       StockMovement[]
-  allocationPlans AllocationPlan[]
+  department           Department            @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  units                Unit[]
+  beneficiaries        Beneficiary[]
+  movements            StockMovement[]
+  equipmentAssignments EquipmentAssignment[]
+  allocationPlans      AllocationPlan[]
 
   licenseAssignments LicenseAssignment[]
 
@@ -302,10 +306,11 @@ model Unit {
   createdAt   DateTime     @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt   DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
 
-  direction     Direction       @relation(fields: [directionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  services      Service[]
-  beneficiaries Beneficiary[]
-  movements     StockMovement[]
+  direction            Direction             @relation(fields: [directionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  services             Service[]
+  beneficiaries        Beneficiary[]
+  movements            StockMovement[]
+  equipmentAssignments EquipmentAssignment[]
 
   @@unique([directionId, name])
   @@index([directionId])
@@ -322,9 +327,10 @@ model Service {
   createdAt   DateTime     @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt   DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
 
-  unit          Unit            @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  beneficiaries Beneficiary[]
-  movements     StockMovement[]
+  unit                 Unit                  @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  beneficiaries        Beneficiary[]
+  movements            StockMovement[]
+  equipmentAssignments EquipmentAssignment[]
 
   licenseAssignments LicenseAssignment[]
 
@@ -352,11 +358,12 @@ model Beneficiary {
   createdAt    DateTime     @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt    DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
 
-  department Department      @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  direction  Direction       @relation(fields: [directionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  unit       Unit            @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  service    Service         @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  movements  StockMovement[]
+  department           Department            @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  direction            Direction             @relation(fields: [directionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  unit                 Unit                  @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  service              Service               @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  movements            StockMovement[]
+  equipmentAssignments EquipmentAssignment[]
 
   licenseAssignments LicenseAssignment[]
 
@@ -487,11 +494,12 @@ model Article {
   createdBy       User?            @relation("ArticleCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: Restrict)
   updatedBy       User?            @relation("ArticleUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: Restrict)
 
-  balance       StockBalance?
-  movementItems StockMovementItem[]
-  alertLogs     AlertLog[]
-  auditLogs     AuditLog[]
-  allocations   AllocationPlan[]
+  balance              StockBalance?
+  movementItems        StockMovementItem[]
+  alertLogs            AlertLog[]
+  auditLogs            AuditLog[]
+  allocations          AllocationPlan[]
+  equipmentAssignments EquipmentAssignment[]
 
   @@index([categoryId])
   @@index([brandId])
@@ -541,6 +549,8 @@ model StockMovement {
   directionId   String?        @map("direction_id") @db.Char(36)
   unitId        String?        @map("unit_id") @db.Char(36)
   serviceId     String?        @map("service_id") @db.Char(36)
+  /// Sortie vers un bureau ou un lieu (salle, site) : libellé du lieu
+  location      String?        @db.VarChar(150)
   /// Motif de sortie ou justification de régularisation
   reason        String?        @db.Text
   observation   String?        @db.Text
@@ -560,8 +570,10 @@ model StockMovement {
   createdBy   User         @relation("MovementCreatedBy", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
   cancelledBy User?        @relation("MovementCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-  items       StockMovementItem[]
-  attachments Attachment[]
+  items             StockMovementItem[]
+  exitAssignments   EquipmentAssignment[] @relation("AssignmentExit")
+  returnAssignments EquipmentAssignment[] @relation("AssignmentReturn")
+  attachments       Attachment[]
 
   @@index([type, status, movementDate])
   @@index([budget, type, status, movementDate])
@@ -698,6 +710,85 @@ model LicenseAssignment {
   @@index([directionId])
   @@index([serviceId])
   @@map("license_assignments")
+}
+
+enum AssignmentTarget {
+  AGENT
+  DIRECTION
+  SERVICE
+  LIEU
+}
+
+enum AssignmentStatus {
+  /// En service chez le destinataire
+  AFFECTE
+  /// Rendu et remis en stock (bon d'entrée de retour)
+  RESTITUE
+  /// Rendu hors d'usage : sorti définitivement, sans retour en stock
+  REBUT
+  /// Passé à un autre destinataire (la ligne suivante porte la nouvelle affectation)
+  REAFFECTE
+  /// Bon de sortie d'origine annulé
+  ANNULE
+}
+
+/// Affectation nominative d'une unité d'équipement durable : une ligne par unité sortie.
+/// Une réaffectation clôt la ligne (REAFFECTE) et en ouvre une nouvelle liée par previousId.
+/// Lignes jamais supprimées (trigger) ; toute affectation relève d'une direction.
+model EquipmentAssignment {
+  id               String           @id @default(uuid()) @db.Char(36)
+  articleId        String           @map("article_id") @db.Char(36)
+  /// Bon de sortie d'origine de l'unité (conservé de réaffectation en réaffectation)
+  exitMovementId   String           @map("exit_movement_id") @db.Char(36)
+  serialNumber     String?          @map("serial_number") @db.VarChar(100)
+  inventoryNumber  String?          @map("inventory_number") @db.VarChar(50)
+  target           AssignmentTarget
+  beneficiaryId    String?          @map("beneficiary_id") @db.Char(36)
+  departmentId     String           @map("department_id") @db.Char(36)
+  directionId      String           @map("direction_id") @db.Char(36)
+  unitId           String?          @map("unit_id") @db.Char(36)
+  serviceId        String?          @map("service_id") @db.Char(36)
+  location         String?          @db.VarChar(150)
+  status           AssignmentStatus @default(AFFECTE)
+  note             String?          @db.Text
+  assignedAt       DateTime         @map("assigned_at") @db.DateTime(3)
+  assignedById     String           @map("assigned_by_id") @db.Char(36)
+  endedAt          DateTime?        @map("ended_at") @db.DateTime(3)
+  endedById        String?          @map("ended_by_id") @db.Char(36)
+  endReason        String?          @map("end_reason") @db.Text
+  /// Bon d'entrée de retour (restitution)
+  returnMovementId String?          @map("return_movement_id") @db.Char(36)
+  previousId       String?          @unique @map("previous_id") @db.Char(36)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.DateTime(3)
+
+  article        Article              @relation(fields: [articleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  exitMovement   StockMovement        @relation("AssignmentExit", fields: [exitMovementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  returnMovement StockMovement?       @relation("AssignmentReturn", fields: [returnMovementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  beneficiary    Beneficiary?         @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  department     Department           @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  direction      Direction            @relation(fields: [directionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  unit           Unit?                @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  service        Service?             @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  assignedBy     User                 @relation("EquipmentAssignedBy", fields: [assignedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  endedBy        User?                @relation("EquipmentEndedBy", fields: [endedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  previous       EquipmentAssignment? @relation("AssignmentChain", fields: [previousId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  next           EquipmentAssignment? @relation("AssignmentChain")
+
+  @@index([status, articleId])
+  @@index([articleId])
+  @@index([exitMovementId])
+  @@index([returnMovementId])
+  @@index([beneficiaryId])
+  @@index([departmentId])
+  @@index([directionId])
+  @@index([unitId])
+  @@index([serviceId])
+  @@index([serialNumber])
+  @@index([inventoryNumber])
+  @@index([assignedById])
+  @@index([endedById])
+  @@map("equipment_assignments")
 }
 
 /// Pièces justificatives (factures, bons de livraison...)

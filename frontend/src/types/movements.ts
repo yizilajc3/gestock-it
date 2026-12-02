@@ -1,5 +1,6 @@
 import type { Budget } from '@/lib/budget';
 import type { ArticleNature } from './stock';
+import type { MovementEquipment } from './equipment';
 
 export type MovementType = 'ENTREE' | 'SORTIE' | 'REGULARISATION';
 export type MovementStatus = 'VALIDE' | 'ANNULE';
@@ -43,11 +44,15 @@ export interface Movement {
   direction: OrgRef | null;
   unit: OrgRef | null;
   service: OrgRef | null;
+  /** Sortie vers un bureau ou un lieu */
+  location: string | null;
   createdBy: UserRef;
   cancelledBy: UserRef | null;
   attachments: { id: string; originalName: string; mimeType: string; sizeBytes: number; createdAt: string }[];
   items: MovementItem[];
   totals: { lines: number; quantity: number; value: number | null };
+  /** Fiche d'un bon : équipements durables sortis (situation actuelle) ou restitués par ce bon */
+  equipment?: MovementEquipment[];
 }
 
 export const MOVEMENT_META: Record<MovementType, {

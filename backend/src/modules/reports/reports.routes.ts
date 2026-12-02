@@ -23,6 +23,7 @@ import {
   articleCard, articleCardQuery, entriesSituation, entriesSituationQuery, exitsSituation, exitsSituationQuery,
 } from '../situations/situations.service';
 import { periodicReportSheets } from './periodic.sheets';
+import { exitDestination, RETURN_LABEL } from '../movements/targets';
 
 /**
  * Exports Excel (.xlsx) et PDF des rapports. Mêmes filtres que les écrans ;
@@ -137,7 +138,7 @@ exportRoute('/movements', ['movements.view'], async (req, res) => {
   });
   const rows = movements.flatMap((m) => m.items.map((i) => ({
     number: m.number, date: m.movementDate, type: TYPE_LABELS[m.type], status: m.status === 'VALIDE' ? 'Validé' : 'Annulé',
-    party: m.type === 'ENTREE' ? m.supplier?.name : m.type === 'SORTIE' && m.beneficiary ? `${m.beneficiary.lastName} ${m.beneficiary.firstName} (${m.beneficiary.matricule})` : m.reason,
+    party: m.type === 'ENTREE' ? m.supplier?.name ?? RETURN_LABEL : m.type === 'SORTIE' ? exitDestination(m) : m.reason,
     service: m.service?.name ?? '', code: i.article.code, designation: i.article.designation,
     quantity: i.direction === 'ENTRANT' ? i.quantity : -i.quantity, unit: i.article.unitOfMeasure.abbreviation,
     price: i.unitPrice !== null ? Number(i.unitPrice) : null, before: i.stockBefore, after: i.stockAfter,
