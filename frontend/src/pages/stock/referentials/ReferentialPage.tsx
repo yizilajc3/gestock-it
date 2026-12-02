@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { MoreHorizontal, Pencil, Plus, Power, PowerOff, RefreshCw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Can } from '@/components/auth/RouteGuards';
@@ -16,6 +17,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useAuth } from '@/contexts/AuthContext';
 import { useDebounce } from '@/hooks/useDebounce';
 import { api, getErrorMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -39,6 +41,7 @@ function cellValue(field: string, value: unknown) {
 /** Écran générique d'un référentiel (catégories, marques, unités de mesure, fournisseurs, emplacements). */
 export function ReferentialPage({ kind }: { kind: keyof typeof REFERENTIAL_PAGES }) {
   const config = REFERENTIAL_PAGES[kind];
+  const { can } = useAuth();
   const [result, setResult] = useState<Paginated<Row> | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -145,7 +148,19 @@ export function ReferentialPage({ kind }: { kind: keyof typeof REFERENTIAL_PAGES
                           {c.sub && !!row[c.sub] && <div className="line-clamp-1 max-w-sm text-xs font-normal text-muted-foreground">{String(row[c.sub])}</div>}
                         </TableCell>
                       ))}
-                      {config.usage.map((u) => <TableCell key={u.relation} className="text-right tabular-nums">{row._count?.[u.relation] ?? 0}</TableCell>)}
+                      {config.usage.map((u) => {
+                        const count = row._count?.[u.relation] ?? 0;
+                        const articlesHref = kind === 'suppliers' && u.relation === 'articles' && can('articles.view')
+                          ? `/articles?fournisseur=${row.id}`
+                          : null;
+                        return (
+                          <TableCell key={u.relation} className="text-right tabular-nums">
+                            {articlesHref
+                              ? <Link to={articlesHref} className="font-medium text-primary hover:underline" aria-label={`Voir les articles de ${config.describe(row)}`}>{count}</Link>
+                              : count}
+                          </TableCell>
+                        );
+                      })}
                       <TableCell><StatusBadge status={row.status} feminine={config.feminine} /></TableCell>
                       <TableCell className="pr-4">
                         <Can permission={config.managePermission}>

@@ -48,6 +48,8 @@ export function ArticlesPage() {
   // L'état de stock est dans l'URL (lien direct depuis le tableau de bord ou les alertes)
   const stockState = (params.get('etat') as StockState | null) ?? ALL;
   const setStockState = (v: string) => setParams((p) => { if (v === ALL) p.delete('etat'); else p.set('etat', v); return p; }, { replace: true });
+  const supplier = params.get('fournisseur') ?? ALL;
+  const setSupplier = (v: string) => setParams((p) => { if (v === ALL) p.delete('fournisseur'); else p.set('fournisseur', v); return p; }, { replace: true });
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [sort, setSort] = useState<'designation' | 'code' | 'quantity'>('designation');
@@ -65,6 +67,7 @@ export function ArticlesPage() {
             page, pageSize, sort, order: sort === 'quantity' ? 'asc' : 'asc',
             search: debounced || undefined,
             categoryId: category === ALL ? undefined : category,
+            supplierId: supplier === ALL ? undefined : supplier,
             nature: nature === ALL ? undefined : nature,
             status: status === ALL ? undefined : status,
             stockState: stockState === ALL ? undefined : stockState,
@@ -79,12 +82,12 @@ export function ArticlesPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, pageSize, sort, debounced, category, nature, status, stockState]);
+  }, [page, pageSize, sort, debounced, category, supplier, nature, status, stockState]);
 
   useEffect(() => {
     void load();
   }, [load]);
-  useEffect(() => setPage(1), [debounced, category, nature, status, stockState, pageSize, sort]);
+  useEffect(() => setPage(1), [debounced, category, supplier, nature, status, stockState, pageSize, sort]);
 
   async function toggleStatus() {
     if (!confirm) return;
@@ -147,6 +150,16 @@ export function ArticlesPage() {
               {options?.categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
             </SelectContent>
           </Select>
+          <Select value={supplier} onValueChange={setSupplier}>
+            <SelectTrigger className="w-56" aria-label="Filtrer par fournisseur"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>Tous les fournisseurs</SelectItem>
+              {options?.suppliers.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+              {supplier !== ALL && !options?.suppliers.some((s) => s.id === supplier) && (
+                <SelectItem value={supplier}>Fournisseur sélectionné</SelectItem>
+              )}
+            </SelectContent>
+          </Select>
           <Select value={nature} onValueChange={setNature}>
             <SelectTrigger className="w-48" aria-label="Filtrer par nature"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -187,6 +200,7 @@ export function ArticlesPage() {
                 <TableHead className="pl-4">Code</TableHead>
                 <TableHead>Article</TableHead>
                 <TableHead>Catégorie</TableHead>
+                <TableHead>Fournisseur</TableHead>
                 <TableHead className="text-right">Disponible</TableHead>
                 <TableHead className="text-right">Seuils</TableHead>
                 <TableHead>État</TableHead>
@@ -197,7 +211,7 @@ export function ArticlesPage() {
             <TableBody>
               {loading && !result
                 ? Array.from({ length: 8 }, (_, i) => (
-                    <TableRow key={i}><TableCell colSpan={8} className="pl-4"><Skeleton className="h-8 w-full" /></TableCell></TableRow>
+                    <TableRow key={i}><TableCell colSpan={9} className="pl-4"><Skeleton className="h-8 w-full" /></TableCell></TableRow>
                   ))
                 : result?.data.map((a) => (
                     <TableRow
@@ -216,6 +230,7 @@ export function ArticlesPage() {
                         <div className="text-sm">{a.category.name}</div>
                         <Badge variant={a.nature === 'DURABLE' ? 'secondary' : 'outline'} className="mt-0.5 text-[10px]">{NATURE_LABELS[a.nature]}</Badge>
                       </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{a.defaultSupplier?.name ?? '—'}</TableCell>
                       <TableCell className="text-right">
                         <span className="text-base font-semibold tabular-nums">{a.quantity}</span>{' '}
                         <span className="text-xs text-muted-foreground">{a.unitOfMeasure.abbreviation}</span>
@@ -252,7 +267,7 @@ export function ArticlesPage() {
                     </TableRow>
                   ))}
               {result && result.data.length === 0 && (
-                <TableRow><TableCell colSpan={8} className="py-10 text-center text-muted-foreground">Aucun article ne correspond aux critères</TableCell></TableRow>
+                <TableRow><TableCell colSpan={9} className="py-10 text-center text-muted-foreground">Aucun article ne correspond aux critères</TableCell></TableRow>
               )}
             </TableBody>
           </Table>
