@@ -25,6 +25,8 @@ import { EntriesSituationPage } from '@/pages/situations/EntriesSituationPage';
 import { ExitsSituationPage } from '@/pages/situations/ExitsSituationPage';
 import { StockCardPage } from '@/pages/situations/StockCardPage';
 import { AllocationsPage } from '@/pages/situations/AllocationsPage';
+import { LicensesPage } from '@/pages/licenses/LicensesPage';
+import { LicenseDetailPage } from '@/pages/licenses/LicenseDetailPage';
 import { ConsumptionPage } from '@/pages/reports/ConsumptionPage';
 import { AlertsPage } from '@/pages/alerts/AlertsPage';
 import { NotificationsPage } from '@/pages/alerts/NotificationsPage';
@@ -56,6 +58,7 @@ const IMPLEMENTED: Record<string, ReactElement> = {
   '/situations/sorties': <ExitsSituationPage />,
   '/situations/fiche-stock': <StockCardPage key="picker" />,
   '/situations/affectations': <AllocationsPage />,
+  '/licences': <LicensesPage />,
   '/rapports/periodiques': <PeriodicReportsPage />,
   '/alertes/stock-faible': <AlertsPage key="faible" type="STOCK_FAIBLE" />,
   '/alertes/ruptures': <AlertsPage key="rupture" type="RUPTURE" />,
@@ -123,6 +126,10 @@ export default function App() {
           <Route
             path="mouvements/:id"
             element={<RequirePermission permission="movements.view"><MovementDetailPage /></RequirePermission>}
+          />
+          <Route
+            path="licences/:id"
+            element={<RequirePermission permission="licenses.view"><LicenseDetailPage /></RequirePermission>}
           />
           <Route
             path="situations/fiche-stock/:id"

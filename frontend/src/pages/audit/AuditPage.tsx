@@ -34,11 +34,11 @@ export const ACTION_LABELS: Record<string, string> = {
   CONNEXION: 'Connexion', DECONNEXION: 'Déconnexion', ECHEC_CONNEXION: 'Échec de connexion', CHANGEMENT_MOT_DE_PASSE: 'Mot de passe',
   CREATION: 'Création', MODIFICATION: 'Modification', ACTIVATION: 'Activation', DESACTIVATION: 'Désactivation', SUPPRESSION: 'Suppression',
   ENTREE_STOCK: 'Entrée de stock', SORTIE_STOCK: 'Sortie de stock', REGULARISATION: 'Régularisation', ANNULATION: 'Annulation',
-  MODIFICATION_PARAMETRES: 'Paramètres', EXPORT: 'Export', ENVOI_EMAIL: 'Envoi email',
+  MODIFICATION_PARAMETRES: 'Paramètres', EXPORT: 'Export', ENVOI_EMAIL: 'Envoi email', CONSULTATION: 'Consultation',
 };
 const CATEGORY_LABELS: Record<string, string> = {
   AUTHENTIFICATION: 'Authentification', UTILISATEUR: 'Utilisateurs', ORGANISATION: 'Organisation', REFERENTIEL: 'Référentiels',
-  ARTICLE: 'Articles', MOUVEMENT: 'Mouvements', ALERTE: 'Alertes', PARAMETRE: 'Paramètres', RAPPORT: 'Rapports', SYSTEME: 'Système', AFFECTATION: 'Affectations',
+  ARTICLE: 'Articles', MOUVEMENT: 'Mouvements', ALERTE: 'Alertes', PARAMETRE: 'Paramètres', RAPPORT: 'Rapports', SYSTEME: 'Système', AFFECTATION: 'Affectations', LICENCE: 'Licences',
 };
 const VIEW_ACTIONS: Record<AuditView, string[]> = {
   operations: Object.keys(ACTION_LABELS),

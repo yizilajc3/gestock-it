@@ -11,6 +11,7 @@ const DETAIL_PAGES: [RegExp, string][] = [
   [/^\/mouvements\/[^/]+$/, '/mouvements'],
   [/^\/(entrees|sorties|regularisations)\/nouvelle$/, '/$1'],
   [/^\/situations\/fiche-stock\/[^/]+$/, '/situations/fiche-stock'],
+  [/^\/licences\/[^/]+$/, '/licences'],
 ];
 
 /** Bascule BI / BE de la barre du haut. */

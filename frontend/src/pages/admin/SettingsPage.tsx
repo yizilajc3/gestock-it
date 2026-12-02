@@ -43,7 +43,7 @@ function RuleCard({ rule, onSaved }: { rule: AlertRule; onSaved: (r: AlertRule) 
   const [saving, setSaving] = useState(false);
   const [running, setRunning] = useState(false);
   const preset = CRON_PRESETS.some((p) => p.value === draft.cronSchedule) ? draft.cronSchedule : 'custom';
-  const hasParams = draft.type === 'FORTE_CONSOMMATION' || draft.type === 'RAPPORT_PERIODIQUE';
+  const hasParams = draft.type === 'FORTE_CONSOMMATION' || draft.type === 'RAPPORT_PERIODIQUE' || draft.type === 'LICENCE_EXPIRATION';
 
   async function save() {
     setSaving(true);
@@ -117,6 +117,7 @@ function RuleCard({ rule, onSaved }: { rule: AlertRule; onSaved: (r: AlertRule) 
             </>
           )}
           {draft.type === 'RAPPORT_PERIODIQUE' && param('periodDays', 'Période couverte (jours)')}
+          {draft.type === 'LICENCE_EXPIRATION' && param('daysBefore', 'Alerter à partir de (jours avant l’échéance)', 'Les licences déjà expirées restent signalées')}
           <div className="sm:col-span-2">
             <FormField id={`${rule.type}-recipients`} label="Destinataires supplémentaires" hint="En plus des destinataires de la configuration email ; séparés par des virgules">
               <Input id={`${rule.type}-recipients`} value={recipients} onChange={(e) => setRecipients(e.target.value)} placeholder="responsable@organisation.cd" />

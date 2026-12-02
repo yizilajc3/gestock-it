@@ -168,7 +168,7 @@ settingsRouter.post('/email/test', requirePermission('email.manage'), async (req
 // Règles d'alerte
 // ---------------------------------------------------------------------------
 
-const ruleType = z.object({ type: z.enum(['STOCK_FAIBLE', 'RUPTURE', 'FORTE_CONSOMMATION', 'RAPPORT_PERIODIQUE']) });
+const ruleType = z.object({ type: z.enum(['STOCK_FAIBLE', 'RUPTURE', 'FORTE_CONSOMMATION', 'RAPPORT_PERIODIQUE', 'LICENCE_EXPIRATION']) });
 const parameterSchemas: Record<AlertType, z.ZodType> = {
   STOCK_FAIBLE: z.object({}).strict(),
   RUPTURE: z.object({}).strict(),
@@ -180,6 +180,9 @@ const parameterSchemas: Record<AlertType, z.ZodType> = {
   RAPPORT_PERIODIQUE: z.object({
     periodDays: z.coerce.number().int().min(1).max(90),
     topArticles: z.coerce.number().int().min(3).max(50).default(10),
+  }),
+  LICENCE_EXPIRATION: z.object({
+    daysBefore: z.coerce.number({ message: 'Nombre de jours invalide' }).int().min(1, '1 jour minimum').max(365, '365 jours maximum'),
   }),
 };
 const ruleSchema = z.object({

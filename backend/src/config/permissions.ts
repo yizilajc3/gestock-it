@@ -51,6 +51,11 @@ export const PERMISSIONS = {
   ALERTS_CONFIGURE: { code: 'alerts.configure', module: 'Alertes', description: "Configurer les seuils et règles d'alerte" },
   NOTIFICATIONS_VIEW: { code: 'notifications.view', module: 'Alertes', description: 'Consulter ses notifications' },
 
+  // Licences d'applications
+  LICENSES_VIEW: { code: 'licenses.view', module: 'Licences', description: 'Consulter le registre des licences et leurs attributions' },
+  LICENSES_MANAGE: { code: 'licenses.manage', module: 'Licences', description: 'Gérer les licences et leurs attributions' },
+  LICENSES_KEYS: { code: 'licenses.keys', module: 'Licences', description: 'Afficher les clés de licence (consultation tracée)' },
+
   // Audit
   AUDIT_VIEW: { code: 'audit.view', module: 'Audit', description: "Consulter les journaux d'audit" },
 
@@ -83,6 +88,7 @@ const READ_ONLY: PermissionCode[] = [
   'alerts.view',
   'notifications.view',
   'audit.view',
+  'licenses.view',
 ];
 
 export const ROLE_PERMISSIONS: Record<RoleCode, PermissionCode[]> = {
@@ -105,6 +111,8 @@ export const ROLE_PERMISSIONS: Record<RoleCode, PermissionCode[]> = {
     'movements.cancel',
     'beneficiaries.manage',
     'allocations.manage',
+    'licenses.manage',
+    'licenses.keys',
   ],
 };
 

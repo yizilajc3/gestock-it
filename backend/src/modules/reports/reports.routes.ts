@@ -18,6 +18,7 @@ import { stockState, stockStateQuery } from '../stock/stock.service';
 import { toExcel, toPdf, type Sheet } from './export';
 import { BUDGET_LABELS, budgetFileTag } from '../../utils/budget';
 import { allocationIndicator, allocationQuery } from '../allocations/allocations.service';
+import { listLicenses, listLicensesQuery } from '../licenses/licenses.service';
 import {
   articleCard, articleCardQuery, entriesSituation, entriesSituationQuery, exitsSituation, exitsSituationQuery,
 } from '../situations/situations.service';
@@ -455,4 +456,63 @@ exportRoute('/allocations', ['stock.view'], async (req, res) => {
       rows: s.outOfPlan,
     },
   ], `affectations${await budgetFileTag(q.budget)}-exercice-${q.year}`, `affectations prévues et faites (${sub.charAt(0).toLowerCase()}${sub.slice(1)})`, false);
+});
+
+// ---------------------------------------------------------------------------
+// Registre des licences (et attributions en cours)
+// ---------------------------------------------------------------------------
+exportRoute('/licenses', ['licenses.view'], async (req, res) => {
+  const q = listLicensesQuery.parse({ ...req.query, page: 1, pageSize: 500 });
+  const result = await listLicenses(q);
+  const ids = result.data.map((l) => l.id);
+  const assignments = await prisma.licenseAssignment.findMany({
+    where: { licenseId: { in: ids }, releasedAt: null },
+    include: {
+      license: { select: { code: true, software: true } },
+      beneficiary: { select: { matricule: true, lastName: true, firstName: true } },
+      direction: { select: { name: true } }, service: { select: { name: true } },
+    },
+    orderBy: [{ license: { software: 'asc' } }, { assignedAt: 'asc' }],
+  });
+  const ECHEANCE: Record<string, string> = { PERPETUELLE: 'Perpétuelle', EN_COURS: 'En cours', PROCHE: 'À renouveler', EXPIREE: 'Expirée' };
+  const TARGET: Record<string, string> = { AGENT: 'Agent', DIRECTION: 'Direction', SERVICE: 'Service', POSTE: 'Poste' };
+  const filters = [
+    q.budget && BUDGET_LABELS[q.budget],
+    q.echeance === 'proche' ? `à renouveler (${result.summary.daysBefore} jours)` : q.echeance === 'expiree' ? 'expirées' : null,
+    q.type && (q.type === 'ABONNEMENT' ? 'abonnements' : 'perpétuelles'),
+    q.status === 'INACTIF' ? 'désactivées' : q.status === 'TOUS' ? 'actives et désactivées' : null,
+    q.search && `recherche « ${q.search} »`,
+  ].filter(Boolean).join(', ');
+  const subtitle = filters ? filters.charAt(0).toUpperCase() + filters.slice(1) : 'Toutes les licences actives';
+  await send(req, res, [
+    {
+      name: 'Licences', title: 'Registre des licences', subtitle,
+      columns: [
+        { header: 'Code', key: 'code', width: 10 }, { header: 'Logiciel', key: 'software', width: 26 },
+        { header: 'Éditeur', key: 'publisher', width: 16 }, { header: 'Version', key: 'version', width: 9 },
+        { header: 'Type', key: 'type', width: 12 }, { header: 'Postes', key: 'seats', width: 8, type: 'int' },
+        { header: 'Attribués', key: 'usedSeats', width: 10, type: 'int' }, { header: 'Échéance', key: 'expiry', width: 11, type: 'date' },
+        { header: 'État', key: 'state', width: 13 }, { header: 'Fournisseur', key: 'supplier', width: 20 },
+        { header: 'Coût', key: 'cost', width: 12, type: 'money' }, { header: 'Contrat', key: 'contractRef', width: 14 },
+      ],
+      rows: result.data.map((l) => ({
+        ...l, type: l.type === 'ABONNEMENT' ? 'Abonnement' : 'Perpétuelle', expiry: l.expiryDate ? new Date(`${l.expiryDate}T12:00:00Z`) : null,
+        state: ECHEANCE[l.expiryState] + (l.status === 'INACTIF' ? ' (désactivée)' : ''), supplier: l.supplier?.name ?? '',
+      })),
+      totals: { code: 'TOTAL', software: `${result.meta.total} licence(s)`, seats: result.data.reduce((n, l) => n + l.seats, 0), usedSeats: result.data.reduce((n, l) => n + l.usedSeats, 0), cost: result.data.reduce((n, l) => n + (l.cost ?? 0), 0) },
+    },
+    {
+      name: 'Attributions', title: 'Attributions en cours', subtitle,
+      columns: [
+        { header: 'Licence', key: 'license', width: 30 }, { header: 'Attribuée à', key: 'kind', width: 11 },
+        { header: 'Bénéficiaire', key: 'to', width: 34 }, { header: 'Postes', key: 'seats', width: 8, type: 'int' },
+        { header: 'Depuis le', key: 'assignedAt', width: 15, type: 'datetime' }, { header: 'Note', key: 'note', width: 26 },
+      ],
+      rows: assignments.map((a) => ({
+        license: `${a.license.code} - ${a.license.software}`, kind: TARGET[a.target],
+        to: a.beneficiary ? `${a.beneficiary.lastName} ${a.beneficiary.firstName} (${a.beneficiary.matricule})` : a.direction?.name ?? a.service?.name ?? a.device ?? '',
+        seats: a.seats, assignedAt: a.assignedAt, note: a.note ?? '',
+      })),
+    },
+  ], `licences${await budgetFileTag(q.budget)}`, `registre des licences (${subtitle.charAt(0).toLowerCase()}${subtitle.slice(1)})`);
 });

@@ -1,4 +1,4 @@
-export type AlertType = 'STOCK_FAIBLE' | 'RUPTURE' | 'FORTE_CONSOMMATION' | 'RAPPORT_PERIODIQUE';
+export type AlertType = 'STOCK_FAIBLE' | 'RUPTURE' | 'FORTE_CONSOMMATION' | 'RAPPORT_PERIODIQUE' | 'LICENCE_EXPIRATION';
 export type NotificationLevel = 'INFO' | 'SUCCES' | 'AVERTISSEMENT' | 'CRITIQUE';
 
 export interface AppNotification {
@@ -44,7 +44,7 @@ export interface AlertRule {
   lastRunAt: string | null;
 }
 
-export const ALERT_META: Record<Exclude<AlertType, 'RAPPORT_PERIODIQUE'>, { title: string; description: string; path: string }> = {
+export const ALERT_META: Record<Exclude<AlertType, 'RAPPORT_PERIODIQUE' | 'LICENCE_EXPIRATION'>, { title: string; description: string; path: string }> = {
   STOCK_FAIBLE: { title: 'Stock faible', description: 'Articles dont le stock disponible a atteint le seuil minimum.', path: '/alertes/stock-faible' },
   RUPTURE: { title: 'Ruptures', description: 'Articles dont le stock disponible est à zéro.', path: '/alertes/ruptures' },
   FORTE_CONSOMMATION: { title: 'Forte consommation', description: 'Consommables dont les sorties augmentent fortement par rapport à la période précédente.', path: '/alertes/forte-consommation' },

@@ -49,6 +49,20 @@ enum Budget {
   EXPLOITATION
 }
 
+/// Licence perpétuelle (sans échéance) ou abonnement (avec date d'expiration)
+enum LicenseType {
+  PERPETUELLE
+  ABONNEMENT
+}
+
+/// Bénéficiaire d'une attribution de licence
+enum LicenseTarget {
+  AGENT
+  DIRECTION
+  SERVICE
+  POSTE
+}
+
 enum MovementType {
   ENTREE
   SORTIE
@@ -71,6 +85,7 @@ enum AlertType {
   RUPTURE
   FORTE_CONSOMMATION
   RAPPORT_PERIODIQUE
+  LICENCE_EXPIRATION
 }
 
 enum AlertStatus {
@@ -97,6 +112,7 @@ enum AuditCategory {
   RAPPORT
   SYSTEME
   AFFECTATION
+  LICENCE
 }
 
 enum AuditAction {
@@ -116,6 +132,8 @@ enum AuditAction {
   MODIFICATION_PARAMETRES
   EXPORT
   ENVOI_EMAIL
+  /// Consultation d'une donnée sensible (ex. clé de licence)
+  CONSULTATION
 }
 
 // ----------------------------------------------------------
@@ -196,6 +214,11 @@ model User {
   updatedSettings     SystemSetting[]
   updatedEmailSetting EmailSetting[]
 
+  createdLicenses  SoftwareLicense[]   @relation("LicenseCreatedBy")
+  updatedLicenses  SoftwareLicense[]   @relation("LicenseUpdatedBy")
+  assignedLicenses LicenseAssignment[] @relation("LicenseAssignedBy")
+  releasedLicenses LicenseAssignment[] @relation("LicenseReleasedBy")
+
   @@index([roleId])
   @@index([status])
   @@map("users")
@@ -262,6 +285,8 @@ model Direction {
   movements       StockMovement[]
   allocationPlans AllocationPlan[]
 
+  licenseAssignments LicenseAssignment[]
+
   @@unique([departmentId, name])
   @@index([departmentId])
   @@map("directions")
@@ -301,6 +326,8 @@ model Service {
   beneficiaries Beneficiary[]
   movements     StockMovement[]
 
+  licenseAssignments LicenseAssignment[]
+
   @@unique([unitId, name])
   @@index([unitId])
   @@map("services")
@@ -330,6 +357,8 @@ model Beneficiary {
   unit       Unit            @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   service    Service         @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   movements  StockMovement[]
+
+  licenseAssignments LicenseAssignment[]
 
   @@index([departmentId])
   @@index([directionId])
@@ -401,6 +430,8 @@ model Supplier {
 
   articles  Article[]
   movements StockMovement[]
+
+  licenses SoftwareLicense[]
 
   @@map("suppliers")
 }
@@ -595,6 +626,80 @@ model AllocationPlan {
   @@map("allocation_plans")
 }
 
+/// Registre des licences d'applications. La clé est chiffrée (AES-256-GCM) et n'est
+/// jamais renvoyée dans les listes : sa consultation passe par une route dédiée, tracée.
+model SoftwareLicense {
+  id           String       @id @default(uuid()) @db.Char(36)
+  /// Code automatique LIC-0001
+  code         String       @unique @db.VarChar(30)
+  software     String       @db.VarChar(150)
+  publisher    String?      @db.VarChar(150)
+  version      String?      @db.VarChar(50)
+  type         LicenseType
+  /// Nombre de postes (places) couverts par la licence
+  seats        Int
+  budget       Budget
+  purchaseDate DateTime?    @map("purchase_date") @db.Date
+  startDate    DateTime?    @map("start_date") @db.Date
+  /// Obligatoire pour un abonnement (contrainte CHECK)
+  expiryDate   DateTime?    @map("expiry_date") @db.Date
+  cost         Decimal?     @db.Decimal(14, 2)
+  supplierId   String?      @map("supplier_id") @db.Char(36)
+  contractRef  String?      @map("contract_ref") @db.VarChar(100)
+  keyEncrypted String?      @map("key_encrypted") @db.Text
+  notes        String?      @db.Text
+  status       RecordStatus @default(ACTIF)
+  createdById  String?      @map("created_by_id") @db.Char(36)
+  updatedById  String?      @map("updated_by_id") @db.Char(36)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
+
+  supplier    Supplier?           @relation(fields: [supplierId], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  createdBy   User?               @relation("LicenseCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  updatedBy   User?               @relation("LicenseUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  assignments LicenseAssignment[]
+  alertLogs   AlertLog[]
+
+  @@index([budget, status])
+  @@index([expiryDate])
+  @@index([software])
+  @@map("software_licenses")
+}
+
+/// Attribution d'une licence à un agent, une direction, un service ou un poste.
+/// Une attribution n'est jamais supprimée : elle est libérée (historique conservé).
+model LicenseAssignment {
+  id            String        @id @default(uuid()) @db.Char(36)
+  licenseId     String        @map("license_id") @db.Char(36)
+  target        LicenseTarget
+  beneficiaryId String?       @map("beneficiary_id") @db.Char(36)
+  directionId   String?       @map("direction_id") @db.Char(36)
+  serviceId     String?       @map("service_id") @db.Char(36)
+  /// Poste informatique : nom ou numéro de série
+  device        String?       @db.VarChar(100)
+  /// Places occupées (contrainte CHECK > 0)
+  seats         Int           @default(1)
+  note          String?       @db.Text
+  assignedAt    DateTime      @default(now()) @map("assigned_at") @db.DateTime(3)
+  assignedById  String        @map("assigned_by_id") @db.Char(36)
+  releasedAt    DateTime?     @map("released_at") @db.DateTime(3)
+  releasedById  String?       @map("released_by_id") @db.Char(36)
+  releaseReason String?       @map("release_reason") @db.Text
+
+  license     SoftwareLicense @relation(fields: [licenseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  beneficiary Beneficiary?    @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  direction   Direction?      @relation(fields: [directionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  service     Service?        @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  assignedBy  User            @relation("LicenseAssignedBy", fields: [assignedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  releasedBy  User?           @relation("LicenseReleasedBy", fields: [releasedById], references: [id], onDelete: SetNull, onUpdate: Restrict)
+
+  @@index([licenseId, releasedAt])
+  @@index([beneficiaryId])
+  @@index([directionId])
+  @@index([serviceId])
+  @@map("license_assignments")
+}
+
 /// Pièces justificatives (factures, bons de livraison...)
 model Attachment {
   id           String   @id @default(uuid()) @db.Char(36)
@@ -659,6 +764,7 @@ model AlertLog {
   type              AlertType
   status            AlertStatus @default(ACTIVE)
   articleId         String?     @map("article_id") @db.Char(36)
+  licenseId         String?     @map("license_id") @db.Char(36)
   dedupKey          String      @map("dedup_key") @db.VarChar(200)
   openKey           String?     @unique @map("open_key") @db.VarChar(200)
   title             String      @db.VarChar(200)
@@ -670,11 +776,13 @@ model AlertLog {
   triggeredAt       DateTime    @default(now()) @map("triggered_at") @db.DateTime(3)
   resolvedAt        DateTime?   @map("resolved_at") @db.DateTime(3)
 
-  rule    AlertRule? @relation(fields: [ruleId], references: [id], onDelete: SetNull, onUpdate: Restrict)
-  article Article?   @relation(fields: [articleId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  rule    AlertRule?       @relation(fields: [ruleId], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  article Article?         @relation(fields: [articleId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  license SoftwareLicense? @relation(fields: [licenseId], references: [id], onDelete: Cascade, onUpdate: Restrict)
 
   @@index([type, status])
   @@index([articleId])
+  @@index([licenseId])
   @@index([dedupKey])
   @@index([triggeredAt])
   @@map("alert_logs")

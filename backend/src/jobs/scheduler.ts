@@ -1,7 +1,7 @@
 import cron, { type ScheduledTask } from 'node-cron';
 import type { AlertType } from '@prisma/client';
 import { prisma } from '../config/prisma';
-import { checkHighConsumption, checkStockAlerts } from '../modules/alerts/alerts.service';
+import { checkHighConsumption, checkLicenseExpiry, checkStockAlerts } from '../modules/alerts/alerts.service';
 import { generatePeriodicReport } from '../modules/alerts/report.service';
 import { getSetting } from '../modules/settings/settings.service';
 
@@ -17,6 +17,7 @@ export const JOBS: Record<AlertType, () => Promise<unknown>> = {
   RUPTURE: () => checkStockAlerts(),
   FORTE_CONSOMMATION: () => checkHighConsumption(),
   RAPPORT_PERIODIQUE: () => generatePeriodicReport(),
+  LICENCE_EXPIRATION: () => checkLicenseExpiry(),
 };
 
 /** Exécute une tâche (jamais deux fois en parallèle) et horodate la règle. */

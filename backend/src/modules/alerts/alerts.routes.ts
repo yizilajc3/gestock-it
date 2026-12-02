@@ -52,10 +52,10 @@ alertsRouter.get('/summary', requirePermission('alerts.view'), async (req, res) 
   const budget = budgetParam.parse(req.query.budget);
   const rows = await prisma.alertLog.groupBy({
     by: ['type'],
-    where: { status: 'ACTIVE', type: { not: 'RAPPORT_PERIODIQUE' }, article: budget ? { budget } : undefined },
+    where: { status: 'ACTIVE', type: { not: 'RAPPORT_PERIODIQUE' }, OR: budget ? [{ article: { budget } }, { license: { budget } }] : undefined },
     _count: { _all: true },
   });
-  const summary = { STOCK_FAIBLE: 0, RUPTURE: 0, FORTE_CONSOMMATION: 0 } as Record<string, number>;
+  const summary = { STOCK_FAIBLE: 0, RUPTURE: 0, FORTE_CONSOMMATION: 0, LICENCE_EXPIRATION: 0 } as Record<string, number>;
   rows.forEach((r) => (summary[r.type] = r._count._all));
   res.json({ success: true, data: summary });
 });

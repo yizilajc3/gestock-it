@@ -4,7 +4,7 @@ import {
   Building2, Landmark, Boxes, Network, Users,
   ClipboardList, TrendingUp, PieChart, BarChart3, FileClock, CalendarRange,
   TriangleAlert, PackageX, Flame, Bell,
-  PackagePlus, PackageMinus, BookOpenText, Target,
+  PackagePlus, PackageMinus, BookOpenText, Target, KeyRound,
   ScrollText, LogIn, FilePen,
   UserCog, ShieldCheck, Settings, Mail,
   type LucideIcon,
@@ -64,6 +64,12 @@ export const navigation: NavSection[] = [
       { label: 'Situation des sorties', path: '/situations/sorties', icon: PackageMinus, phase: 16, permission: 'stock.view', description: 'Sorties par article, direction, service et bénéficiaire.' },
       { label: 'Affectations : prévu / fait', path: '/situations/affectations', icon: Target, phase: 17, permission: 'stock.view', description: 'Plan d’affectation par direction et taux de réalisation.' },
       { label: 'Fiche de stock', path: '/situations/fiche-stock', icon: BookOpenText, phase: 16, permission: 'stock.view', description: 'Chronologie d’un article avec solde progressif.' },
+    ],
+  },
+  {
+    title: 'Licences',
+    items: [
+      { label: "Licences d'applications", path: '/licences', icon: KeyRound, phase: 18, permission: 'licenses.view', description: 'Registre des licences, attributions et échéances.' },
     ],
   },
   {

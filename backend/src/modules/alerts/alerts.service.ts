@@ -13,6 +13,7 @@ const LABELS: Record<AlertType, { one: string; many: (n: number) => string; link
   RUPTURE: { one: 'Rupture de stock', many: (n) => `${n} articles en rupture de stock`, link: '/alertes/ruptures', level: 'CRITIQUE' },
   FORTE_CONSOMMATION: { one: 'Forte consommation', many: (n) => `${n} consommables en forte consommation`, link: '/alertes/forte-consommation', level: 'AVERTISSEMENT' },
   RAPPORT_PERIODIQUE: { one: 'Rapport périodique', many: () => 'Rapport périodique', link: '/rapports/periodiques', level: 'INFO' },
+  LICENCE_EXPIRATION: { one: 'Licence à renouveler', many: (n) => `${n} licences à renouveler`, link: '/licences?echeance=proche', level: 'AVERTISSEMENT' },
 };
 
 type NewAlert = Prisma.AlertLogGetPayload<{ include: { article: { select: { code: true; designation: true } } } }>;
@@ -30,7 +31,9 @@ async function rulesByType() {
 async function broadcast(type: AlertType, rule: AlertRule | undefined, created: NewAlert[], rows: (string | number)[][], headers: string[]) {
   if (!created.length) return;
   const l = LABELS[type];
-  const title = created.length === 1 ? `${l.one} : ${created[0].article?.code ?? ''} ${created[0].article?.designation ?? ''}`.trim() : l.many(created.length);
+  // Alerte d'article : code et désignation ; autre alerte (licence) : son propre titre
+  const subject = (c: NewAlert) => (c.article ? `${c.article.code} ${c.article.designation}` : c.title);
+  const title = created.length === 1 ? `${l.one} : ${subject(created[0])}` : l.many(created.length);
   const message = created.length === 1 ? created[0].message : created.map((c) => c.title).slice(0, 5).join(' ; ') + (created.length > 5 ? '…' : '');
 
   if (rule?.notifyInApp !== false) {
@@ -51,7 +54,7 @@ async function broadcast(type: AlertType, rule: AlertRule | undefined, created: 
       if (!kept.length) return;
 
       const mailTitle = kept.length === created.length ? title
-        : kept.length === 1 ? `${l.one} : ${kept[0].c.article?.code ?? ''} ${kept[0].c.article?.designation ?? ''}`.trim() : l.many(kept.length);
+        : kept.length === 1 ? `${l.one} : ${subject(kept[0].c)}` : l.many(kept.length);
       const mailRows = kept.map((k) => k.row);
       const org = String(await getSetting('organization.name'));
       const to = await configuredRecipients(stringList(rule.emailRecipients));
@@ -203,4 +206,72 @@ export async function checkHighConsumption(now = new Date()) {
     ['Code', 'Désignation', 'Période précédente', 'Période', 'Évolution', 'Disponible'],
   );
   return { opened: created.length, resolved };
+}
+
+// ---------------------------------------------------------------------------
+// D. Licences à renouveler
+// ---------------------------------------------------------------------------
+
+/** Nombre de jours entre deux dates AAAA-MM-JJ (b - a). */
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+const frDay = (ymd: string) => ymd.split('-').reverse().join('/');
+
+/**
+ * Abonnements actifs dont l'échéance tombe dans les `daysBefore` jours (90 par défaut),
+ * ou est déjà dépassée. Une alerte par licence et par date d'échéance : un renouvellement
+ * (nouvelle date hors fenêtre) la résout ; une licence désactivée aussi.
+ */
+export async function checkLicenseExpiry(now = new Date()) {
+  const rules = await rulesByType();
+  const rule = rules.get('LICENCE_EXPIRATION');
+  const active = await prisma.alertLog.findMany({ where: { status: 'ACTIVE', type: 'LICENCE_EXPIRATION' }, select: { id: true, dedupKey: true } });
+  if (rule?.enabled === false) return { opened: 0, resolved: await resolveAlerts(active.map((a) => a.id)) };
+
+  const daysBefore = Number((rule?.parameters as { daysBefore?: number } | null)?.daysBefore ?? 90);
+  const today = localDate(String(await getSetting('app.timezone')), now);
+  const limit = new Date(`${today}T00:00:00Z`);
+  limit.setUTCDate(limit.getUTCDate() + daysBefore);
+  const licenses = await prisma.softwareLicense.findMany({
+    where: { status: 'ACTIF', type: 'ABONNEMENT', expiryDate: { lte: limit } },
+    include: { assignments: { where: { releasedAt: null }, select: { seats: true } } },
+    orderBy: { expiryDate: 'asc' },
+  });
+
+  const wanted = new Set<string>();
+  const created: NewAlert[] = [];
+  const rows: (string | number)[][] = [];
+  for (const lic of licenses) {
+    const expiry = lic.expiryDate!.toISOString().slice(0, 10);
+    const left = daysBetween(today, expiry);
+    const used = lic.assignments.reduce((n, a) => n + a.seats, 0);
+    const key = `LICENCE_EXPIRATION:${lic.id}:${expiry}`;
+    wanted.add(key);
+    const when = left < 0 ? `expirée depuis le ${frDay(expiry)}` : left === 0 ? `expire aujourd'hui (${frDay(expiry)})` : `expire le ${frDay(expiry)}, dans ${left} jour(s)`;
+    const label = `${lic.code} - ${lic.software}${lic.version ? ` ${lic.version}` : ''}`;
+    const alert = await openAlert({
+      ruleId: rule?.id,
+      type: 'LICENCE_EXPIRATION',
+      licenseId: lic.id,
+      dedupKey: key,
+      title: label,
+      message: `${label} ${when}. ${used} poste(s) attribué(s) sur ${lic.seats}.`,
+      payload: { licenseId: lic.id, code: lic.code, software: lic.software, expiryDate: expiry, daysLeft: left, seats: lic.seats, used, budget: lic.budget },
+    });
+    if (alert) {
+      created.push(alert);
+      rows.push([lic.code, `${lic.software}${lic.version ? ` ${lic.version}` : ''}`, frDay(expiry), left < 0 ? `expirée (${-left} j)` : `${left} j`, `${used} / ${lic.seats}`]);
+    }
+  }
+  const resolved = await resolveAlerts(active.filter((a) => !wanted.has(a.dedupKey)).map((a) => a.id));
+  await broadcast('LICENCE_EXPIRATION', rule, created, rows, ['Code', 'Logiciel', 'Échéance', 'Reste', 'Postes attribués']);
+  return { opened: created.length, resolved };
+}
+
+/** Après une saisie de licence : une erreur d'alerte ne doit jamais annuler l'enregistrement. */
+export async function afterLicenseChange() {
+  try {
+    await checkLicenseExpiry();
+  } catch (e) {
+    console.error('[ALERTES] Contrôle des licences impossible', e);
+  }
 }
