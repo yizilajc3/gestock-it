@@ -87,7 +87,8 @@ describe('Équipements durables : suivi nominatif', () => {
     const list = await request(app).get('/api/equipment').query({ search: inv }).set(bearer(admin));
     expect(list.status).toBe(200);
     expect(list.body.meta.total).toBe(3);
-    expect(list.body.data[0].targetLabel).toBe(`Bureau 104 (service ${fx.service.name})`);
+    // Le nom du service commence déjà par « Service » : pas de doublon
+    expect(list.body.data[0].targetLabel).toBe(`Bureau 104 (${fx.service.name})`);
   });
 
   it('restitue en stock (bon de retour déduit du fait), met au rebut, réaffecte avec historique', async () => {
@@ -127,7 +128,10 @@ describe('Équipements durables : suivi nominatif', () => {
     expect((await request(app).post(`/api/equipment/${re.body.data.id}/reassign`).set(bearer(gesmat)).send({ target: 'DIRECTION', directionId: fx.dir.id, reason: 'Même destinataire' })).status).toBe(400);
 
     // Le bon de sortie ne s'annule plus : des équipements ont déjà changé de situation
-    expect((await request(app).post(`/api/exits/${r.body.data.id}/cancel`).set(bearer(gesmat)).send({ reason: 'Annulation tardive du bon' })).status).toBe(409);
+    const late = await request(app).post(`/api/exits/${r.body.data.id}/cancel`).set(bearer(gesmat)).send({ reason: 'Annulation tardive du bon' });
+    expect(late.status).toBe(409);
+    // 3 unités touchées (restituée, au rebut, réaffectée), et non 4 étapes d'historique
+    expect(late.body.message).toMatch(/^3 équipement\(s\)/);
     // Les lignes ne se suppriment jamais
     await expect(prisma.equipmentAssignment.delete({ where: { id: a.id } })).rejects.toThrow(/AFFECTATION_IMMUABLE/);
   });

@@ -9,7 +9,7 @@ import type { ClientInfo } from '../../utils/request';
 import { optionalText, optionalUuid } from '../../utils/schemas';
 import { writeAudit } from '../audit/audit.service';
 import { createReturnEntry } from '../movements/movements.service';
-import { checkTarget, resolveTarget, targetFields, TARGETS, type ResolvedTarget } from '../movements/targets';
+import { checkTarget, orgName, resolveTarget, targetFields, TARGETS, type ResolvedTarget } from '../movements/targets';
 
 /**
  * Suivi nominatif des équipements durables : chaque unité sortie devient une affectation
@@ -63,9 +63,9 @@ type Row = Prisma.EquipmentAssignmentGetPayload<{ include: typeof include }>;
 /** Destinataire en clair. */
 export function targetLabel(a: Pick<Row, 'target' | 'beneficiary' | 'direction' | 'service' | 'location'>) {
   if (a.target === 'AGENT' && a.beneficiary) return `${[a.beneficiary.lastName, a.beneficiary.middleName, a.beneficiary.firstName].filter(Boolean).join(' ')} (${a.beneficiary.matricule})`;
-  if (a.target === 'SERVICE') return `Service ${a.service?.name ?? ''}`;
-  if (a.target === 'LIEU') return `${a.location} (${a.service ? `service ${a.service.name}` : `direction ${a.direction.name}`})`;
-  return `Direction ${a.direction.name}`;
+  if (a.target === 'SERVICE') return orgName('Service', a.service?.name ?? '');
+  if (a.target === 'LIEU') return `${a.location} (${a.service ? orgName('Service', a.service.name) : orgName('Direction', a.direction.name)})`;
+  return orgName('Direction', a.direction.name);
 }
 const present = (a: Row) => ({ ...a, targetLabel: targetLabel(a), nextId: a.next?.id ?? null, next: undefined });
 const unitLabel = (a: Pick<Row, 'serialNumber' | 'inventoryNumber' | 'article'>) =>
@@ -147,7 +147,8 @@ export async function onMovementCancel(tx: Prisma.TransactionClient, movementId:
   if (await tx.equipmentAssignment.count({ where: { returnMovementId: movementId } })) {
     throw AppError.conflict("Ce bon d'entrée enregistre la restitution d'équipements affectés : il ne peut pas être annulé. Réaffectez l'équipement par une nouvelle sortie");
   }
-  const closed = await tx.equipmentAssignment.count({ where: { exitMovementId: movementId, OR: [{ status: { not: 'AFFECTE' } }, { previousId: { not: null } }] } });
+  // Une unité touchée a sa première affectation close (réaffectée, restituée ou au rebut)
+  const closed = await tx.equipmentAssignment.count({ where: { exitMovementId: movementId, previousId: null, status: { not: 'AFFECTE' } } });
   if (closed) {
     throw AppError.conflict(`${closed} équipement(s) de ce bon ont déjà été restitués, réaffectés ou mis au rebut : le bon ne peut plus être annulé`);
   }

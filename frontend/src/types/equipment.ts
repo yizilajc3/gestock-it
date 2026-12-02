@@ -57,13 +57,21 @@ export interface MovementEquipment {
   service: { name: string } | null;
 }
 
+/**
+ * Nom d'une structure précédé de son niveau, sans doublon : « Service Paie », mais
+ * « Service Réseaux et Télécoms » reste tel quel s'il commence déjà par « Service ».
+ */
+export function orgName(kind: 'Service' | 'Direction', name: string) {
+  return name.toLowerCase().startsWith(kind.toLowerCase()) ? name : `${kind} ${name}`;
+}
+
 /** Destinataire d'un équipement ou d'un bon de sortie en clair. */
 export function destinationLabel(m: {
   beneficiary?: { matricule: string; lastName: string; middleName?: string | null; firstName: string } | null;
   location?: string | null; service?: { name: string } | null; direction?: { name: string } | null;
 }) {
   if (m.beneficiary) return `${[m.beneficiary.lastName, m.beneficiary.middleName, m.beneficiary.firstName].filter(Boolean).join(' ')} (${m.beneficiary.matricule})`;
-  if (m.location) return `${m.location}${m.service ? ` · service ${m.service.name}` : m.direction ? ` · direction ${m.direction.name}` : ''}`;
-  if (m.service) return `Service ${m.service.name}`;
-  return m.direction ? `Direction ${m.direction.name}` : '—';
+  if (m.location) return `${m.location}${m.service ? ` · ${orgName('Service', m.service.name)}` : m.direction ? ` · ${orgName('Direction', m.direction.name)}` : ''}`;
+  if (m.service) return orgName('Service', m.service.name);
+  return m.direction ? orgName('Direction', m.direction.name) : '—';
 }

@@ -8,6 +8,14 @@ import { optionalText, optionalUuid } from '../../utils/schemas';
  * ou un lieu (bureau, salle, site). Le rattachement est toujours relu en base (jamais
  * repris du client) et aboutit à une direction : le « fait » du plan d'affectation en dépend.
  */
+/**
+ * Nom d'une structure précédé de son niveau, sans doublon : « Service Paie », mais
+ * « Service Réseaux et Télécoms » reste tel quel s'il commence déjà par « Service ».
+ */
+export function orgName(kind: 'Service' | 'Direction', name: string) {
+  return name.toLowerCase().startsWith(kind.toLowerCase()) ? name : `${kind} ${name}`;
+}
+
 export const TARGETS = ['AGENT', 'DIRECTION', 'SERVICE', 'LIEU'] as const;
 export type Target = (typeof TARGETS)[number];
 
@@ -84,12 +92,12 @@ export async function resolveTarget(input: TargetInput): Promise<ResolvedTarget>
       const s = await serviceChain(input.serviceId!);
       return {
         target: 'SERVICE', beneficiaryId: null, departmentId: s.unit.direction.departmentId, directionId: s.unit.directionId, unitId: s.unitId, serviceId: s.id,
-        location: null, label: `Service ${s.name}`,
+        location: null, label: orgName('Service', s.name),
       };
     }
     case 'DIRECTION': {
       const d = await directionChain(input.directionId!);
-      return { target: 'DIRECTION', beneficiaryId: null, departmentId: d.departmentId, directionId: d.id, unitId: null, serviceId: null, location: null, label: `Direction ${d.name}` };
+      return { target: 'DIRECTION', beneficiaryId: null, departmentId: d.departmentId, directionId: d.id, unitId: null, serviceId: null, location: null, label: orgName('Direction', d.name) };
     }
     case 'LIEU': {
       const location = input.location!.trim();
@@ -97,11 +105,11 @@ export async function resolveTarget(input: TargetInput): Promise<ResolvedTarget>
         const s = await serviceChain(input.serviceId);
         return {
           target: 'LIEU', beneficiaryId: null, departmentId: s.unit.direction.departmentId, directionId: s.unit.directionId, unitId: s.unitId, serviceId: s.id,
-          location, label: `${location} (service ${s.name})`,
+          location, label: `${location} (${orgName('Service', s.name)})`,
         };
       }
       const d = await directionChain(input.directionId!);
-      return { target: 'LIEU', beneficiaryId: null, departmentId: d.departmentId, directionId: d.id, unitId: null, serviceId: null, location, label: `${location} (direction ${d.name})` };
+      return { target: 'LIEU', beneficiaryId: null, departmentId: d.departmentId, directionId: d.id, unitId: null, serviceId: null, location, label: `${location} (${orgName('Direction', d.name)})` };
     }
   }
 }
@@ -113,9 +121,9 @@ export function exitDestination(m: {
   location?: string | null; service?: NameRef; direction?: NameRef;
 }) {
   if (m.beneficiary) return `${[m.beneficiary.lastName, m.beneficiary.middleName, m.beneficiary.firstName].filter(Boolean).join(' ')} (${m.beneficiary.matricule})`;
-  if (m.location) return `${m.location}${m.service ? ` - service ${m.service.name}` : m.direction ? ` - direction ${m.direction.name}` : ''}`;
-  if (m.service) return `Service ${m.service.name}`;
-  return m.direction ? `Direction ${m.direction.name}` : '';
+  if (m.location) return `${m.location}${m.service ? ` - ${orgName('Service', m.service.name)}` : m.direction ? ` - ${orgName('Direction', m.direction.name)}` : ''}`;
+  if (m.service) return orgName('Service', m.service.name);
+  return m.direction ? orgName('Direction', m.direction.name) : '';
 }
 
 /** Libellé d'une entrée sans fournisseur : restitution d'un équipement affecté. */

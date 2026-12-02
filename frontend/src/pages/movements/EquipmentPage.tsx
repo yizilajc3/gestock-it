@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeftRight, History, Loader2, MoreHorizontal, RefreshCw, Tag, Undo2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -227,7 +227,8 @@ function DetailDialog({ id, onClose, onAction, canManage }: {
 }) {
   const [d, setD] = useState<EquipmentDetail | null>(null);
   useEffect(() => {
-    if (!id) { setD(null); return; }
+    if (!id) return;
+    setD((x) => (x?.id === id ? x : null));
     api.get<{ data: EquipmentDetail }>(`/equipment/${id}`).then((r) => setD(r.data.data)).catch((e) => { toast.error(getErrorMessage(e)); onClose(); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -276,6 +277,13 @@ function DetailDialog({ id, onClose, onAction, canManage }: {
   );
 }
 
+/** Dernière valeur non nulle : le contenu d'une fenêtre reste affiché pendant sa fermeture. */
+function useLast<T>(value: T | null): T | null {
+  const last = useRef(value);
+  if (value) last.current = value;
+  return value ?? last.current;
+}
+
 function useSubmit(onDone: () => void) {
   const [saving, setSaving] = useState(false);
   const run = async (fn: () => Promise<unknown>, ok: string) => {
@@ -293,12 +301,13 @@ function useSubmit(onDone: () => void) {
   return { saving, run };
 }
 
-function IdentifyDialog({ item, onClose, onDone }: { item: EquipmentAssignment | null; onClose: () => void; onDone: () => void }) {
+function IdentifyDialog({ item: current, onClose, onDone }: { item: EquipmentAssignment | null; onClose: () => void; onDone: () => void }) {
+  const item = useLast(current);
   const [f, setF] = useState({ inventoryNumber: '', serialNumber: '', note: '' });
   const { saving, run } = useSubmit(onDone);
-  useEffect(() => { if (item) setF({ inventoryNumber: item.inventoryNumber ?? '', serialNumber: item.serialNumber ?? '', note: item.note ?? '' }); }, [item]);
+  useEffect(() => { if (current) setF({ inventoryNumber: current.inventoryNumber ?? '', serialNumber: current.serialNumber ?? '', note: current.note ?? '' }); }, [current]);
   return (
-    <Dialog open={!!item} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={!!current} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Identifier l'équipement</DialogTitle>
@@ -320,13 +329,14 @@ function IdentifyDialog({ item, onClose, onDone }: { item: EquipmentAssignment |
   );
 }
 
-function ReturnDialog({ item, onClose, onDone }: { item: EquipmentAssignment | null; onClose: () => void; onDone: () => void }) {
+function ReturnDialog({ item: current, onClose, onDone }: { item: EquipmentAssignment | null; onClose: () => void; onDone: () => void }) {
+  const item = useLast(current);
   const [outcome, setOutcome] = useState<'STOCK' | 'REBUT'>('STOCK');
   const [reason, setReason] = useState('');
   const [date, setDate] = useState(localDateTimeValue(new Date()));
   const [error, setError] = useState('');
   const { saving, run } = useSubmit(onDone);
-  useEffect(() => { if (item) { setOutcome('STOCK'); setReason(''); setDate(localDateTimeValue(new Date())); setError(''); } }, [item]);
+  useEffect(() => { if (current) { setOutcome('STOCK'); setReason(''); setDate(localDateTimeValue(new Date())); setError(''); } }, [current]);
   const submit = () => {
     if (reason.trim().length < 5) { setError('Indiquez le motif (5 caractères au moins)'); return; }
     void run(
@@ -335,7 +345,7 @@ function ReturnDialog({ item, onClose, onDone }: { item: EquipmentAssignment | n
     );
   };
   return (
-    <Dialog open={!!item} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={!!current} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Restituer l'équipement</DialogTitle>
@@ -372,13 +382,14 @@ function ReturnDialog({ item, onClose, onDone }: { item: EquipmentAssignment | n
   );
 }
 
-function ReassignDialog({ item, onClose, onDone }: { item: EquipmentAssignment | null; onClose: () => void; onDone: () => void }) {
+function ReassignDialog({ item: current, onClose, onDone }: { item: EquipmentAssignment | null; onClose: () => void; onDone: () => void }) {
+  const item = useLast(current);
   const [target, setTarget] = useState<TargetValue>(emptyTarget());
   const [reason, setReason] = useState('');
   const [date, setDate] = useState(localDateTimeValue(new Date()));
   const [errors, setErrors] = useState<{ target?: string; reason?: string }>({});
   const { saving, run } = useSubmit(onDone);
-  useEffect(() => { if (item) { setTarget(emptyTarget()); setReason(''); setDate(localDateTimeValue(new Date())); setErrors({}); } }, [item]);
+  useEffect(() => { if (current) { setTarget(emptyTarget()); setReason(''); setDate(localDateTimeValue(new Date())); setErrors({}); } }, [current]);
   const submit = () => {
     const e = { target: targetProblem(target) ?? undefined, reason: reason.trim().length < 5 ? 'Indiquez le motif (5 caractères au moins)' : undefined };
     setErrors(e);
@@ -386,7 +397,7 @@ function ReassignDialog({ item, onClose, onDone }: { item: EquipmentAssignment |
     void run(() => api.post(`/equipment/${item!.id}/reassign`, { ...targetPayload(target), reason: reason.trim(), date: toApiDate(date) }), 'Équipement réaffecté');
   };
   return (
-    <Dialog open={!!item} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={!!current} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Réaffecter l'équipement</DialogTitle>
