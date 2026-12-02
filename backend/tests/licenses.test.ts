@@ -60,6 +60,13 @@ describe('Licences : registre et clé chiffrée', () => {
     expect(perp.body.data).toMatchObject({ expiryDate: null, expiryState: 'PERPETUELLE', budget: 'INVESTISSEMENT' });
     expect((await create({}, admin)).status).toBe(403);
   });
+
+  it('un coût non renseigné reste vide (pas 0)', async () => {
+    const r = await create({ cost: null });
+    expect(r.status).toBe(201);
+    expect(r.body.data.cost).toBeNull();
+    expect((await create({ cost: '' })).body.data.cost).toBeNull();
+  });
 });
 
 describe('Licences : attributions', () => {

@@ -37,7 +37,8 @@ const licenseFields = {
   purchaseDate: optionalDate,
   startDate: optionalDate,
   expiryDate: optionalDate,
-  cost: z.union([z.coerce.number({ message: 'Coût invalide' }).min(0, 'Le coût ne peut pas être négatif').max(1_000_000_000).multipleOf(0.01, 'Deux décimales maximum'), z.literal(''), z.null()])
+  // null et '' d'abord : z.coerce.number() transformerait null en 0
+  cost: z.union([z.null(), z.literal(''), z.coerce.number({ message: 'Coût invalide' }).min(0, 'Le coût ne peut pas être négatif').max(1_000_000_000).multipleOf(0.01, 'Deux décimales maximum')])
     .optional().transform((v) => (v === undefined ? undefined : v === '' ? null : v)),
   supplierId: z.union([z.uuid('Fournisseur invalide'), z.literal(''), z.null()]).optional().transform((v) => (v === undefined ? undefined : v || null)),
   contractRef: optionalText(100, 'La référence du contrat'),
