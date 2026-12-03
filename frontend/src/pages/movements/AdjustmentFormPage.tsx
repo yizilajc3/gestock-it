@@ -6,6 +6,9 @@ import { toast } from 'sonner';
 import { FormField } from '@/components/form/FormField';
 import { PageHeader } from '@/components/PageHeader';
 import { AttachmentUploader, type UploadedFile } from '@/components/stock/AttachmentUploader';
+import { LocationSelect, useLocationStock } from '@/components/stock/LocationSelect';
+import { useReferentialOptions } from '@/hooks/useReferentialOptions';
+import { atLocation } from '@/lib/lines';
 import { lineProblem, MovementLinesEditor, toApiLines, type EditableLine } from '@/components/stock/MovementLinesEditor';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -37,6 +40,12 @@ export function AdjustmentFormPage() {
   const [reason, setReason] = useState('');
   const [observation, setObservation] = useState('');
   const [lines, setLines] = useState<EditableLine[]>([]);
+  const options = useReferentialOptions();
+  const [locationId, setLocationId] = useState('');
+  const locationStock = useLocationStock(locationId, lines.map((l) => l.article.id));
+  const locationName = options?.storageLocations.find((l) => l.id === locationId)?.name;
+  // Inventaire d'un magasin : l'écart se calcule sur le stock de cet emplacement
+  const seen = atLocation(lines, locationStock);
   const [files, setFiles] = useState<UploadedFile[]>([]);
   const [errors, setErrors] = useState<{ reason?: string; lines?: string }>({});
   const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
@@ -46,7 +55,7 @@ export function AdjustmentFormPage() {
     const next: typeof errors = {};
     if (reason.trim().length < 10) next.reason = 'La justification doit comporter au moins 10 caractères';
     if (!lines.length) next.lines = 'Ajoutez au moins un article';
-    else if (lines.some((l) => lineProblem(l, 'adjustment', inventory))) next.lines = 'Corrigez les lignes signalées';
+    else if (seen.some((l) => lineProblem(l, 'adjustment', inventory))) next.lines = 'Corrigez les lignes signalées';
     setErrors(next);
     setLineErrors({});
     if (Object.keys(next).length) return;
@@ -58,8 +67,9 @@ export function AdjustmentFormPage() {
         movementDate: toApiDate(date),
         reason: reason.trim(),
         observation,
+        locationId: locationId || undefined,
         attachmentIds: files.map((f) => f.id),
-        lines: toApiLines(lines, 'adjustment', inventory),
+        lines: toApiLines(seen, 'adjustment', inventory),
       });
       toast.success(`Régularisation ${data.data.number} validée : stock corrigé`);
       navigate(`/mouvements/${data.data.id}`, { replace: true });
@@ -114,6 +124,8 @@ export function AdjustmentFormPage() {
               onChange={(l) => { setLines(l); setErrors((e) => ({ ...e, lines: undefined })); setLineErrors({}); }}
               error={errors.lines}
               lineErrors={lineErrors}
+              locationStock={locationStock}
+              locationName={locationName}
             />
           </CardContent>
         </Card>
@@ -124,6 +136,9 @@ export function AdjustmentFormPage() {
             <CardContent className="space-y-4">
               <FormField id="date" label="Date" required>
                 <Input id="date" type="datetime-local" value={date} max={localDateTimeValue(new Date())} onChange={(e) => setDate(e.target.value)} />
+              </FormField>
+              <FormField id="location" label="Emplacement inventorié" hint={inventory ? 'Choisissez le magasin compté : le stock théorique devient celui de ce magasin.' : "À défaut, l'emplacement habituel de chaque article."}>
+                <LocationSelect id="location" value={locationId} onChange={(v) => { setLocationId(v); setLineErrors({}); }} locations={options?.storageLocations} emptyLabel="Emplacement de chaque article" />
               </FormField>
               <FormField id="reason" label="Justification" required error={errors.reason} hint="Ex. inventaire mensuel du magasin central, casse constatée...">
                 <textarea id="reason" rows={3} maxLength={1000} value={reason} aria-invalid={!!errors.reason}

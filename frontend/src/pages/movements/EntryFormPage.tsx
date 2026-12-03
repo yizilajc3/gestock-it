@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { FormField } from '@/components/form/FormField';
 import { PageHeader } from '@/components/PageHeader';
 import { AttachmentUploader, type UploadedFile } from '@/components/stock/AttachmentUploader';
+import { LocationSelect } from '@/components/stock/LocationSelect';
 import { lineProblem, MovementLinesEditor, toApiLines, type EditableLine } from '@/components/stock/MovementLinesEditor';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -33,6 +34,7 @@ export function EntryFormPage() {
   const [date, setDate] = useState(localDateTimeValue(new Date()));
   const [supplierId, setSupplierId] = useState('');
   const [invoiceNumber, setInvoiceNumber] = useState('');
+  const [locationId, setLocationId] = useState('');
   const [observation, setObservation] = useState('');
   const [lines, setLines] = useState<EditableLine[]>([]);
   const [files, setFiles] = useState<UploadedFile[]>([]);
@@ -76,6 +78,7 @@ export function EntryFormPage() {
         movementDate: toApiDate(date),
         supplierId,
         purchaseOrderId: order?.id,
+        locationId: locationId || undefined,
         invoiceNumber,
         observation,
         attachmentIds: files.map((f) => f.id),
@@ -128,6 +131,9 @@ export function EntryFormPage() {
                     {options?.suppliers.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
+              </FormField>
+              <FormField id="location" label="Emplacement de réception" hint="À défaut, chaque article rejoint son emplacement habituel.">
+                <LocationSelect id="location" value={locationId} onChange={setLocationId} locations={options?.storageLocations} emptyLabel="Emplacement de chaque article" />
               </FormField>
               <FormField id="invoice" label="N° de facture ou bon de livraison">
                 <Input id="invoice" value={invoiceNumber} maxLength={100} onChange={(e) => setInvoiceNumber(e.target.value)} />

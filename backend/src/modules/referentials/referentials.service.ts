@@ -4,6 +4,7 @@ import type { AuthUser } from '../../types/express';
 import { AppError } from '../../utils/AppError';
 import { pageMeta, paginate } from '../../utils/pagination';
 import type { ClientInfo } from '../../utils/request';
+import { stockHeldAt } from '../stock/locations';
 import { writeAudit } from '../audit/audit.service';
 import { REFERENTIALS, type ReferentialConfig, type ReferentialKey } from './referentials.config';
 
@@ -106,6 +107,7 @@ export async function setStatus(key: ReferentialKey, id: string, status: RecordS
   const c = REFERENTIALS[key];
   const before = await getRow(c, id);
   if (before.status === status) return before;
+  if (key === 'storageLocation' && status === 'INACTIF') await assertLocationEmpty(id, before, 'désactiver');
   return prisma.$transaction(async (tx) => {
     const after = await delegate(key, tx).update({ where: { id }, data: { status }, include: { _count: countSelect(c) } });
     await writeAudit({
@@ -122,6 +124,7 @@ export async function setStatus(key: ReferentialKey, id: string, status: RecordS
 export async function remove(key: ReferentialKey, id: string, actor: AuthUser, client: ClientInfo) {
   const c = REFERENTIALS[key];
   const row = await getRow(c, id);
+  if (key === 'storageLocation') await assertLocationEmpty(id, row, 'supprimer');
   const used = Object.entries(c.usage).map(([rel, label]) => ({ n: row._count?.[rel] ?? 0, label })).filter((u) => u.n > 0);
   if (used.length) {
     throw AppError.conflict(
@@ -146,7 +149,16 @@ export async function options() {
     prisma.brand.findMany({ ...active, select: { id: true, name: true } }),
     prisma.unitOfMeasure.findMany({ ...active, select: { id: true, name: true, abbreviation: true } }),
     prisma.supplier.findMany({ ...active, select: { id: true, name: true } }),
-    prisma.storageLocation.findMany({ ...active, select: { id: true, name: true } }),
+    prisma.storageLocation.findMany({ ...active, select: { id: true, name: true, isDefault: true } }),
   ]);
   return { categories, brands, unitsOfMeasure, suppliers, storageLocations };
+}
+
+/** Un emplacement qui détient du stock, ou l'emplacement par défaut, ne se désactive ni ne se supprime. */
+async function assertLocationEmpty(id: string, row: Record<string, unknown>, verb: string) {
+  if (row.isDefault) throw AppError.conflict(`Impossible de ${verb} l'emplacement par défaut « ${String(row.name)} » : choisissez d'abord un autre emplacement par défaut`);
+  const held = await stockHeldAt(id);
+  if (held.quantity > 0) {
+    throw AppError.conflict(`Impossible de ${verb} « ${String(row.name)} » : il contient encore ${held.quantity} unité(s) de ${held.articles} article(s). Transférez d'abord ce stock vers un autre emplacement`);
+  }
 }

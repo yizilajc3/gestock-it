@@ -28,6 +28,7 @@ import { usersRouter } from '../modules/users/users.routes';
 import { healthRouter } from './health.routes';
 import { budgetsRouter } from '../modules/budgets/budgets.routes';
 import { purchasesRouter } from '../modules/purchases/purchases.routes';
+import { transfersRouter } from '../modules/transfers/transfers.routes';
 import { importsRouter } from '../modules/imports/imports.routes';
 import { backupsRouter } from '../modules/backups/backups.routes';
 
@@ -63,6 +64,7 @@ protectedRouter.use('/entries', entriesRouter);
 protectedRouter.use('/exits', exitsRouter);
 protectedRouter.use('/adjustments', adjustmentsRouter);
 protectedRouter.use('/movements', movementsRouter);
+protectedRouter.use('/transfers', transfersRouter);
 protectedRouter.use('/equipment', equipmentRouter);
 protectedRouter.use('/stock', stockRouter);
 protectedRouter.use('/situations', situationsRouter);

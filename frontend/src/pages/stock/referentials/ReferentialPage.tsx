@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { MoreHorizontal, Pencil, Plus, Power, PowerOff, RefreshCw, Trash2 } from 'lucide-react';
+import { MoreHorizontal, Pencil, Plus, Power, PowerOff, RefreshCw, Star, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Can } from '@/components/auth/RouteGuards';
 import { ConfirmDialog } from '@/components/data/ConfirmDialog';
@@ -74,6 +74,17 @@ export function ReferentialPage({ kind }: { kind: keyof typeof REFERENTIAL_PAGES
     void load();
   }, [load]);
   useEffect(() => setPage(1), [debounced, status, pageSize]);
+
+  /** Emplacement par défaut : reçoit le stock des articles sans emplacement attitré */
+  async function makeDefault(row: Row) {
+    try {
+      await api.post(`/storage-locations/${row.id}/default`);
+      toast.success(`« ${config.describe(row)} » est désormais l'emplacement par défaut`);
+      void load();
+    } catch (e) {
+      toast.error(getErrorMessage(e));
+    }
+  }
 
   async function runConfirm() {
     if (!confirm) return;
@@ -156,6 +167,7 @@ export function ReferentialPage({ kind }: { kind: keyof typeof REFERENTIAL_PAGES
                               ? <Link to={detailHref(row)!} className="hover:underline" onClick={(e) => e.stopPropagation()}>{cellValue(c.field, row[c.field])}</Link>
                               : cellValue(c.field, row[c.field])}
                           </div>
+                          {i === 0 && kind === 'storage-locations' && !!row.isDefault && <Badge variant="secondary" className="mt-0.5">Par défaut</Badge>}
                           {c.sub && !!row[c.sub] && <div className="line-clamp-1 max-w-sm text-xs font-normal text-muted-foreground">{String(row[c.sub])}</div>}
                         </TableCell>
                       ))}
@@ -181,6 +193,9 @@ export function ReferentialPage({ kind }: { kind: keyof typeof REFERENTIAL_PAGES
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem onSelect={() => { setEditing(row); setFormOpen(true); }}><Pencil /> Modifier</DropdownMenuItem>
+                              {kind === 'storage-locations' && !row.isDefault && row.status === 'ACTIF' && (
+                                <DropdownMenuItem onSelect={() => void makeDefault(row)}><Star /> Définir par défaut</DropdownMenuItem>
+                              )}
                               <DropdownMenuItem onSelect={() => setConfirm({ kind: 'status', item: row })}>
                                 {row.status === 'ACTIF' ? <><PowerOff /> Désactiver</> : <><Power /> Réactiver</>}
                               </DropdownMenuItem>

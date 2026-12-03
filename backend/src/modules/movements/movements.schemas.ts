@@ -19,7 +19,12 @@ const lineBase = {
     .positive('La quantité doit être supérieure à zéro')
     .max(1_000_000, 'Quantité trop élevée'),
   observation: optionalText(500, "L'observation de ligne"),
+  /** Emplacement de la ligne ; à défaut celui du bon, puis celui de l'article */
+  locationId: optionalUuid,
 };
+
+/** Emplacement du bon (magasin de réception ou de sortie) : facultatif */
+const locationId = optionalUuid;
 
 /** Une même article ne peut figurer qu'une fois par bon. */
 const uniqueArticles = (lines: { articleId: string }[]) => new Set(lines.map((l) => l.articleId)).size === lines.length;
@@ -32,6 +37,7 @@ export const entrySchema = z.object({
   movementDate,
   budget,
   supplierId: z.uuid('Choisissez le fournisseur'),
+  locationId,
   /** Réception d'une commande fournisseur (contrôle des quantités restantes) */
   purchaseOrderId: optionalUuid,
   invoiceNumber: optionalText(100, 'Le numéro de facture'),
@@ -66,6 +72,7 @@ export const exitSchema = z
     movementDate,
     budget,
     ...targetFields,
+    locationId,
     reason: z.string().trim().min(3, 'Le motif de sortie est requis').max(500),
     observation: optionalText(2000, "L'observation"),
     /** Décharge signée, demande, bon de commande… */
@@ -84,6 +91,7 @@ export const adjustmentSchema = z.object({
   budget,
   reason: z.string().trim().min(10, 'La justification doit comporter au moins 10 caractères').max(1000),
   observation: optionalText(2000, "L'observation"),
+  locationId,
   attachmentIds: z.array(z.uuid()).max(10).default([]),
   lines: z
     .array(z.object({ ...lineBase, direction: z.enum(['ENTRANT', 'SORTANT'], { message: 'Sens invalide' }) }))
@@ -107,6 +115,7 @@ export const listMovementsQuery = paginationSchema.extend({
   supplierId: optionalUuid,
   beneficiaryId: optionalUuid,
   articleId: optionalUuid,
+  locationId: optionalUuid,
   departmentId: optionalUuid,
   serviceId: optionalUuid,
   createdById: optionalUuid,

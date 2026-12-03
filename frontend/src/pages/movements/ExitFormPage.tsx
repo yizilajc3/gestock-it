@@ -15,7 +15,9 @@ import { api, getErrorMessage } from '@/lib/api';
 import { useCurrentBudget } from '@/contexts/BudgetContext';
 import { BudgetPill } from '@/pages/situations/common';
 import { openProtectedFile } from '@/lib/files';
-import { parseQty } from '@/lib/lines';
+import { atLocation, parseQty } from '@/lib/lines';
+import { LocationSelect, useLocationStock } from '@/components/stock/LocationSelect';
+import { useReferentialOptions } from '@/hooks/useReferentialOptions';
 import type { Movement } from '@/types/movements';
 import type { Article } from '@/types/stock';
 import { localDateTimeValue, toApiDate } from './dates';
@@ -55,6 +57,10 @@ export function ExitFormPage() {
   const [reason, setReason] = useState(planYear ? `Plan d'affectation ${planYear}` : '');
   const [observation, setObservation] = useState('');
   const [lines, setLines] = useState<EditableLine[]>([]);
+  const options = useReferentialOptions();
+  const [locationId, setLocationId] = useState('');
+  const locationStock = useLocationStock(locationId, lines.map((l) => l.article.id));
+  const locationName = options?.storageLocations.find((l) => l.id === locationId)?.name;
   const [ids, setIds] = useState<Record<string, UnitIds[]>>({});
   const [files, setFiles] = useState<UploadedFile[]>([]);
   const [errors, setErrors] = useState<{ target?: string; reason?: string; lines?: string; date?: string }>({});
@@ -103,7 +109,7 @@ export function ExitFormPage() {
     if (tp) next.target = tp;
     if (reason.trim().length < 3) next.reason = 'Indiquez le motif de la sortie';
     if (!lines.length) next.lines = 'Ajoutez au moins un article';
-    else if (lines.some((l) => lineProblem(l, 'exit'))) next.lines = 'Corrigez les lignes signalées (quantité ou stock insuffisant)';
+    else if (atLocation(lines, locationStock).some((l) => lineProblem(l, 'exit'))) next.lines = 'Corrigez les lignes signalées (quantité ou stock insuffisant)';
     if (new Date(date).getTime() > Date.now() + 60_000) next.date = 'La date ne peut pas être dans le futur';
     setErrors(next);
     setLineErrors({});
@@ -126,6 +132,7 @@ export function ExitFormPage() {
         ...targetPayload(target),
         reason: reason.trim(),
         observation,
+        locationId: locationId || undefined,
         attachmentIds: files.map((f) => f.id),
         lines: apiLines,
       });
@@ -172,6 +179,8 @@ export function ExitFormPage() {
                 onChange={(l) => { setLines(l); setErrors((e) => ({ ...e, lines: undefined })); setLineErrors({}); }}
                 error={errors.lines}
                 lineErrors={lineErrors}
+                locationStock={locationStock}
+                locationName={locationName}
               />
             </CardContent>
           </Card>
@@ -223,6 +232,9 @@ export function ExitFormPage() {
             <CardContent className="space-y-4">
               <FormField id="date" label="Date de sortie" required error={errors.date}>
                 <Input id="date" type="datetime-local" value={date} max={localDateTimeValue(new Date())} onChange={(e) => setDate(e.target.value)} />
+              </FormField>
+              <FormField id="location" label="Sortir du magasin" hint="À défaut, chaque article sort de son emplacement habituel.">
+                <LocationSelect id="location" value={locationId} onChange={(v) => { setLocationId(v); setLineErrors({}); }} locations={options?.storageLocations} emptyLabel="Emplacement de chaque article" />
               </FormField>
               <FormField id="reason" label="Motif de sortie" required error={errors.reason}>
                 <Input id="reason" list="exit-reasons" value={reason} maxLength={500} onChange={(e) => { setReason(e.target.value); setErrors((x) => ({ ...x, reason: undefined })); }} aria-invalid={!!errors.reason} placeholder="Choisir ou saisir un motif" />

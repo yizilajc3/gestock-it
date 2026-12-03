@@ -34,7 +34,7 @@ export const ACTION_LABELS: Record<string, string> = {
   CONNEXION: 'Connexion', DECONNEXION: 'Déconnexion', ECHEC_CONNEXION: 'Échec de connexion', CHANGEMENT_MOT_DE_PASSE: 'Mot de passe',
   CREATION: 'Création', MODIFICATION: 'Modification', ACTIVATION: 'Activation', DESACTIVATION: 'Désactivation', SUPPRESSION: 'Suppression',
   ENTREE_STOCK: 'Entrée de stock', SORTIE_STOCK: 'Sortie de stock', REGULARISATION: 'Régularisation', ANNULATION: 'Annulation',
-  MODIFICATION_PARAMETRES: 'Paramètres', EXPORT: 'Export', ENVOI_EMAIL: 'Envoi email', CONSULTATION: 'Consultation',
+  MODIFICATION_PARAMETRES: 'Paramètres', EXPORT: 'Export', ENVOI_EMAIL: 'Envoi email', CONSULTATION: 'Consultation', TRANSFERT: 'Transfert',
 };
 const CATEGORY_LABELS: Record<string, string> = {
   AUTHENTIFICATION: 'Authentification', UTILISATEUR: 'Utilisateurs', ORGANISATION: 'Organisation', REFERENTIEL: 'Référentiels',

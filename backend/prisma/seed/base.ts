@@ -80,6 +80,7 @@ export async function seedBase(prisma: PrismaClient) {
     { key: 'documents.entryPrefix', value: 'BE', description: "Préfixe des bons d'entrée" },
     { key: 'documents.exitPrefix', value: 'BS', description: 'Préfixe des bons de sortie' },
     { key: 'documents.adjustmentPrefix', value: 'RG', description: 'Préfixe des régularisations' },
+    { key: 'documents.transferPrefix', value: 'TR', description: 'Préfixe des transferts entre emplacements' },
     { key: 'stock.defaultMinThreshold', value: 5, description: 'Seuil minimum proposé à la création d’un article' },
     { key: 'stock.defaultCriticalThreshold', value: 2, description: 'Seuil critique proposé à la création d’un article' },
     { key: 'security.sessionTimeoutMinutes', value: 30, description: "Déconnexion après inactivité (minutes)" },

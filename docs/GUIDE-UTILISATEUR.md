@@ -72,6 +72,13 @@ En mode **inventaire**, saisissez la quantité comptée : l'écart avec le stock
 - **Bons d'entrée / Bons de sortie** : liste des bons. « Bon PDF » ouvre le document imprimable.
 - **Historique des mouvements** : tous les mouvements, avec filtres (type, période, article, bénéficiaire, état) et export.
 
+### Emplacements et transferts
+
+- Chaque bon peut indiquer un emplacement (magasin de réception, magasin de sortie, emplacement inventorié). Sans choix, chaque article utilise son emplacement habituel, sinon l'emplacement par défaut.
+- Une sortie est refusée si le magasin choisi n'a pas assez de stock, même si d'autres magasins en ont : faites d'abord un **transfert**.
+- **Transferts** : choisissez l'origine, la destination et les articles. Le stock total ne change pas. Un transfert s'annule avec un motif, tant que la destination n'a pas utilisé ce stock.
+- **Situations › Stock par emplacement** : quantités par magasin ; la fiche article montre aussi la répartition.
+
 ## 6. Alertes et notifications
 
 - **Stock faible** : disponible inférieur ou égal au seuil minimum. **Rupture** : stock à zéro. **Forte consommation** : sorties des 15 derniers jours nettement supérieures à celles des 15 jours précédents.

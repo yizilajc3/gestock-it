@@ -240,10 +240,11 @@ export function SettingsPage() {
               {field('organization.address', 'Adresse')}
               {field('organization.phone', 'Téléphone')}
             </div>
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-4">
               {field('documents.entryPrefix', "Préfixe des bons d'entrée", { className: 'uppercase', hint: 'Ex. BE → BE-BI-2026-00001' })}
               {field('documents.exitPrefix', 'Préfixe des bons de sortie', { className: 'uppercase' })}
               {field('documents.adjustmentPrefix', 'Préfixe des régularisations', { className: 'uppercase' })}
+              {field('documents.transferPrefix', 'Préfixe des transferts', { className: 'uppercase' })}
             </div>
             <div className="grid gap-4 md:grid-cols-3">
               {field('documents.investmentCode', "Code du budget d'investissement", { className: 'uppercase', hint: 'Ex. BI → BS-BI-2026-00001' })}

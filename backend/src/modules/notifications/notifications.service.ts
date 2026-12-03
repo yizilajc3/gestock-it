@@ -35,9 +35,14 @@ export async function notifyUsersWith(input: NotificationInput & { budgets?: Bud
     select: { id: true },
   });
   if (!users.length) return 0;
-  const { count } = await db.notification.createMany({
-    data: users.map((u) => ({ userId: u.id, level: input.level, title: input.title, message: input.message, link: input.link, alertType: input.alertType })),
-  });
+  // Par lots : une seule requête pour des milliers de destinataires dépasserait max_allowed_packet
+  let count = 0;
+  for (let i = 0; i < users.length; i += 200) {
+    const r = await db.notification.createMany({
+      data: users.slice(i, i + 200).map((u) => ({ userId: u.id, level: input.level, title: input.title, message: input.message, link: input.link, alertType: input.alertType })),
+    });
+    count += r.count;
+  }
   return count;
 }
 

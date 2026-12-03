@@ -134,6 +134,8 @@ enum AuditAction {
   ENVOI_EMAIL
   /// Consultation d'une donnée sensible (ex. clé de licence)
   CONSULTATION
+  /// Transfert de stock entre emplacements
+  TRANSFERT
 }
 
 // ----------------------------------------------------------
@@ -215,6 +217,8 @@ model User {
   createdAllocations  AllocationPlan[]         @relation("AllocationCreatedBy")
   updatedAllocations  AllocationPlan[]         @relation("AllocationUpdatedBy")
   createdMovements    StockMovement[]          @relation("MovementCreatedBy")
+  createdTransfers    StockTransfer[]          @relation("TransferCreatedBy")
+  cancelledTransfers  StockTransfer[]          @relation("TransferCancelledBy")
   cancelledMovements  StockMovement[]          @relation("MovementCancelledBy")
   uploadedAttachments Attachment[]
   auditLogs           AuditLog[]
@@ -433,10 +437,16 @@ model StorageLocation {
   name        String       @unique @db.VarChar(150)
   description String?      @db.Text
   status      RecordStatus @default(ACTIF)
+  /// Emplacement par défaut (un seul) : reçoit le stock des articles sans emplacement attitré
+  isDefault   Boolean      @default(false) @map("is_default")
   createdAt   DateTime     @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt   DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
 
-  articles Article[]
+  articles      Article[]
+  balances      StockLocationBalance[]
+  movementItems StockMovementItem[]
+  transfersFrom StockTransfer[]        @relation("TransferFrom")
+  transfersTo   StockTransfer[]        @relation("TransferTo")
 
   @@map("storage_locations")
 }
@@ -480,19 +490,21 @@ model Article {
   updatedBy       User?            @relation("ArticleUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: Restrict)
 
   balance              StockBalance?
+  locationBalances     StockLocationBalance[]
   movementItems        StockMovementItem[]
+  transferItems        StockTransferItem[]
   alertLogs            AlertLog[]
   auditLogs            AuditLog[]
   allocations          AllocationPlan[]
   equipmentAssignments EquipmentAssignment[]
   purchaseOrderLines   PurchaseOrderLine[]
 
+  @@unique([budget, designation])
   @@index([categoryId])
   @@index([brandId])
   @@index([status])
   @@index([nature])
   @@index([budget])
-  @@unique([budget, designation])
   @@map("articles")
 }
 
@@ -513,6 +525,22 @@ model StockBalance {
 
   @@index([quantity])
   @@map("stock_balances")
+}
+
+/// Stock d'un article dans un emplacement, maintenu EXCLUSIVEMENT par les triggers.
+/// Somme sur les emplacements = stock_balances.quantity. Contrainte CHECK : quantity >= 0.
+model StockLocationBalance {
+  articleId  String   @map("article_id") @db.Char(36)
+  locationId String   @map("location_id") @db.Char(36)
+  quantity   Int      @default(0)
+  updatedAt  DateTime @default(now()) @map("updated_at") @db.DateTime(3)
+
+  article  Article         @relation(fields: [articleId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  location StorageLocation @relation(fields: [locationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([articleId, locationId])
+  @@index([locationId])
+  @@map("stock_location_balances")
 }
 
 /// En-tête d'un mouvement (bon d'entrée, bon de sortie ou régularisation).
@@ -587,15 +615,74 @@ model StockMovementItem {
   unitPrice   Decimal?       @map("unit_price") @db.Decimal(14, 2)
   stockBefore Int            @default(0) @map("stock_before")
   stockAfter  Int            @default(0) @map("stock_after")
+  /// Emplacement concerné ; laissé vide, le trigger prend celui de l'article, sinon l'emplacement par défaut
+  locationId  String?        @map("location_id") @db.Char(36)
   observation String?        @db.Text
   createdAt   DateTime       @default(now()) @map("created_at") @db.DateTime(3)
 
-  movement StockMovement @relation(fields: [movementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  article  Article       @relation(fields: [articleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  movement StockMovement    @relation(fields: [movementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  article  Article          @relation(fields: [articleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  location StorageLocation? @relation(fields: [locationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([movementId, articleId])
   @@index([articleId])
+  @@index([locationId])
   @@map("stock_movement_items")
+}
+
+/// Transfert de stock d'un emplacement à un autre : le stock total ne change pas.
+/// Comme un mouvement, il n'est jamais modifié ni supprimé : il peut seulement être annulé.
+model StockTransfer {
+  id             String         @id @default(uuid()) @db.Char(36)
+  /// Numéro : TR-BE-2026-00001
+  number         String         @unique @db.VarChar(30)
+  status         MovementStatus @default(VALIDE)
+  budget         Budget
+  transferDate   DateTime       @map("transfer_date") @db.DateTime(3)
+  fromLocationId String         @map("from_location_id") @db.Char(36)
+  toLocationId   String         @map("to_location_id") @db.Char(36)
+  reason         String?        @db.Text
+  observation    String?        @db.Text
+  createdById    String         @map("created_by_id") @db.Char(36)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.DateTime(3)
+  cancelledById  String?        @map("cancelled_by_id") @db.Char(36)
+  cancelledAt    DateTime?      @map("cancelled_at") @db.DateTime(3)
+  cancelReason   String?        @map("cancel_reason") @db.Text
+
+  fromLocation StorageLocation @relation("TransferFrom", fields: [fromLocationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  toLocation   StorageLocation @relation("TransferTo", fields: [toLocationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy    User            @relation("TransferCreatedBy", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  cancelledBy  User?           @relation("TransferCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  items StockTransferItem[]
+
+  @@index([budget, status, transferDate])
+  @@index([transferDate])
+  @@index([fromLocationId])
+  @@index([toLocationId])
+  @@index([createdById])
+  @@map("stock_transfers")
+}
+
+/// Ligne d'un transfert ; quantités avant (source / destination) calculées par trigger.
+model StockTransferItem {
+  id          String   @id @default(uuid()) @db.Char(36)
+  transferId  String   @map("transfer_id") @db.Char(36)
+  articleId   String   @map("article_id") @db.Char(36)
+  quantity    Int
+  /// Stock à l'emplacement d'origine avant le transfert
+  fromBefore  Int      @default(0) @map("from_before")
+  /// Stock à l'emplacement de destination avant le transfert
+  toBefore    Int      @default(0) @map("to_before")
+  observation String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  transfer StockTransfer @relation(fields: [transferId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  article  Article       @relation(fields: [articleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([transferId, articleId])
+  @@index([articleId])
+  @@map("stock_transfer_items")
 }
 
 /// Plan d'affectation : quantité d'un article prévue pour un département sur un exercice

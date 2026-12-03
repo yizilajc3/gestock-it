@@ -30,6 +30,7 @@ const generalSchema = z
     'documents.entryPrefix': prefix,
     'documents.exitPrefix': prefix,
     'documents.adjustmentPrefix': prefix,
+    'documents.transferPrefix': prefix,
     'documents.investmentCode': z.string().trim().toUpperCase().regex(/^[A-Z]{1,4}$/, 'Code du budget : 1 à 4 lettres'),
     'documents.operatingCode': z.string().trim().toUpperCase().regex(/^[A-Z]{1,4}$/, 'Code du budget : 1 à 4 lettres'),
     'stock.defaultMinThreshold': qty,
@@ -50,7 +51,10 @@ const generalSchema = z
     message: 'Le seuil critique par défaut doit être inférieur ou égal au seuil minimum',
     path: ['stock.defaultCriticalThreshold'],
   })
-  .refine((d) => new Set([d['documents.entryPrefix'], d['documents.exitPrefix'], d['documents.adjustmentPrefix']].filter(Boolean)).size === [d['documents.entryPrefix'], d['documents.exitPrefix'], d['documents.adjustmentPrefix']].filter(Boolean).length, {
+  .refine((d) => {
+    const all = [d['documents.entryPrefix'], d['documents.exitPrefix'], d['documents.adjustmentPrefix'], d['documents.transferPrefix']].filter(Boolean);
+    return new Set(all).size === all.length;
+  }, {
     message: 'Les préfixes des bons doivent être différents',
     path: ['documents.exitPrefix'],
   })

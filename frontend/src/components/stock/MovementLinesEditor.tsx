@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { fmtMoney, type StockDirection } from '@/types/movements';
-import { inventoryGap, lineProblem, parseQty, type EditableLine, type LinesMode } from '@/lib/lines';
+import { atLocation, inventoryGap, lineProblem, parseQty, type EditableLine, type LinesMode } from '@/lib/lines';
 import type { Article } from '@/types/stock';
 import { ArticlePicker } from './ArticlePicker';
 
@@ -18,13 +18,20 @@ interface Props {
   lineErrors?: Record<string, string>;
   /** Mode inventaire (régularisation) : saisie de la quantité comptée */
   inventory?: boolean;
+  /** Stock des articles dans l'emplacement choisi (sinon : stock total) */
+  locationStock?: Map<string, number> | null;
+  locationName?: string;
 }
 
-export function MovementLinesEditor({ mode, lines, onChange, error, lineErrors = {}, inventory = false }: Props) {
-  const update = (i: number, patch: Partial<EditableLine>) => onChange(lines.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
-  const remove = (i: number) => onChange(lines.filter((_, idx) => idx !== i));
+export function MovementLinesEditor({ mode, lines: stored, onChange, error, lineErrors = {}, inventory = false, locationStock, locationName }: Props) {
+  // Affichage et contrôles vus depuis l'emplacement choisi ; les lignes gardent l'article d'origine
+  const lines = atLocation(stored, locationStock);
+  const original = new Map(stored.map((l) => [l.article.id, l.article]));
+  const emit = (next: EditableLine[]) => onChange(next.map((l) => ({ ...l, article: original.get(l.article.id) ?? l.article })));
+  const update = (i: number, patch: Partial<EditableLine>) => emit(lines.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
+  const remove = (i: number) => emit(lines.filter((_, idx) => idx !== i));
   const add = (a: Article) =>
-    onChange([...lines, { article: a, quantity: '1', unitPrice: '', direction: mode === 'entry' ? 'ENTRANT' : 'SORTANT', counted: '' }]);
+    onChange([...stored, { article: a, quantity: '1', unitPrice: '', direction: mode === 'entry' ? 'ENTRANT' : 'SORTANT', counted: '' }]);
 
   const effective = (l: EditableLine) => {
     if (!inventory) return { q: parseQty(l.quantity) || 0, out: mode === 'exit' || (mode === 'adjustment' && l.direction === 'SORTANT') };
@@ -47,7 +54,7 @@ export function MovementLinesEditor({ mode, lines, onChange, error, lineErrors =
           <TableHeader>
             <TableRow className="bg-muted/40 hover:bg-muted/40">
               <TableHead className="pl-3">Article</TableHead>
-              <TableHead className="text-right">{inventory ? 'Stock théorique' : 'Disponible'}</TableHead>
+              <TableHead className="text-right">{inventory ? 'Stock théorique' : 'Disponible'}{locationName && <div className="text-[11px] font-normal text-muted-foreground">à {locationName}</div>}</TableHead>
               {inventory ? (
                 <>
                   <TableHead className="w-28 text-right">Compté</TableHead>

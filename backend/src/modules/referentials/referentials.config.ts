@@ -112,7 +112,7 @@ export const REFERENTIALS: Record<ReferentialKey, ReferentialConfig> = {
     managePermission: 'storage_locations.manage',
     searchFields: ['name', 'description'],
     uniqueFields: [{ field: 'name', label: 'nom', insensitive: true }],
-    usage: { articles: 'article(s)' },
+    usage: { articles: 'article(s)', balances: 'solde(s) de stock', movementItems: 'ligne(s) de mouvement', transfersFrom: 'transfert(s) au départ', transfersTo: "transfert(s) à l'arrivée" },
     sortFields: ['name', 'createdAt'], defaultSort: 'name',
     create: z.object(locationShape), update: z.object(locationShape).partial(),
     describe: (r) => String(r.name),

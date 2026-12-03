@@ -5,7 +5,7 @@ import {
   ClipboardList, TrendingUp, PieChart, BarChart3, FileClock, CalendarRange,
   TriangleAlert, PackageX, Flame, Bell,
   PackagePlus, PackageMinus, BookOpenText, Target, KeyRound, Laptop, Wallet, ShoppingCart, PackageSearch,
-  ScrollText, LogIn, FilePen,
+  ScrollText, LogIn, FilePen, ArrowRightLeft,
   UserCog, ShieldCheck, Settings, Mail,
   type LucideIcon,
 } from 'lucide-react';
@@ -57,11 +57,13 @@ export const navigation: NavSection[] = [
       { label: "Bons d'entrée", path: '/bons-entree', icon: FileInput, phase: 6, permission: 'vouchers.view', description: "Bons d'entrée générés (PDF)." },
       { label: 'Bons de sortie', path: '/bons-sortie', icon: FileOutput, phase: 7, permission: 'vouchers.view', description: 'Bons de sortie générés (PDF).' },
       { label: 'Régularisations', path: '/regularisations', icon: SlidersHorizontal, phase: 8, permission: 'movements.view', description: 'Corrections de stock justifiées.' },
+      { label: 'Transferts', path: '/transferts', icon: ArrowRightLeft, phase: 21, permission: 'movements.view', description: "Déplacements de stock d'un emplacement à un autre." },
     ],
   },
   {
     title: 'Situations',
     items: [
+      { label: 'Stock par emplacement', path: '/situations/emplacements', icon: Warehouse, phase: 21, permission: 'stock.view', description: 'Quantités de chaque article par magasin ou emplacement.' },
       { label: 'Situation du stock', path: '/situations/stock', icon: ClipboardList, phase: 16, permission: 'stock.view', description: 'Stock d’ouverture, entrées, sorties, régularisations et stock de clôture.' },
       { label: 'Situation des entrées', path: '/situations/entrees', icon: PackagePlus, phase: 16, permission: 'stock.view', description: 'Réceptions par article et par fournisseur, avec montants.' },
       { label: 'Situation des sorties', path: '/situations/sorties', icon: PackageMinus, phase: 16, permission: 'stock.view', description: 'Sorties par article, département, service et bénéficiaire.' },
@@ -209,8 +211,8 @@ const g = (group: TabGroup): MenuEntry => ({ kind: 'group', group });
 export const menu: MenuSection[] = [
   { entries: [p('/'), g(TAB_GROUPS.alertes)] },
   { title: 'Stock', entries: [p('/articles'), g(TAB_GROUPS.referentiels), p('/licences')] },
-  { title: 'Mouvements', entries: [p('/entrees'), p('/sorties'), p('/regularisations'), p('/mouvements'), g(TAB_GROUPS.achats), p('/equipements')] },
-  { title: 'Situations', entries: [p('/situations/stock'), p('/situations/entrees'), p('/situations/sorties'), p('/situations/affectations'), p('/situations/budget'), p('/situations/fiche-stock')] },
+  { title: 'Mouvements', entries: [p('/entrees'), p('/sorties'), p('/regularisations'), p('/transferts'), p('/mouvements'), g(TAB_GROUPS.achats), p('/equipements')] },
+  { title: 'Situations', entries: [p('/situations/stock'), p('/situations/emplacements'), p('/situations/entrees'), p('/situations/sorties'), p('/situations/affectations'), p('/situations/budget'), p('/situations/fiche-stock')] },
   { title: 'Organisation', entries: [g(TAB_GROUPS.structure), p('/beneficiaires')] },
   { title: 'Rapports', entries: [g(TAB_GROUPS.consommations), p('/rapports/periodiques'), g(TAB_GROUPS.audit)] },
   { title: 'Administration', entries: [p('/admin/utilisateurs'), p('/admin/roles'), g(TAB_GROUPS.parametres)] },

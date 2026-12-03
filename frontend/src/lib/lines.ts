@@ -52,3 +52,12 @@ export function toApiLines(lines: EditableLine[], mode: LinesMode, inventory = f
     };
   });
 }
+
+/**
+ * Lignes vues depuis un emplacement : le « disponible » devient le stock de
+ * l'article dans cet emplacement (contrôles locaux, inventaire d'un magasin).
+ */
+export function atLocation(lines: EditableLine[], stock: Map<string, number> | null | undefined): EditableLine[] {
+  if (!stock) return lines;
+  return lines.map((l) => ({ ...l, article: { ...l.article, quantity: stock.get(l.article.id) ?? 0 } }));
+}

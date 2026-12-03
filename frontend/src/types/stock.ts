@@ -21,7 +21,7 @@ export interface ReferentialOptions {
   brands: { id: string; name: string }[];
   unitsOfMeasure: { id: string; name: string; abbreviation: string }[];
   suppliers: { id: string; name: string }[];
-  storageLocations: { id: string; name: string }[];
+  storageLocations: { id: string; name: string; isDefault?: boolean }[];
 }
 
 interface Ref { id: string; name: string }

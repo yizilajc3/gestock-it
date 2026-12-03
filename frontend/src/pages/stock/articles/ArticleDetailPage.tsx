@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowDownToLine, ArrowLeft, ArrowUpFromLine, Pencil, SlidersHorizontal } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeft, ArrowRightLeft, ArrowUpFromLine, Pencil, SlidersHorizontal, Warehouse } from 'lucide-react';
 import { toast } from 'sonner';
 import { Can } from '@/components/auth/RouteGuards';
 import { PageHeader } from '@/components/PageHeader';
@@ -47,11 +47,14 @@ export function ArticleDetailPage() {
   const [article, setArticle] = useState<ArticleDetail | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [places, setPlaces] = useState<{ id: string; name: string; isDefault: boolean; quantity: number }[] | null>(null);
 
   const load = useCallback(async () => {
     try {
       const { data } = await api.get<{ data: ArticleDetail }>(`/articles/${id}`);
       setArticle(data.data);
+      api.get<{ data: { id: string; name: string; isDefault: boolean; quantity: number }[] }>(`/stock/articles/${id}/locations`)
+        .then((r) => setPlaces(r.data.data)).catch(() => setPlaces(null));
     } catch (e) {
       if (getErrorCode(e) === 'INTROUVABLE' || getErrorCode(e) === 'VALIDATION') setNotFound(true);
       else toast.error(getErrorMessage(e));
@@ -131,6 +134,28 @@ export function ArticleDetailPage() {
               <div><dt className="text-xs text-muted-foreground">Seuil critique</dt><dd className="font-medium tabular-nums">{a.criticalThreshold}</dd></div>
               <div className="col-span-2"><dt className="text-xs text-muted-foreground">Dernier mouvement</dt><dd>{fmtDate(b?.lastMovementAt ?? null)}</dd></div>
             </dl>
+            {places && (
+              <div className="border-t pt-3">
+                <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1.5"><Warehouse className="size-3.5" /> Répartition par emplacement</span>
+                  {a.quantity > 0 && (
+                    <Can permission="transfers.create">
+                      <Link to="/transferts/nouveau" className="flex items-center gap-1 text-primary hover:underline"><ArrowRightLeft className="size-3" /> Transférer</Link>
+                    </Can>
+                  )}
+                </div>
+                {places.length ? (
+                  <ul className="space-y-1 text-sm">
+                    {places.map((p) => (
+                      <li key={p.id} className="flex justify-between gap-2">
+                        <span className="truncate">{p.name}{p.id === a.storageLocationId && <span className="ml-1 text-xs text-muted-foreground">(habituel)</span>}</span>
+                        <span className="font-medium tabular-nums">{p.quantity}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="text-sm text-muted-foreground">Aucun stock.</p>}
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

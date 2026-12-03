@@ -16,6 +16,7 @@ import { resolveTarget } from './targets';
 import { assertBudget } from '../access/access';
 import { assertOpenDate } from '../settings/exercise';
 import { prepareReceipt } from '../purchases/purchases.service';
+import { lockLocationStock, resolveLineLocations } from '../stock/locations';
 
 const userRef = { select: { id: true, firstName: true, lastName: true, email: true } } as const;
 const orgRef = { select: { id: true, name: true } } as const;
@@ -32,6 +33,7 @@ export const movementInclude = {
   items: {
     orderBy: { article: { designation: 'asc' } },
     include: {
+      location: { select: { id: true, name: true } },
       article: {
         select: {
           id: true, designation: true, reference: true, nature: true, budget: true,
@@ -68,7 +70,7 @@ const present = (m: MovementFull) => ({ ...m, totals: totalsOf(m) });
 async function loadArticles(ids: string[], allowInactive = false) {
   const articles = await prisma.article.findMany({
     where: { id: { in: ids } },
-    select: { id: true, designation: true, status: true, budget: true },
+    select: { id: true, designation: true, status: true, budget: true, storageLocationId: true },
   });
   const byId = new Map(articles.map((a) => [a.id, a]));
   const missing = ids.filter((id) => !byId.has(id));
@@ -110,19 +112,22 @@ async function linkAttachments(tx: Prisma.TransactionClient, ids: string[], move
   if (count !== ids.length) throw AppError.badRequest('Pièce justificative introuvable ou déjà rattachée à un autre bon');
 }
 
-interface LineInput { articleId: string; quantity: number; direction: StockDirection; unitPrice?: number | null; observation?: string | null }
+interface LineInput { articleId: string; quantity: number; direction: StockDirection; unitPrice?: number | null; observation?: string | null; locationId?: string | null }
 
 interface CreateOptions {
   /** Écritures liées au bon, dans sa transaction (affectations d'équipements...) */
   after?: (tx: Prisma.TransactionClient, created: MovementFull) => Promise<void>;
   /** Retour d'un équipement : accepté même si l'article a été désactivé depuis */
   allowInactiveArticles?: boolean;
+  /** Emplacement du bon (réception, sortie) : à défaut, celui de chaque article */
+  locationId?: string | null;
 }
 
 /**
  * Création transactionnelle d'un mouvement validé.
  *  - verrouille les soldes concernés (ordre fixe = pas d'interblocage) ;
- *  - pour une sortie, contrôle TOUTES les lignes et liste les ruptures dans un message clair ;
+ *  - pour une sortie, contrôle TOUTES les lignes et liste les ruptures dans un message clair,
+ *    au niveau du stock total puis de l'emplacement de chaque ligne ;
  *  - le trigger MariaDB applique le stock et calcule stock avant/après (filet de sécurité) ;
  *  - une ligne d'audit par article.
  */
@@ -144,6 +149,7 @@ async function createMovement(
   const prefix = `${await getSetting(label.prefix)}-${(await budgetCodes())[budget]}`;
   const sorted = [...lines].sort((a, b) => a.articleId.localeCompare(b.articleId));
   const date = header.movementDate ?? new Date();
+  const where = await resolveLineLocations(lines, options.locationId, (id) => articles.get(id)?.storageLocationId ?? null);
 
   const movement = await prisma.$transaction(
     async (tx) => {
@@ -168,6 +174,21 @@ async function createMovement(
           { lignes: shortages },
         );
       }
+      // Puis le stock de l'emplacement d'où sort chaque ligne
+      const outgoing = sorted.filter((l) => l.direction === 'SORTANT');
+      const here = await lockLocationStock(tx, outgoing.map((l) => ({ articleId: l.articleId, locationId: where.get(l.articleId)! })));
+      const placeShort = outgoing
+        .filter((l) => here.get(l.articleId, where.get(l.articleId)!) < l.quantity)
+        .map((l) => ({ articleId: l.articleId, designation: articles.get(l.articleId)!.designation, locationId: where.get(l.articleId)!, disponible: here.get(l.articleId, where.get(l.articleId)!), demande: l.quantity }));
+      if (placeShort.length) {
+        const names = new Map((await tx.storageLocation.findMany({ where: { id: { in: placeShort.map((s) => s.locationId) } }, select: { id: true, name: true } })).map((l) => [l.id, l.name]));
+        throw new AppError(
+          409,
+          `Stock insuffisant à l'emplacement : ${placeShort.map((s) => `${s.designation} à ${names.get(s.locationId)} (disponible ${s.disponible}, demandé ${s.demande})`).join(' ; ')}. Choisissez un autre emplacement ou faites d'abord un transfert`,
+          'STOCK_INSUFFISANT',
+          { lignes: placeShort.map((s) => ({ ...s, emplacement: names.get(s.locationId) })) },
+        );
+      }
 
       const [{ n }] = await tx.$queryRaw<{ n: string }[]>`SELECT gestock_next_document_number(${prefix}, ${date}) AS n`;
       const created = await tx.stockMovement.create({
@@ -180,7 +201,7 @@ async function createMovement(
           createdById: actor.id,
           items: {
             create: sorted.map((l) => ({
-              articleId: l.articleId, quantity: l.quantity, direction: l.direction,
+              articleId: l.articleId, quantity: l.quantity, direction: l.direction, locationId: where.get(l.articleId)!,
               unitPrice: l.unitPrice ?? null, observation: l.observation ?? null,
             })),
           },
@@ -193,7 +214,7 @@ async function createMovement(
       for (const item of created.items) {
         await writeAudit({
           actor, client, action: label.action, category: 'MOUVEMENT',
-          description: `${label.name} ${created.number} : ${item.direction === 'ENTRANT' ? '+' : '-'}${item.quantity} ${item.article.unitOfMeasure.abbreviation} - ${item.article.designation}`,
+          description: `${label.name} ${created.number} : ${item.direction === 'ENTRANT' ? '+' : '-'}${item.quantity} ${item.article.unitOfMeasure.abbreviation} - ${item.article.designation}${item.location ? ` (${item.location.name})` : ''}`,
           entityType: 'StockMovement', entityId: created.id, articleId: item.articleId,
           quantityBefore: item.stockBefore, quantityAfter: item.stockAfter,
           movementRef: created.number, reason: created.reason ?? undefined,
@@ -235,6 +256,7 @@ export async function createEntry(input: z.infer<typeof entrySchema>, actor: Aut
     input.attachmentIds,
     actor,
     client,
+    { locationId: input.locationId },
   );
 }
 
@@ -247,12 +269,12 @@ export async function createExit(input: z.infer<typeof exitSchema>, actor: AuthU
       budget: input.budget, movementDate: input.movementDate, reason: input.reason, observation: input.observation,
       beneficiaryId: t.beneficiaryId, departmentId: t.departmentId, unitId: t.unitId, serviceId: t.serviceId, location: t.location,
     },
-    input.lines.map((l) => ({ articleId: l.articleId, quantity: l.quantity, observation: l.observation, direction: 'SORTANT' as const })),
+    input.lines.map((l) => ({ articleId: l.articleId, quantity: l.quantity, observation: l.observation, locationId: l.locationId, direction: 'SORTANT' as const })),
     input.attachmentIds,
     actor,
     client,
     // Équipements durables : une affectation nominative par unité sortie
-    { after: (tx, created) => createExitAssignments(tx, created, input.lines, t, actor, client, input.responsibleId) },
+    { after: (tx, created) => createExitAssignments(tx, created, input.lines, t, actor, client, input.responsibleId), locationId: input.locationId },
   );
 }
 
@@ -287,6 +309,7 @@ export async function createAdjustment(input: z.infer<typeof adjustmentSchema>, 
     input.attachmentIds,
     actor,
     client,
+    { locationId: input.locationId },
   );
 }
 
@@ -321,7 +344,7 @@ export async function movementWhere(q: Omit<z.infer<typeof listMovementsQuery>, 
     departmentId: q.departmentId,
     serviceId: q.serviceId,
     createdById: q.createdById,
-    items: q.articleId ? { some: { articleId: q.articleId } } : undefined,
+    items: q.articleId || q.locationId ? { some: { articleId: q.articleId, locationId: q.locationId } } : undefined,
     OR: q.search
       ? [
           { number: { contains: q.search } },
@@ -364,14 +387,14 @@ export async function cancelMovement(id: string, reason: string, actor: AuthUser
       where: { id },
       data: { status: 'ANNULE', cancelledAt: new Date(), cancelledById: actor.id, cancelReason: reason },
     });
-    const items = await tx.stockMovementItem.findMany({ where: { movementId: id }, include: { article: { select: { designation: true } } } });
+    const items = await tx.stockMovementItem.findMany({ where: { movementId: id }, include: { article: { select: { designation: true } }, location: { select: { name: true } } } });
     const balances = await tx.stockBalance.findMany({ where: { articleId: { in: items.map((i) => i.articleId) } } });
     for (const item of items) {
       const after = balances.find((b) => b.articleId === item.articleId)!.quantity;
       const delta = item.direction === 'ENTRANT' ? -item.quantity : item.quantity;
       await writeAudit({
         actor, client, action: 'ANNULATION', category: 'MOUVEMENT', reason,
-        description: `Annulation ${m.number} : ${delta > 0 ? '+' : ''}${delta} - ${item.article.designation}`,
+        description: `Annulation ${m.number} : ${delta > 0 ? '+' : ''}${delta} - ${item.article.designation}${item.location ? ` (${item.location.name})` : ''}`,
         entityType: 'StockMovement', entityId: id, articleId: item.articleId,
         quantityBefore: after - delta, quantityAfter: after, movementRef: m.number,
       }, tx);

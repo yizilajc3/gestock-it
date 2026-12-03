@@ -67,7 +67,7 @@ async function discoverWriteRoutes(app: Express): Promise<RouteInfo[]> {
     'auth', 'users', 'roles', 'organization', 'departments', 'units', 'services', 'beneficiaries',
     'referentials', 'categories', 'brands', 'units-of-measure', 'suppliers', 'storage-locations', 'articles',
     'attachments', 'entries', 'exits', 'adjustments', 'movements', 'stock', 'analytics', 'alerts', 'notifications',
-    'settings', 'audit', 'reports', 'situations', 'allocations', 'licenses', 'equipment', 'budget-envelopes', 'purchase-orders', 'imports', 'backups',
+    'settings', 'audit', 'reports', 'situations', 'allocations', 'licenses', 'equipment', 'budget-envelopes', 'purchase-orders', 'imports', 'backups', 'transfers',
   ];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const apiLayer = (app as any).router.stack.find((l: any) => l.handle?.stack?.some((s: any) => s.handle?.stack));

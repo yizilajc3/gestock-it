@@ -17,7 +17,7 @@ export const auditRouter = Router();
 const ACTIONS = [
   'CONNEXION', 'DECONNEXION', 'ECHEC_CONNEXION', 'CHANGEMENT_MOT_DE_PASSE', 'CREATION', 'MODIFICATION', 'ACTIVATION',
   'DESACTIVATION', 'SUPPRESSION', 'ENTREE_STOCK', 'SORTIE_STOCK', 'REGULARISATION', 'ANNULATION', 'MODIFICATION_PARAMETRES',
-  'EXPORT', 'ENVOI_EMAIL', 'CONSULTATION',
+  'EXPORT', 'ENVOI_EMAIL', 'CONSULTATION', 'TRANSFERT',
 ] as const satisfies readonly AuditAction[];
 const CATEGORIES = [
   'AUTHENTIFICATION', 'UTILISATEUR', 'ORGANISATION', 'REFERENTIEL', 'ARTICLE', 'MOUVEMENT', 'ALERTE', 'PARAMETRE', 'RAPPORT', 'SYSTEME', 'AFFECTATION', 'LICENCE',
@@ -28,7 +28,7 @@ export const ACTION_LABELS: Record<AuditAction, string> = {
   CONNEXION: 'Connexion', DECONNEXION: 'Déconnexion', ECHEC_CONNEXION: 'Échec de connexion', CHANGEMENT_MOT_DE_PASSE: 'Mot de passe',
   CREATION: 'Création', MODIFICATION: 'Modification', ACTIVATION: 'Activation', DESACTIVATION: 'Désactivation', SUPPRESSION: 'Suppression',
   ENTREE_STOCK: 'Entrée de stock', SORTIE_STOCK: 'Sortie de stock', REGULARISATION: 'Régularisation', ANNULATION: 'Annulation',
-  MODIFICATION_PARAMETRES: 'Paramètres', EXPORT: 'Export', ENVOI_EMAIL: 'Envoi email', CONSULTATION: 'Consultation',
+  MODIFICATION_PARAMETRES: 'Paramètres', EXPORT: 'Export', ENVOI_EMAIL: 'Envoi email', CONSULTATION: 'Consultation', TRANSFERT: 'Transfert',
 };
 export const CATEGORY_LABELS: Record<AuditCategory, string> = {
   AUTHENTIFICATION: 'Authentification', UTILISATEUR: 'Utilisateurs', ORGANISATION: 'Organisation', REFERENTIEL: 'Référentiels',

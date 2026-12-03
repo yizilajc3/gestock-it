@@ -230,5 +230,18 @@ export async function integrityCheck() {
     SELECT article_id, designation, available_quantity, computed_quantity, ecart
       FROM v_stock_state WHERE ecart <> 0 ORDER BY designation`;
   const [{ n }] = await prisma.$queryRaw<{ n: bigint }[]>`SELECT count(*) AS n FROM v_stock_state`;
-  return { checkedArticles: Number(n), anomalies, ok: anomalies.length === 0, checkedAt: new Date() };
+  // Stock par emplacement : la somme des emplacements doit égaler le stock total
+  const locationGaps = await prisma.$queryRaw<{ article_id: string; designation: string; total: number; par_emplacement: number }[]>`
+    SELECT a.id AS article_id, a.designation, b.quantity AS total, CAST(COALESCE(SUM(l.quantity), 0) AS SIGNED) AS par_emplacement
+      FROM articles a
+      JOIN stock_balances b ON b.article_id = a.id
+      LEFT JOIN stock_location_balances l ON l.article_id = a.id
+     GROUP BY a.id, a.designation, b.quantity
+    HAVING total <> par_emplacement
+     ORDER BY a.designation`;
+  const locationAnomalies = locationGaps.map((g) => ({ ...g, total: Number(g.total), par_emplacement: Number(g.par_emplacement) }));
+  return {
+    checkedArticles: Number(n), anomalies, locationAnomalies,
+    ok: anomalies.length === 0 && locationAnomalies.length === 0, checkedAt: new Date(),
+  };
 }

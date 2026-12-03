@@ -95,6 +95,8 @@ avec le code et le message.
 | Sortie : bénéficiaire, rattachement complet et motif obligatoires | CHECK | |
 | Régularisation : justification obligatoire | CHECK | |
 | Seuil critique ≤ seuil minimum | CHECK | |
+| Stock par emplacement jamais négatif ; somme des emplacements = stock total | CHECK + triggers lignes, annulations, transferts | `STOCK_INSUFFISANT`, `ANNULATION_IMPOSSIBLE` |
+| Transfert non modifiable ni supprimable ; seule l'annulation (renvoi à l'origine) | triggers | `MOUVEMENT_IMMUABLE` |
 | Hiérarchie Département > Unité > Service cohérente | triggers bénéficiaires et sorties | `HIERARCHIE_INVALIDE` |
 | Un élément utilisé ne change pas de parent | triggers unités / services | `HIERARCHIE_UTILISEE` |
 | Journal d'audit en lecture seule (UPDATE, DELETE) | triggers | `AUDIT_IMMUABLE` |

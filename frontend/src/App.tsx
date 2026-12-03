@@ -44,6 +44,10 @@ import { PurchaseOrderDetailPage } from '@/pages/purchases/PurchaseOrderDetailPa
 import { ReplenishmentPage } from '@/pages/purchases/ReplenishmentPage';
 import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/auth/PasswordResetPages';
 import { BackupsPage } from '@/pages/admin/BackupsPage';
+import { TransfersListPage } from '@/pages/transfers/TransfersListPage';
+import { TransferFormPage } from '@/pages/transfers/TransferFormPage';
+import { TransferDetailPage } from '@/pages/transfers/TransferDetailPage';
+import { LocationStockPage } from '@/pages/situations/LocationStockPage';
 
 /** Écrans déjà livrés ; les autres modules du menu affichent une page d'attente. */
 const IMPLEMENTED: Record<string, ReactElement> = {
@@ -61,6 +65,8 @@ const IMPLEMENTED: Record<string, ReactElement> = {
   '/mouvements': <MovementsListPage key="mouvements" title="Historique des mouvements" description="Toutes les entrées, sorties et régularisations, validées ou annulées." />,
   '/rapports/mouvements': <MovementsListPage key="rapport-mouvements" title="Historique des mouvements" description="Rapport des mouvements par période, type et statut." />,
   '/situations/stock': <StockStatePage />,
+  '/situations/emplacements': <LocationStockPage />,
+  '/transferts': <TransfersListPage />,
   '/situations/entrees': <EntriesSituationPage />,
   '/situations/sorties': <ExitsSituationPage />,
   '/situations/fiche-stock': <StockCardPage key="picker" />,
@@ -144,6 +150,14 @@ export default function App() {
           <Route
             path="regularisations/nouvelle"
             element={<RequirePermission permission="adjustments.create"><AdjustmentFormPage /></RequirePermission>}
+          />
+          <Route
+            path="transferts/nouveau"
+            element={<RequirePermission permission="transfers.create"><TransferFormPage /></RequirePermission>}
+          />
+          <Route
+            path="transferts/:id"
+            element={<RequirePermission permission="movements.view"><TransferDetailPage /></RequirePermission>}
           />
           <Route
             path="mouvements/:id"

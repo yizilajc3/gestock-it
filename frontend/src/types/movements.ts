@@ -18,6 +18,8 @@ export interface MovementItem {
   stockBefore: number;
   stockAfter: number;
   observation: string | null;
+  /** Emplacement de la ligne (magasin de réception, de sortie ou inventorié) */
+  location: { id: string; name: string } | null;
   article: {
     id: string; designation: string; reference: string | null; nature: ArticleNature;
     unitOfMeasure: { abbreviation: string; name: string };

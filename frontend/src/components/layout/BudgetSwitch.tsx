@@ -11,6 +11,7 @@ const DETAIL_PAGES: [RegExp, string][] = [
   [/^\/articles\/[^/]+$/, '/articles'],
   [/^\/mouvements\/[^/]+$/, '/mouvements'],
   [/^\/(entrees|sorties|regularisations)\/nouvelle$/, '/$1'],
+  [/^\/transferts\/.+$/, '/transferts'],
   [/^\/situations\/fiche-stock\/[^/]+$/, '/situations/fiche-stock'],
   [/^\/licences\/[^/]+$/, '/licences'],
   [/^\/commandes\/[^/]+$/, '/commandes'],

@@ -134,6 +134,6 @@ describe('Rôles et permissions', () => {
     const res = await request(app).get('/api/roles').set(bearer(superAdmin.token));
     expect(res.status).toBe(200);
     expect(res.body.data.roles.map((r: { code: string }) => r.code).sort()).toEqual(['ADMIN', 'GESMAT', 'SUPER_ADMIN']);
-    expect(res.body.data.permissions.length).toBe(38);
+    expect(res.body.data.permissions.length).toBe(39);
   });
 });

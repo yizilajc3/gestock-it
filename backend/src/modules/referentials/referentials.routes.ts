@@ -7,6 +7,7 @@ import { clientInfo, currentUser } from '../../utils/request';
 import { idParam, statusBody } from '../../utils/schemas';
 import { REFERENTIALS, type ReferentialKey } from './referentials.config';
 import * as ref from './referentials.service';
+import { setDefaultLocation } from '../stock/locations';
 
 const listQuery = paginationSchema.extend({
   search: searchParam,
@@ -36,6 +37,12 @@ function referentialRouter(key: ReferentialKey) {
     const { status, reason } = statusBody.parse(req.body);
     res.json({ success: true, data: await ref.setStatus(key, idParam.parse(req.params).id, status, reason, currentUser(req), clientInfo(req)) });
   });
+  if (key === 'storageLocation') {
+    /** Emplacement par défaut (un seul) : reçoit le stock des articles sans emplacement attitré */
+    r.post('/:id/default', requirePermission(manage), async (req, res) => {
+      res.json({ success: true, data: await setDefaultLocation(idParam.parse(req.params).id, currentUser(req), clientInfo(req)) });
+    });
+  }
   r.delete('/:id', requirePermission(manage), async (req, res) => {
     await ref.remove(key, idParam.parse(req.params).id, currentUser(req), clientInfo(req));
     res.json({ success: true, message: 'Élément supprimé' });

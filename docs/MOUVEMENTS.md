@@ -71,6 +71,29 @@ Justification d'au moins 10 caractères, pièce justificative possible (PV d'inv
 
 API : `GET/POST /api/adjustments`, `GET /api/adjustments/:id`, `/pdf`, `/cancel`.
 
+## Stock par emplacement et transferts
+
+- Le stock de chaque article est réparti entre les **emplacements** (magasins, rayons, salles).
+  La somme des emplacements est toujours égale au stock total ; les deux sont tenus par les
+  triggers de la base (`stock_location_balances`).
+- Chaque ligne de bon porte son emplacement : celui choisi sur la ligne, sinon celui du bon
+  (« Emplacement de réception », « Sortir du magasin », « Emplacement inventorié »), sinon
+  l'emplacement habituel de l'article, sinon l'**emplacement par défaut**.
+- Une sortie ou un retrait est refusé si l'emplacement n'a pas assez de stock, même si le stock
+  total suffit : le message propose de choisir un autre emplacement ou de faire un transfert.
+- Le stock initial d'un article est rangé dans son emplacement (ou l'emplacement par défaut).
+- **Transfert** (`TR-BE-2026-00001`) : déplace des quantités d'un emplacement à un autre, sans
+  changer le stock total. Contrôle du stock d'origine sous verrou, quantités avant/après des
+  deux emplacements calculées par la base, audit par article. Un transfert n'est ni modifié ni
+  supprimé ; son annulation renvoie le stock à l'origine, et elle est refusée si la destination
+  en a déjà utilisé une partie.
+- Un emplacement qui contient du stock, ou l'emplacement par défaut, ne peut être ni désactivé
+  ni supprimé : transférez d'abord son stock. L'emplacement par défaut se change dans
+  Référentiels › Emplacements (« Définir par défaut »).
+- Changer l'emplacement habituel d'un article ne déplace pas son stock : faites un transfert.
+- Le contrôle de cohérence (`GET /api/stock/integrity`) vérifie aussi que la somme des
+  emplacements égale le stock total (`locationAnomalies`).
+
 ## État du stock
 
 `GET /api/stock/state` (`stock.view`) recalcule l'état **depuis les mouvements validés** :
@@ -122,3 +145,8 @@ et motif pour un bon annulé, pagination.
 | POST | `/api/attachments` (multipart, champ `file`) | `entries.create` |
 | GET | `/api/attachments/:id` | `movements.view` |
 | GET | `/api/movements` (tous types), `/api/movements/:id`, `/api/movements/:id/pdf` | `movements.view` / `vouchers.view` |
+| GET | `/api/transfers?search&status&from&to&locationId&articleId`, `/api/transfers/:id` | `movements.view` |
+| POST | `/api/transfers` `{ fromLocationId, toLocationId, reason?, lines }` | `transfers.create` |
+| POST | `/api/transfers/:id/cancel` `{ reason }` | `movements.cancel` |
+| GET | `/api/stock/locations?locationId&search&budget`, `/api/stock/articles/:id/locations` | `stock.view` |
+| POST | `/api/storage-locations/:id/default` | `storage_locations.manage` |

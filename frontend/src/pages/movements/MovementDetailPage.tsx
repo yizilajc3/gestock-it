@@ -178,6 +178,7 @@ export function MovementDetailPage() {
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
                 <TableHead className="pl-4">Désignation</TableHead>
+                <TableHead>Emplacement</TableHead>
                 <TableHead className="text-right">Quantité</TableHead>
                 {priced && <TableHead className="text-right">Prix unitaire</TableHead>}
                 {priced && <TableHead className="text-right">Montant</TableHead>}
@@ -190,6 +191,7 @@ export function MovementDetailPage() {
                   <TableCell className="pl-4">
                     <Link to={`/articles/${i.article.id}`} className="hover:underline">{i.article.designation}</Link>
                   </TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{i.location?.name ?? '—'}</TableCell>
                   <TableCell className={cn('text-right font-medium tabular-nums', i.direction === 'ENTRANT' ? 'text-success' : 'text-destructive')}>
                     {i.direction === 'ENTRANT' ? '+' : '−'}{i.quantity} <span className="text-xs font-normal text-muted-foreground">{i.article.unitOfMeasure.abbreviation}</span>
                   </TableCell>
@@ -202,6 +204,7 @@ export function MovementDetailPage() {
             <TableFooter>
               <TableRow>
                 <TableCell className="pl-4">{m.totals.lines} article(s)</TableCell>
+                <TableCell />
                 <TableCell className="text-right font-semibold tabular-nums">{m.totals.quantity}</TableCell>
                 {priced && <TableCell />}
                 {priced && <TableCell className="text-right font-semibold tabular-nums">{fmtMoney(m.totals.value)}</TableCell>}
