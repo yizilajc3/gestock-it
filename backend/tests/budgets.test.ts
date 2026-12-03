@@ -86,7 +86,7 @@ describe('Budgets BI / BE', () => {
     const be = await article('EXPLOITATION', 5, { designation: `Filtre BE ${fx.s}` });
     await entry([{ articleId: bi.id, quantity: 1 }]);
     await entry([{ articleId: be.id, quantity: 1 }]);
-    const search = `Filtre B`;
+    const search = fx.s; // propre à ce lancement : la base de test garde les articles des lancements précédents
     const arts = await request(app).get('/api/articles').query({ search, budget: 'INVESTISSEMENT' }).set(bearer(admin));
     expect(arts.body.data.map((a: { id: string }) => a.id)).toContain(bi.id);
     expect(arts.body.data.map((a: { id: string }) => a.id)).not.toContain(be.id);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { FormField } from '@/components/form/FormField';
@@ -18,6 +18,8 @@ import { BudgetPill } from '@/pages/situations/common';
 import { openProtectedFile } from '@/lib/files';
 import type { Movement } from '@/types/movements';
 import { localDateTimeValue, toApiDate } from './dates';
+import type { PurchaseOrder } from '@/pages/purchases/purchases';
+import type { Article } from '@/types/stock';
 
 /** Saisie d'un bon d'entrée (réception fournisseur), validé directement par le GESMAT. */
 export function EntryFormPage() {
@@ -34,6 +36,26 @@ export function EntryFormPage() {
   const [observation, setObservation] = useState('');
   const [lines, setLines] = useState<EditableLine[]>([]);
   const [files, setFiles] = useState<UploadedFile[]>([]);
+  // Réception d'une commande fournisseur (?commande=…) : fournisseur et lignes restantes repris
+  const [params] = useSearchParams();
+  const orderId = params.get('commande');
+  const [order, setOrder] = useState<PurchaseOrder | null>(null);
+  useEffect(() => {
+    if (!orderId) return;
+    (async () => {
+      try {
+        const { data } = await api.get<{ data: PurchaseOrder }>(`/purchase-orders/${orderId}`);
+        const o = data.data;
+        setOrder(o);
+        setSupplierId(o.supplier.id);
+        const rest = o.lines.filter((l) => l.remaining > 0);
+        const articles = await Promise.all(rest.map((l) => api.get<{ data: Article }>(`/articles/${l.articleId}`).then((r) => r.data.data)));
+        setLines(rest.map((l, k) => ({ article: articles[k], quantity: String(l.remaining), unitPrice: l.unitPrice === null ? '' : String(l.unitPrice).replace('.', ','), direction: 'ENTRANT' })));
+      } catch (e) {
+        toast.error(getErrorMessage(e));
+      }
+    })();
+  }, [orderId]);
   const [errors, setErrors] = useState<{ supplier?: string; lines?: string; date?: string }>({});
   const [saving, setSaving] = useState(false);
 
@@ -53,6 +75,7 @@ export function EntryFormPage() {
         budget,
         movementDate: toApiDate(date),
         supplierId,
+        purchaseOrderId: order?.id,
         invoiceNumber,
         observation,
         attachmentIds: files.map((f) => f.id),
@@ -75,7 +98,10 @@ export function EntryFormPage() {
         <Link to="/entrees"><ArrowLeft /> Entrées de stock</Link>
       </Button>
       <PageHeader title="Nouvelle entrée de stock" description="Réception de marchandises : le stock est mis à jour dès la validation." />
-      <div className="-mt-3 mb-4"><BudgetPill /></div>
+      <div className="-mt-3 mb-4 flex flex-wrap items-center gap-2">
+        <BudgetPill />
+        {order && <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">Réception de la commande {order.number} : {order.totals.remaining} unité(s) restante(s)</span>}
+      </div>
 
       <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
         <Card>
@@ -96,7 +122,7 @@ export function EntryFormPage() {
                 <Input id="date" type="datetime-local" value={date} max={localDateTimeValue(new Date())} onChange={(e) => setDate(e.target.value)} />
               </FormField>
               <FormField id="supplier" label="Fournisseur" required error={errors.supplier}>
-                <Select value={supplierId} onValueChange={(v) => { setSupplierId(v); setErrors((e) => ({ ...e, supplier: undefined })); }}>
+                <Select value={supplierId} disabled={!!order} onValueChange={(v) => { setSupplierId(v); setErrors((e) => ({ ...e, supplier: undefined })); }}>
                   <SelectTrigger id="supplier" className="w-full" aria-invalid={!!errors.supplier}><SelectValue placeholder="Choisir le fournisseur" /></SelectTrigger>
                   <SelectContent>
                     {options?.suppliers.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}

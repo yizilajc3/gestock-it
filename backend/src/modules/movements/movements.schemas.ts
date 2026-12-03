@@ -32,6 +32,8 @@ export const entrySchema = z.object({
   movementDate,
   budget,
   supplierId: z.uuid('Choisissez le fournisseur'),
+  /** Réception d'une commande fournisseur (contrôle des quantités restantes) */
+  purchaseOrderId: optionalUuid,
   invoiceNumber: optionalText(100, 'Le numéro de facture'),
   observation: optionalText(2000, "L'observation"),
   attachmentIds: z.array(z.uuid()).max(10, '10 pièces justificatives maximum').default([]),

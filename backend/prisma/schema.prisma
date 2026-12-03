@@ -221,14 +221,16 @@ model User {
   updatedSettings     SystemSetting[]
   updatedEmailSetting EmailSetting[]
 
-  createdLicenses   SoftwareLicense[]     @relation("LicenseCreatedBy")
-  updatedLicenses   SoftwareLicense[]     @relation("LicenseUpdatedBy")
-  assignedLicenses  LicenseAssignment[]   @relation("LicenseAssignedBy")
-  releasedLicenses  LicenseAssignment[]   @relation("LicenseReleasedBy")
-  assignedEquipment EquipmentAssignment[] @relation("EquipmentAssignedBy")
-  endedEquipment    EquipmentAssignment[] @relation("EquipmentEndedBy")
-  renewedLicenses   LicenseRenewal[]      @relation("LicenseRenewedBy")
-  budgetEnvelopes   BudgetEnvelope[]      @relation("BudgetEnvelopeUpdatedBy")
+  createdLicenses       SoftwareLicense[]     @relation("LicenseCreatedBy")
+  updatedLicenses       SoftwareLicense[]     @relation("LicenseUpdatedBy")
+  assignedLicenses      LicenseAssignment[]   @relation("LicenseAssignedBy")
+  releasedLicenses      LicenseAssignment[]   @relation("LicenseReleasedBy")
+  assignedEquipment     EquipmentAssignment[] @relation("EquipmentAssignedBy")
+  endedEquipment        EquipmentAssignment[] @relation("EquipmentEndedBy")
+  renewedLicenses       LicenseRenewal[]      @relation("LicenseRenewedBy")
+  budgetEnvelopes       BudgetEnvelope[]      @relation("BudgetEnvelopeUpdatedBy")
+  createdPurchaseOrders PurchaseOrder[]       @relation("PurchaseOrderCreatedBy")
+  closedPurchaseOrders  PurchaseOrder[]       @relation("PurchaseOrderClosedBy")
 
   @@index([roleId])
   @@index([status])
@@ -448,7 +450,8 @@ model Supplier {
   articles  Article[]
   movements StockMovement[]
 
-  licenses SoftwareLicense[]
+  licenses       SoftwareLicense[]
+  purchaseOrders PurchaseOrder[]
 
   @@map("suppliers")
 }
@@ -512,6 +515,7 @@ model Article {
   auditLogs            AuditLog[]
   allocations          AllocationPlan[]
   equipmentAssignments EquipmentAssignment[]
+  purchaseOrderLines   PurchaseOrderLine[]
 
   @@index([categoryId])
   @@index([brandId])
@@ -544,43 +548,46 @@ model StockBalance {
 /// En-tête d'un mouvement (bon d'entrée, bon de sortie ou régularisation).
 /// Un mouvement validé n'est jamais supprimé ni modifié : il peut seulement être annulé (trigger).
 model StockMovement {
-  id            String         @id @default(uuid()) @db.Char(36)
+  id              String         @id @default(uuid()) @db.Char(36)
   /// Numéro de bon : BE-AAAA-00001, BS-AAAA-00001, RG-AAAA-00001
-  number        String         @unique @db.VarChar(30)
-  type          MovementType
-  status        MovementStatus @default(VALIDE)
+  number          String         @unique @db.VarChar(30)
+  type            MovementType
+  status          MovementStatus @default(VALIDE)
   /// Budget du bon (série de numéros propre). NULL = bon antérieur mélangeant les deux budgets
-  budget        Budget?
-  movementDate  DateTime       @map("movement_date") @db.DateTime(3)
+  budget          Budget?
+  movementDate    DateTime       @map("movement_date") @db.DateTime(3)
   // --- Entrée ---
-  supplierId    String?        @map("supplier_id") @db.Char(36)
-  invoiceNumber String?        @map("invoice_number") @db.VarChar(100)
+  supplierId      String?        @map("supplier_id") @db.Char(36)
+  invoiceNumber   String?        @map("invoice_number") @db.VarChar(100)
+  /// Réception d'une commande fournisseur
+  purchaseOrderId String?        @map("purchase_order_id") @db.Char(36)
   // --- Sortie : bénéficiaire et rattachement figé au moment de la sortie ---
-  beneficiaryId String?        @map("beneficiary_id") @db.Char(36)
-  departmentId  String?        @map("department_id") @db.Char(36)
-  directionId   String?        @map("direction_id") @db.Char(36)
-  unitId        String?        @map("unit_id") @db.Char(36)
-  serviceId     String?        @map("service_id") @db.Char(36)
+  beneficiaryId   String?        @map("beneficiary_id") @db.Char(36)
+  departmentId    String?        @map("department_id") @db.Char(36)
+  directionId     String?        @map("direction_id") @db.Char(36)
+  unitId          String?        @map("unit_id") @db.Char(36)
+  serviceId       String?        @map("service_id") @db.Char(36)
   /// Sortie vers un bureau ou un lieu (salle, site) : libellé du lieu
-  location      String?        @db.VarChar(150)
+  location        String?        @db.VarChar(150)
   /// Motif de sortie ou justification de régularisation
-  reason        String?        @db.Text
-  observation   String?        @db.Text
+  reason          String?        @db.Text
+  observation     String?        @db.Text
   // --- Traçabilité ---
-  createdById   String         @map("created_by_id") @db.Char(36)
-  createdAt     DateTime       @default(now()) @map("created_at") @db.DateTime(3)
-  cancelledById String?        @map("cancelled_by_id") @db.Char(36)
-  cancelledAt   DateTime?      @map("cancelled_at") @db.DateTime(3)
-  cancelReason  String?        @map("cancel_reason") @db.Text
+  createdById     String         @map("created_by_id") @db.Char(36)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.DateTime(3)
+  cancelledById   String?        @map("cancelled_by_id") @db.Char(36)
+  cancelledAt     DateTime?      @map("cancelled_at") @db.DateTime(3)
+  cancelReason    String?        @map("cancel_reason") @db.Text
 
-  supplier    Supplier?    @relation(fields: [supplierId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  beneficiary Beneficiary? @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  department  Department?  @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  direction   Direction?   @relation(fields: [directionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  unit        Unit?        @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  service     Service?     @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  createdBy   User         @relation("MovementCreatedBy", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  cancelledBy User?        @relation("MovementCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  supplier      Supplier?      @relation(fields: [supplierId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  purchaseOrder PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  beneficiary   Beneficiary?   @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  department    Department?    @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  direction     Direction?     @relation(fields: [directionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  unit          Unit?          @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  service       Service?       @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy     User           @relation("MovementCreatedBy", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  cancelledBy   User?          @relation("MovementCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   items             StockMovementItem[]
   exitAssignments   EquipmentAssignment[] @relation("AssignmentExit")
@@ -591,6 +598,7 @@ model StockMovement {
   @@index([budget, type, status, movementDate])
   @@index([movementDate])
   @@index([supplierId])
+  @@index([purchaseOrderId])
   @@index([beneficiaryId])
   @@index([departmentId])
   @@index([directionId])
@@ -880,6 +888,59 @@ model BudgetEnvelope {
   @@unique([year, budget])
   @@index([updatedById])
   @@map("budget_envelopes")
+}
+
+/// Clôture d'une commande ; tant qu'elle est OUVERTE, son avancement se calcule des réceptions
+enum PurchaseOrderStatus {
+  OUVERTE
+  SOLDEE
+  ANNULEE
+}
+
+/// Commande fournisseur : lignes commandées, reçues par un ou plusieurs bons d'entrée.
+model PurchaseOrder {
+  id           String              @id @default(uuid()) @db.Char(36)
+  /// BC-BI-2026-00001
+  number       String              @unique @db.VarChar(30)
+  budget       Budget
+  supplierId   String              @map("supplier_id") @db.Char(36)
+  orderDate    DateTime            @map("order_date") @db.DateTime(3)
+  expectedDate DateTime?           @map("expected_date") @db.Date
+  reference    String?             @db.VarChar(100)
+  note         String?             @db.Text
+  status       PurchaseOrderStatus @default(OUVERTE)
+  closedAt     DateTime?           @map("closed_at") @db.DateTime(3)
+  closedReason String?             @map("closed_reason") @db.Text
+  createdById  String              @map("created_by_id") @db.Char(36)
+  closedById   String?             @map("closed_by_id") @db.Char(36)
+  createdAt    DateTime            @default(now()) @map("created_at") @db.DateTime(3)
+
+  supplier  Supplier            @relation(fields: [supplierId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy User                @relation("PurchaseOrderCreatedBy", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  closedBy  User?               @relation("PurchaseOrderClosedBy", fields: [closedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  lines     PurchaseOrderLine[]
+  receipts  StockMovement[]
+
+  @@index([budget, status])
+  @@index([supplierId])
+  @@index([createdById])
+  @@index([closedById])
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderLine {
+  id        String   @id @default(uuid()) @db.Char(36)
+  orderId   String   @map("order_id") @db.Char(36)
+  articleId String   @map("article_id") @db.Char(36)
+  quantity  Int
+  unitPrice Decimal? @map("unit_price") @db.Decimal(14, 2)
+
+  order   PurchaseOrder @relation(fields: [orderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  article Article       @relation(fields: [articleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([orderId, articleId])
+  @@index([articleId])
+  @@map("purchase_order_lines")
 }
 
 /// Pièces justificatives (factures, bons de livraison...)

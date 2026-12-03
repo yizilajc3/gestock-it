@@ -15,6 +15,7 @@ import { createExitAssignments, onMovementCancel } from '../equipment/equipment.
 import { resolveTarget } from './targets';
 import { assertBudget } from '../access/access';
 import { assertOpenDate } from '../settings/exercise';
+import { prepareReceipt } from '../purchases/purchases.service';
 
 const userRef = { select: { id: true, firstName: true, lastName: true, email: true } } as const;
 const orgRef = { select: { id: true, code: true, name: true } } as const;
@@ -214,6 +215,11 @@ async function createMovement(
 // ---------------------------------------------------------------------------
 
 export async function createEntry(input: z.infer<typeof entrySchema>, actor: AuthUser, client: ClientInfo) {
+  // Réception d'une commande : quantités contrôlées, prix repris de la commande au besoin
+  if (input.purchaseOrderId) {
+    const r = await prepareReceipt(input.purchaseOrderId, input.supplierId, input.lines);
+    input = { ...input, budget: input.budget ?? r.order.budget, lines: r.lines };
+  }
   // Valorisation : chaque ligne d'une réception porte son prix d'achat (paramétrable)
   if (await getSetting('stock.requireEntryPrice')) {
     const missing = input.lines.filter((l) => l.unitPrice === undefined || l.unitPrice === null).length;
@@ -225,7 +231,7 @@ export async function createEntry(input: z.infer<typeof entrySchema>, actor: Aut
 
   return createMovement(
     'ENTREE',
-    { budget: input.budget, movementDate: input.movementDate, supplierId: supplier.id, invoiceNumber: input.invoiceNumber, observation: input.observation },
+    { budget: input.budget, movementDate: input.movementDate, supplierId: supplier.id, invoiceNumber: input.invoiceNumber, observation: input.observation, purchaseOrderId: input.purchaseOrderId },
     input.lines.map((l) => ({ ...l, direction: 'ENTRANT' as const })),
     input.attachmentIds,
     actor,

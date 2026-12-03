@@ -39,6 +39,9 @@ import { AuditPage } from '@/pages/audit/AuditPage';
 import { MovementDetailPage } from '@/pages/movements/MovementDetailPage';
 import { MovementsListPage } from '@/pages/movements/MovementsListPage';
 import { BudgetPage } from '@/pages/situations/BudgetPage';
+import { PurchaseOrdersPage } from '@/pages/purchases/PurchaseOrdersPage';
+import { PurchaseOrderDetailPage } from '@/pages/purchases/PurchaseOrderDetailPage';
+import { ReplenishmentPage } from '@/pages/purchases/ReplenishmentPage';
 
 /** Écrans déjà livrés ; les autres modules du menu affichent une page d'attente. */
 const IMPLEMENTED: Record<string, ReactElement> = {
@@ -63,6 +66,8 @@ const IMPLEMENTED: Record<string, ReactElement> = {
   '/situations/affectations': <AllocationsPage />,
   '/situations/budget': <BudgetPage />,
   '/equipements': <EquipmentPage />,
+  '/commandes': <PurchaseOrdersPage />,
+  '/reapprovisionnement': <ReplenishmentPage />,
   '/licences': <LicensesPage />,
   '/rapports/periodiques': <PeriodicReportsPage />,
   '/alertes/stock-faible': <AlertsPage key="faible" type="STOCK_FAIBLE" />,
@@ -112,6 +117,10 @@ export default function App() {
                 }
               />
             ))}
+          <Route
+            path="commandes/:id"
+            element={<RequirePermission permission="movements.view"><PurchaseOrderDetailPage /></RequirePermission>}
+          />
           <Route
             path="fournisseurs/:id"
             element={<RequirePermission permission="referentials.view"><SupplierDetailPage /></RequirePermission>}

@@ -4,7 +4,7 @@ import {
   Building2, Landmark, Boxes, Network, Users,
   ClipboardList, TrendingUp, PieChart, BarChart3, FileClock, CalendarRange,
   TriangleAlert, PackageX, Flame, Bell,
-  PackagePlus, PackageMinus, BookOpenText, Target, KeyRound, Laptop, Wallet,
+  PackagePlus, PackageMinus, BookOpenText, Target, KeyRound, Laptop, Wallet, ShoppingCart, PackageSearch,
   ScrollText, LogIn, FilePen,
   UserCog, ShieldCheck, Settings, Mail,
   type LucideIcon,
@@ -50,6 +50,8 @@ export const navigation: NavSection[] = [
     items: [
       { label: 'Entrées de stock', path: '/entrees', icon: ArrowDownToLine, phase: 6, permission: 'movements.view', description: 'Enregistrement des réceptions.' },
       { label: 'Sorties de stock', path: '/sorties', icon: ArrowUpFromLine, phase: 7, permission: 'movements.view', description: 'Sorties vers un agent, une direction, un service ou un lieu.' },
+      { label: 'Commandes fournisseurs', path: '/commandes', icon: ShoppingCart, phase: 20, permission: 'movements.view', description: 'Commandes passées aux fournisseurs et leurs réceptions.' },
+      { label: 'Réapprovisionnement', path: '/reapprovisionnement', icon: PackageSearch, phase: 20, permission: 'movements.view', description: 'Articles à commander (seuils, plan, commandes en cours).' },
       { label: 'Équipements affectés', path: '/equipements', icon: Laptop, phase: 18, permission: 'stock.view', description: 'Suivi des équipements durables : affectation, restitution, rebut, réaffectation.' },
       { label: 'Historique des mouvements', path: '/mouvements', icon: History, phase: 8, permission: 'movements.view', description: 'Tous les mouvements validés et annulés.' },
       { label: "Bons d'entrée", path: '/bons-entree', icon: FileInput, phase: 6, permission: 'vouchers.view', description: "Bons d'entrée générés (PDF)." },
@@ -183,6 +185,10 @@ export const TAB_GROUPS = {
       { path: '/audit/modifications', label: 'Modifications' },
     ],
   },
+  achats: {
+    label: 'Achats', icon: ShoppingCart,
+    tabs: [{ path: '/commandes', label: 'Commandes fournisseurs' }, { path: '/reapprovisionnement', label: 'Réapprovisionnement' }],
+  },
   parametres: {
     label: 'Paramètres', icon: Settings,
     tabs: [{ path: '/admin/parametres', label: 'Paramètres généraux' }, { path: '/admin/email', label: 'Configuration email' }],
@@ -203,7 +209,7 @@ const g = (group: TabGroup): MenuEntry => ({ kind: 'group', group });
 export const menu: MenuSection[] = [
   { entries: [p('/'), g(TAB_GROUPS.alertes)] },
   { title: 'Stock', entries: [p('/articles'), g(TAB_GROUPS.referentiels), p('/licences')] },
-  { title: 'Mouvements', entries: [p('/entrees'), p('/sorties'), p('/regularisations'), p('/mouvements'), p('/equipements')] },
+  { title: 'Mouvements', entries: [p('/entrees'), p('/sorties'), p('/regularisations'), p('/mouvements'), g(TAB_GROUPS.achats), p('/equipements')] },
   { title: 'Situations', entries: [p('/situations/stock'), p('/situations/entrees'), p('/situations/sorties'), p('/situations/affectations'), p('/situations/budget'), p('/situations/fiche-stock')] },
   { title: 'Organisation', entries: [g(TAB_GROUPS.structure), p('/beneficiaires')] },
   { title: 'Rapports', entries: [g(TAB_GROUPS.consommations), p('/rapports/periodiques'), g(TAB_GROUPS.audit)] },
