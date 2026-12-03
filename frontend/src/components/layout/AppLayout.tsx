@@ -4,6 +4,7 @@ import { useBudget } from '@/contexts/BudgetContext';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { useSidebarState } from '@/hooks/useSidebarState';
 import { cn } from '@/lib/utils';
+import { PageTabs } from './PageTabs';
 import { SidebarNav } from './SidebarNav';
 import { Topbar } from './Topbar';
 import { useAllowedBudgets } from '@/hooks/useAllowedBudgets';
@@ -46,6 +47,7 @@ export function AppLayout() {
         <Topbar collapsed={collapsed} onToggleSidebar={toggle} onOpenMobileMenu={() => setMobileOpen(true)} />
         <main className="flex-1 overflow-y-auto print:overflow-visible">
           <div className="mx-auto w-full max-w-[1600px] p-4 md:p-6">
+            <PageTabs />
             <Outlet key={budget} />
           </div>
         </main>

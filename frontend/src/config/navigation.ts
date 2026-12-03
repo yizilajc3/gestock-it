@@ -122,3 +122,104 @@ export const navigation: NavSection[] = [
 ];
 
 export const allNavItems: NavItem[] = navigation.flatMap((s) => s.items);
+
+// ---------------------------------------------------------------------------
+// Menu allégé : les pages sœurs deviennent les onglets d'une seule entrée, et les
+// doublons (bons d'entrée / de sortie, historique des rapports) ne figurent plus au
+// menu. Toutes les pages ci-dessus restent accessibles à leur adresse (liens,
+// notifications, recherche de modules).
+// ---------------------------------------------------------------------------
+
+const byPath = new Map(allNavItems.map((i) => [i.path, i]));
+const page = (path: string) => {
+  const item = byPath.get(path);
+  if (!item) throw new Error(`Page de menu inconnue : ${path}`);
+  return item;
+};
+
+/** Groupe de pages présentées en onglets (une seule entrée de menu). */
+export interface TabGroup {
+  label: string;
+  icon: LucideIcon;
+  tabs: { path: string; label: string }[];
+}
+
+export const TAB_GROUPS = {
+  referentiels: {
+    label: 'Référentiels', icon: Tags,
+    tabs: [
+      { path: '/categories', label: 'Catégories' }, { path: '/marques', label: 'Marques' },
+      { path: '/unites-mesure', label: 'Unités de mesure' }, { path: '/fournisseurs', label: 'Fournisseurs' },
+      { path: '/emplacements', label: 'Emplacements' },
+    ],
+  },
+  structure: {
+    label: 'Structure', icon: Network,
+    tabs: [
+      { path: '/departements', label: 'Départements' }, { path: '/directions', label: 'Directions' },
+      { path: '/unites', label: 'Unités' }, { path: '/services', label: 'Services' },
+    ],
+  },
+  alertes: {
+    label: 'Alertes', icon: TriangleAlert,
+    tabs: [
+      { path: '/alertes/stock-faible', label: 'Stock faible' }, { path: '/alertes/ruptures', label: 'Ruptures' },
+      { path: '/alertes/forte-consommation', label: 'Forte consommation' }, { path: '/notifications', label: 'Notifications' },
+    ],
+  },
+  consommations: {
+    label: 'Consommations', icon: PieChart,
+    tabs: [
+      { path: '/rapports/top-articles', label: 'Articles les plus consommés' },
+      { path: '/rapports/consommation-departements', label: 'Par département' },
+      { path: '/rapports/consommation-services', label: 'Par service' },
+    ],
+  },
+  audit: {
+    label: "Journal d'audit", icon: ScrollText,
+    tabs: [
+      { path: '/audit/operations', label: 'Opérations' }, { path: '/audit/connexions', label: 'Connexions' },
+      { path: '/audit/modifications', label: 'Modifications' },
+    ],
+  },
+  parametres: {
+    label: 'Paramètres', icon: Settings,
+    tabs: [{ path: '/admin/parametres', label: 'Paramètres généraux' }, { path: '/admin/email', label: 'Configuration email' }],
+  },
+} satisfies Record<string, TabGroup>;
+
+export type MenuEntry = { kind: 'page'; item: NavItem } | { kind: 'group'; group: TabGroup };
+export interface MenuSection {
+  /** Sans titre : section d'en-tête, toujours ouverte */
+  title?: string;
+  entries: MenuEntry[];
+}
+
+const p = (path: string): MenuEntry => ({ kind: 'page', item: page(path) });
+const g = (group: TabGroup): MenuEntry => ({ kind: 'group', group });
+
+/** Menu latéral : 7 sections repliables, environ 23 entrées. */
+export const menu: MenuSection[] = [
+  { entries: [p('/'), g(TAB_GROUPS.alertes)] },
+  { title: 'Stock', entries: [p('/articles'), g(TAB_GROUPS.referentiels), p('/licences')] },
+  { title: 'Mouvements', entries: [p('/entrees'), p('/sorties'), p('/regularisations'), p('/mouvements'), p('/equipements')] },
+  { title: 'Situations', entries: [p('/situations/stock'), p('/situations/entrees'), p('/situations/sorties'), p('/situations/affectations'), p('/situations/fiche-stock')] },
+  { title: 'Organisation', entries: [g(TAB_GROUPS.structure), p('/beneficiaires')] },
+  { title: 'Rapports', entries: [g(TAB_GROUPS.consommations), p('/rapports/periodiques'), g(TAB_GROUPS.audit)] },
+  { title: 'Administration', entries: [p('/admin/utilisateurs'), p('/admin/roles'), g(TAB_GROUPS.parametres)] },
+];
+
+/** Groupe d'onglets de la page affichée (adresse exacte d'un onglet), ou null. */
+export function tabGroupOf(pathname: string): TabGroup | null {
+  return Object.values(TAB_GROUPS).find((grp) => grp.tabs.some((t) => t.path === pathname)) ?? null;
+}
+
+/** Permission requise pour un onglet (celle de sa page). */
+export const tabPermission = (path: string) => page(path).permission;
+
+/** Pages retirées du menu, rattachées à l'entrée qui les remplace (surlignage du menu). */
+export const MENU_ALIASES: Record<string, string> = {
+  '/bons-entree': '/entrees',
+  '/bons-sortie': '/sorties',
+  '/rapports/mouvements': '/mouvements',
+};
