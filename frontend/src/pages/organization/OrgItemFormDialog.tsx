@@ -15,12 +15,6 @@ import { EMPTY_SELECTION, type OrgItem, type OrgSelection } from '@/types/organi
 import { parentIdOf, type OrgLevelConfig } from './orgLevels';
 
 const schema = z.object({
-  code: z
-    .string()
-    .trim()
-    .min(1, 'Le code est requis')
-    .max(30, '30 caractères maximum')
-    .regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/, 'Lettres, chiffres, tirets et soulignés uniquement'),
   name: z.string().trim().min(1, 'Le nom est requis').max(150, '150 caractères maximum'),
   description: z.string().trim().max(1000, '1000 caractères maximum'),
 });
@@ -42,7 +36,7 @@ export function OrgItemFormDialog({ config, open, onOpenChange, item, onSaved }:
 
   useEffect(() => {
     if (!open) return;
-    reset({ code: item?.code ?? '', name: item?.name ?? '', description: item?.description ?? '' });
+    reset({ name: item?.name ?? '', description: item?.description ?? '' });
     setParent({ ...EMPTY_SELECTION, ...(item ? config.selection(item) : {}) } as OrgSelection);
     setParentError(undefined);
   }, [open, item, config, reset]);
@@ -54,7 +48,7 @@ export function OrgItemFormDialog({ config, open, onOpenChange, item, onSaved }:
       setParentError(`Choisissez ${config.parentDepth === 1 ? 'le département' : 'l’unité'} de rattachement`);
       return;
     }
-    const body = { ...values, code: values.code.toUpperCase(), parentId };
+    const body = { ...values, parentId };
     try {
       if (editing) await api.patch(`${config.endpoint}/${item!.id}`, body);
       else await api.post(config.endpoint, body);
@@ -87,14 +81,9 @@ export function OrgItemFormDialog({ config, open, onOpenChange, item, onSaved }:
               {editing && <p className="text-xs text-muted-foreground">Le rattachement ne peut plus changer une fois l'élément utilisé.</p>}
             </div>
           )}
-          <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
-            <FormField id="code" label="Code" required error={errors.code?.message}>
-              <Input id="code" className="uppercase" aria-invalid={!!errors.code} {...register('code')} />
-            </FormField>
-            <FormField id="name" label="Nom" required error={errors.name?.message}>
-              <Input id="name" aria-invalid={!!errors.name} {...register('name')} />
-            </FormField>
-          </div>
+          <FormField id="name" label="Nom" required error={errors.name?.message}>
+            <Input id="name" aria-invalid={!!errors.name} {...register('name')} />
+          </FormField>
           <FormField id="description" label="Description" error={errors.description?.message}>
             <textarea
               id="description"

@@ -31,11 +31,11 @@ Chaque graphique peut être affiché sous forme de tableau. Cliquer sur un indic
 
 ## 4. Préparer les données (Super Administrateur, puis GESMAT)
 
-1. **Organisation** : départements › directions › unités › services. Chaque niveau dépend du précédent.
+1. **Organisation** : départements › unités › services. Chaque niveau dépend du précédent.
 2. **Bénéficiaires** : agents qui reçoivent du matériel (matricule, nom, rattachement).
 3. **Référentiels** : catégories (nature par défaut : consommable ou durable), unités de mesure, marques, fournisseurs, emplacements.
 4. **Articles** :
-   - Le code `ART-0001…` est attribué automatiquement.
+   - La désignation identifie l'article : elle doit être unique dans son budget.
    - Le **stock initial** n'est plus modifiable après la création. Toute correction passe par une régularisation.
    - Le **seuil minimum** déclenche l'alerte « stock faible » ; le **seuil critique** la met en évidence.
    - Un article qui n'est plus utilisé se **désactive** : il ne se supprime pas, son historique est conservé.
@@ -49,7 +49,7 @@ Un mouvement validé n'est **jamais modifié ni supprimé**. Il peut seulement �
 **Mouvements › Entrées de stock › Nouvelle entrée** :
 
 1. Indiquez le fournisseur, le numéro de facture ou de bon de livraison, la date et une observation éventuelle.
-2. Ajoutez les lignes (article, quantité, prix unitaire facultatif). La recherche d'article accepte le code ou la désignation.
+2. Ajoutez les lignes (article, quantité, prix unitaire facultatif). La recherche d'article se fait par la désignation.
 3. Joignez la pièce justificative si besoin (PDF, JPEG ou PNG).
 4. Validez. Le bon d'entrée `BE-AAAA-00001` est créé et disponible en PDF.
 
@@ -57,7 +57,7 @@ Un mouvement validé n'est **jamais modifié ni supprimé**. Il peut seulement �
 
 **Mouvements › Sorties de stock › Nouvelle sortie** :
 
-1. Choisissez le bénéficiaire : son rattachement (département, direction, unité, service) est repris automatiquement et reste modifiable.
+1. Choisissez le bénéficiaire : son rattachement (département, unité, service) est repris automatiquement et reste modifiable.
 2. Indiquez le motif, puis les articles et quantités. Le stock disponible s'affiche sur chaque ligne et une sortie supérieure au stock est refusée.
 3. Validez. Le bon de sortie `BS-AAAA-00001` est créé, à imprimer et à faire signer.
 

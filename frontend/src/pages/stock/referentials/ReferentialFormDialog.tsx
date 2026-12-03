@@ -90,7 +90,6 @@ export function ReferentialFormDialog({ config, open, onOpenChange, item, onSave
                       id={f.name}
                       type={f.type === 'email' ? 'email' : 'text'}
                       placeholder={f.placeholder}
-                      className={cn(f.type === 'code' && 'uppercase')}
                       aria-invalid={!!error}
                       {...register(f.name)}
                     />

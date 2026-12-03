@@ -49,8 +49,8 @@ describe('Sorties de stock', () => {
   });
 
   it('refuse toute sortie supérieure au disponible et liste chaque article en défaut', async () => {
-    const a = await fx.article(2, 'Souris test');
-    const b = await fx.article(1, 'Clavier test');
+    const a = await fx.article(2, `Souris test ${fx.s}`);
+    const b = await fx.article(1, `Clavier test ${fx.s}`);
     const c = await fx.article(50);
     const res = await exit(gesmat, { ...base(), lines: [{ articleId: c.id, quantity: 5 }, { articleId: a.id, quantity: 3 }, { articleId: b.id, quantity: 2 }] });
     expect(res.status).toBe(409);

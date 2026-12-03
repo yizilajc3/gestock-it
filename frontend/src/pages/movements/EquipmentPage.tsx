@@ -171,8 +171,7 @@ export function EquipmentPage() {
                       <TableCell className="pl-4">
                         <button type="button" className="text-left font-medium hover:underline" onClick={() => openDetail(e.id)}>{e.article.designation}</button>
                         <div className="text-xs text-muted-foreground">
-                          <span className="font-mono">{e.article.code}</span>
-                          {ids(e) ? <> · {ids(e)}</> : <> · <span className="text-warning">à identifier</span></>}
+                          {ids(e) || <span className="text-warning">à identifier</span>}
                         </div>
                       </TableCell>
                       <TableCell>
@@ -250,7 +249,7 @@ function DetailDialog({ id, onClose, onAction, canManage }: {
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{d ? d.article.designation : 'Équipement'}</DialogTitle>
-          <DialogDescription>{d ? `${d.article.code}${ids(d) ? ` · ${ids(d)}` : ' · non identifié'} · sorti par ${d.exitMovement.number}` : 'Chargement…'}</DialogDescription>
+          <DialogDescription>{d ? `${d.article.designation}${ids(d) ? ` · ${ids(d)}` : ' · non identifié'} · sorti par ${d.exitMovement.number}` : 'Chargement…'}</DialogDescription>
         </DialogHeader>
         {!d ? <Skeleton className="h-40" /> : (
           <ol className="relative space-y-4 border-l pl-5">

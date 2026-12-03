@@ -94,7 +94,7 @@ export function OrgLevelPage({ level }: { level: OrgLevelKey }) {
     }
   }
 
-  const colCount = 5 + (config.parentDepth ? 1 : 0) + (config.childCount ? 1 : 0);
+  const colCount = 4 + (config.parentDepth ? 1 : 0) + (config.childCount ? 1 : 0);
 
   return (
     <>
@@ -118,7 +118,7 @@ export function OrgLevelPage({ level }: { level: OrgLevelKey }) {
       <Card className="gap-0 overflow-hidden py-0">
         <div className="space-y-2 border-b p-3">
           <div className="flex flex-wrap gap-2">
-            <SearchInput value={search} onChange={setSearch} placeholder="Rechercher par code ou nom..." />
+            <SearchInput value={search} onChange={setSearch} placeholder="Rechercher par nom ou description..." />
             <Select value={status} onValueChange={setStatus}>
               <SelectTrigger className="w-40" aria-label="Filtrer par statut"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -137,8 +137,7 @@ export function OrgLevelPage({ level }: { level: OrgLevelKey }) {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="w-28 pl-4">Code</TableHead>
-                <TableHead>Nom</TableHead>
+                <TableHead className="pl-4">Nom</TableHead>
                 {config.parentDepth > 0 && <TableHead>Rattachement</TableHead>}
                 {config.childCount && <TableHead className="text-right">{config.childCount.label}</TableHead>}
                 <TableHead className="text-right">Bénéficiaires</TableHead>
@@ -153,8 +152,7 @@ export function OrgLevelPage({ level }: { level: OrgLevelKey }) {
                   ))
                 : result?.data.map((item) => (
                     <TableRow key={item.id} className={cn(item.status === 'INACTIF' && 'opacity-60')}>
-                      <TableCell className="pl-4 font-mono text-xs font-medium">{item.code}</TableCell>
-                      <TableCell>
+                      <TableCell className="pl-4">
                         <div className="font-medium">{item.name}</div>
                         {item.description && <div className="line-clamp-1 max-w-md text-xs text-muted-foreground">{item.description}</div>}
                       </TableCell>
@@ -163,7 +161,7 @@ export function OrgLevelPage({ level }: { level: OrgLevelKey }) {
                           <div className="flex flex-wrap items-center gap-1 text-muted-foreground">
                             {config.ancestors(item).map((a, i, arr) => (
                               <span key={a.id} className="flex items-center gap-1">
-                                <span className={cn(i === arr.length - 1 && 'text-foreground')} title={a.code}>{a.name}</span>
+                                <span className={cn(i === arr.length - 1 && 'text-foreground')}>{a.name}</span>
                                 {i < arr.length - 1 && <ChevronRight className="size-3" />}
                               </span>
                             ))}

@@ -12,14 +12,14 @@ import { stringList } from '../../utils/json';
 export interface PeriodicReport {
   period: { from: string; to: string; days: number };
   totals: { quantity: number; movements: number };
-  topArticles: { code: string; designation: string; unit: string; quantity: number; movements: number }[];
+  topArticles: { designation: string; unit: string; quantity: number; movements: number }[];
   departments: { name: string; quantity: number; movements: number }[];
   lowStock: StockLine[];
   outOfStock: StockLine[];
   recommendations: (StockLine & { consumedInPeriod: number; suggestedQuantity: number })[];
   generatedAt: string;
 }
-interface StockLine { articleId: string; code: string; designation: string; unit: string; available: number; minThreshold: number }
+interface StockLine { articleId: string; designation: string; unit: string; available: number; minThreshold: number }
 
 /**
  * Rapport de consommation sur les 15 jours écoulés (hier inclus) :
@@ -44,8 +44,8 @@ export async function buildReport(days = 15, now = new Date()): Promise<Periodic
       SELECT COALESCE(SUM(i.quantity), 0) AS quantity, count(DISTINCT m.id) AS movements
         FROM stock_movements m JOIN stock_movement_items i ON i.movement_id = m.id
        WHERE m.type = 'SORTIE' AND m.status = 'VALIDE' AND m.movement_date BETWEEN ${period.from} AND ${period.to}`,
-    prisma.$queryRaw<{ article_id: string; code: string; designation: string; unit_abbreviation: string; available_quantity: number; min_threshold: number }[]>`
-      SELECT article_id, code, designation, unit_abbreviation, available_quantity, min_threshold
+    prisma.$queryRaw<{ article_id: string; designation: string; unit_abbreviation: string; available_quantity: number; min_threshold: number }[]>`
+      SELECT article_id, designation, unit_abbreviation, available_quantity, min_threshold
         FROM v_stock_state WHERE status = 'ACTIF' AND available_quantity <= min_threshold ORDER BY available_quantity, designation`,
     prisma.$queryRaw<{ article_id: string; quantity: bigint }[]>`
       SELECT i.article_id, SUM(i.quantity) AS quantity
@@ -55,7 +55,7 @@ export async function buildReport(days = 15, now = new Date()): Promise<Periodic
   ]);
 
   const line = (s: (typeof stock)[number]): StockLine => ({
-    articleId: s.article_id, code: s.code, designation: s.designation, unit: s.unit_abbreviation,
+    articleId: s.article_id, designation: s.designation, unit: s.unit_abbreviation,
     available: s.available_quantity, minThreshold: s.min_threshold,
   });
   const consumedOf = new Map(consumed.map((c) => [c.article_id, Number(c.quantity)]));
@@ -63,7 +63,7 @@ export async function buildReport(days = 15, now = new Date()): Promise<Periodic
   return {
     period: { from: period.fromDate, to: period.toDate, days: period.days },
     totals: { quantity: Number(totals.quantity ?? 0), movements: Number(totals.movements) },
-    topArticles: top.map((t) => ({ code: t.code, designation: t.designation, unit: t.unit, quantity: t.quantity, movements: t.movements })),
+    topArticles: top.map((t) => ({ designation: t.designation, unit: t.unit, quantity: t.quantity, movements: t.movements })),
     departments: departments.map((d) => ({ name: d.name, quantity: d.quantity, movements: d.movements })),
     lowStock: stock.filter((s) => s.available_quantity > 0).map(line),
     outOfStock: stock.filter((s) => s.available_quantity <= 0).map(line),
@@ -124,16 +124,16 @@ function reportHtml(r: PeriodicReport) {
   return [
     `<p style="margin:0">${r.totals.quantity} unités sorties au total, ${r.totals.movements} bons de sortie.</p>`,
     section('Articles les plus sortis'),
-    r.topArticles.length ? emailTable(['Code', 'Désignation', 'Quantité', 'Bons'], r.topArticles.map((a) => [a.code, a.designation, `${a.quantity} ${a.unit}`, a.movements])) : '<p>Aucune sortie.</p>',
+    r.topArticles.length ? emailTable(['Désignation', 'Quantité', 'Bons'], r.topArticles.map((a) => [a.designation, `${a.quantity} ${a.unit}`, a.movements])) : '<p>Aucune sortie.</p>',
     section('Départements concernés'),
     r.departments.length ? emailTable(['Département', 'Quantité', 'Bons'], r.departments.map((d) => [d.name, d.quantity, d.movements])) : '<p>Aucun.</p>',
     section(`Articles en rupture (${r.outOfStock.length})`),
-    r.outOfStock.length ? emailTable(['Code', 'Désignation', 'Seuil minimum'], r.outOfStock.map((s) => [s.code, s.designation, s.minThreshold])) : '<p>Aucun.</p>',
+    r.outOfStock.length ? emailTable(['Désignation', 'Seuil minimum'], r.outOfStock.map((s) => [s.designation, s.minThreshold])) : '<p>Aucun.</p>',
     section(`Articles en stock faible (${r.lowStock.length})`),
-    r.lowStock.length ? emailTable(['Code', 'Désignation', 'Disponible', 'Seuil minimum'], r.lowStock.map((s) => [s.code, s.designation, `${s.available} ${s.unit}`, s.minThreshold])) : '<p>Aucun.</p>',
+    r.lowStock.length ? emailTable(['Désignation', 'Disponible', 'Seuil minimum'], r.lowStock.map((s) => [s.designation, `${s.available} ${s.unit}`, s.minThreshold])) : '<p>Aucun.</p>',
     section('Recommandations de réapprovisionnement'),
     r.recommendations.length
-      ? emailTable(['Code', 'Désignation', 'Disponible', 'Consommé (période)', 'Quantité conseillée'], r.recommendations.map((s) => [s.code, s.designation, s.available, s.consumedInPeriod, `${s.suggestedQuantity} ${s.unit}`]))
+      ? emailTable(['Désignation', 'Disponible', 'Consommé (période)', 'Quantité conseillée'], r.recommendations.map((s) => [s.designation, s.available, s.consumedInPeriod, `${s.suggestedQuantity} ${s.unit}`]))
       : '<p>Aucun réapprovisionnement nécessaire.</p>',
     `<p><a href="${env.APP_URL}/rapports/periodiques" style="color:#1e3a8a">Consulter le rapport dans GESTOCK IT</a></p>`,
   ].join('');
@@ -143,9 +143,9 @@ function reportText(r: PeriodicReport, title: string) {
   return [
     title, '',
     `Sorties : ${r.totals.quantity} unités, ${r.totals.movements} bons.`,
-    '', 'Articles les plus sortis :', ...r.topArticles.map((a) => `- ${a.code} ${a.designation} : ${a.quantity} ${a.unit} (${a.movements} bons)`),
-    '', `Ruptures : ${r.outOfStock.map((s) => s.code).join(', ') || 'aucune'}`,
-    `Stock faible : ${r.lowStock.map((s) => `${s.code} (${s.available})`).join(', ') || 'aucun'}`,
-    '', 'Réapprovisionnement conseillé :', ...r.recommendations.map((s) => `- ${s.code} ${s.designation} : ${s.suggestedQuantity} ${s.unit}`),
+    '', 'Articles les plus sortis :', ...r.topArticles.map((a) => `- ${a.designation} : ${a.quantity} ${a.unit} (${a.movements} bons)`),
+    '', `Ruptures : ${r.outOfStock.map((s) => s.designation).join(', ') || 'aucune'}`,
+    `Stock faible : ${r.lowStock.map((s) => `${s.designation} (${s.available})`).join(', ') || 'aucun'}`,
+    '', 'Réapprovisionnement conseillé :', ...r.recommendations.map((s) => `- ${s.designation} : ${s.suggestedQuantity} ${s.unit}`),
   ].join('\n');
 }

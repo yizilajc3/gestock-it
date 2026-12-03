@@ -46,7 +46,7 @@ export async function renderVoucherPdf(m: MovementFull): Promise<Buffer> {
   const info: [string, string][] = [];
   if (m.type === 'ENTREE') {
     if (m.supplier) {
-      info.push(['Fournisseur', `${m.supplier.name} (${m.supplier.code})`]);
+      info.push(['Fournisseur', m.supplier.name]);
       info.push(['Facture / BL', m.invoiceNumber ?? '-']);
     } else {
       // Bon de retour : équipement affecté rendu par un département
@@ -78,10 +78,10 @@ export async function renderVoucherPdf(m: MovementFull): Promise<Buffer> {
   y += 92;
   const priced = m.type === 'ENTREE';
   const cols = priced
-    ? [{ h: 'N°', w: 24 }, { h: 'Code', w: 62 }, { h: 'Désignation', w: 178 }, { h: 'Unité', w: 40 }, { h: 'Quantité', w: 55, r: true }, { h: 'P.U.', w: 70, r: true }, { h: 'Montant', w: width - 429, r: true }]
+    ? [{ h: 'N°', w: 24 }, { h: 'Désignation', w: 240 }, { h: 'Unité', w: 40 }, { h: 'Quantité', w: 55, r: true }, { h: 'P.U.', w: 70, r: true }, { h: 'Montant', w: width - 429, r: true }]
     : m.type === 'REGULARISATION'
-      ? [{ h: 'N°', w: 24 }, { h: 'Code', w: 70 }, { h: 'Désignation', w: 215 }, { h: 'Unité', w: 45 }, { h: 'Sens', w: 55 }, { h: 'Quantité', w: width - 409, r: true }]
-      : [{ h: 'N°', w: 24 }, { h: 'Code', w: 70 }, { h: 'Désignation', w: 250 }, { h: 'Unité', w: 50 }, { h: 'Quantité', w: width - 394, r: true }];
+      ? [{ h: 'N°', w: 24 }, { h: 'Désignation', w: 285 }, { h: 'Unité', w: 45 }, { h: 'Sens', w: 55 }, { h: 'Quantité', w: width - 409, r: true }]
+      : [{ h: 'N°', w: 24 }, { h: 'Désignation', w: 320 }, { h: 'Unité', w: 50 }, { h: 'Quantité', w: width - 394, r: true }];
 
   const header = (yy: number) => {
     doc.rect(left, yy, width, 18).fill(NAVY);
@@ -101,12 +101,12 @@ export async function renderVoucherPdf(m: MovementFull): Promise<Buffer> {
       y = header(doc.page.margins.top);
     }
     const values = priced
-      ? [String(idx + 1), item.article.code, item.article.designation, item.article.unitOfMeasure.abbreviation, String(item.quantity),
+      ? [String(idx + 1), item.article.designation, item.article.unitOfMeasure.abbreviation, String(item.quantity),
          item.unitPrice !== null ? fmtNumber(Number(item.unitPrice)) : '-',
          item.unitPrice !== null ? fmtNumber(Number(item.unitPrice) * item.quantity) : '-']
       : m.type === 'REGULARISATION'
-        ? [String(idx + 1), item.article.code, item.article.designation, item.article.unitOfMeasure.abbreviation, item.direction === 'ENTRANT' ? 'Ajout' : 'Retrait', String(item.quantity)]
-        : [String(idx + 1), item.article.code, item.article.designation, item.article.unitOfMeasure.abbreviation, String(item.quantity)];
+        ? [String(idx + 1), item.article.designation, item.article.unitOfMeasure.abbreviation, item.direction === 'ENTRANT' ? 'Ajout' : 'Retrait', String(item.quantity)]
+        : [String(idx + 1), item.article.designation, item.article.unitOfMeasure.abbreviation, String(item.quantity)];
     if (idx % 2 === 1) doc.rect(left, y, width, 17).fill('#f1f5f9');
     let x = left;
     doc.font('Helvetica').fontSize(8.5).fillColor('#0f172a');

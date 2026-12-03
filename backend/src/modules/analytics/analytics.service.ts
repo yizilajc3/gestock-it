@@ -107,18 +107,18 @@ export async function topArticles(p: Period, opts: { limit?: number; by?: 'quant
   const order = opts.by === 'movements' ? Prisma.sql`movements DESC, quantity DESC` : Prisma.sql`quantity DESC, movements DESC`;
   const rows = await prisma.$queryRaw<Record<string, unknown>[]>`
     WITH ${exitsCte(p)}
-    SELECT a.id, a.code, a.designation, a.nature AS nature, u.abbreviation AS unit,
+    SELECT a.id, a.designation, a.nature AS nature, u.abbreviation AS unit,
            SUM(e.quantity) AS quantity, count(DISTINCT e.movement_id) AS movements,
            count(DISTINCT e.beneficiary_id) AS beneficiaries
       FROM exits e
       JOIN articles a ON a.id = e.article_id
       JOIN units_of_measure u ON u.id = a.unit_of_measure_id
      ${opts.nature ? Prisma.sql`WHERE a.nature = ${opts.nature}` : Prisma.empty}
-     GROUP BY a.id, a.code, a.designation, a.nature, u.abbreviation
+     GROUP BY a.id, a.designation, a.nature, u.abbreviation
      ORDER BY ${order}, a.designation
      LIMIT ${opts.limit ?? 10}`;
   return rows.map((r) => ({
-    articleId: String(r.id), code: String(r.code), designation: String(r.designation), nature: String(r.nature),
+    articleId: String(r.id), designation: String(r.designation), nature: String(r.nature),
     unit: String(r.unit), quantity: num(r.quantity), movements: num(r.movements), beneficiaries: num(r.beneficiaries),
   }));
 }
@@ -128,14 +128,14 @@ export async function consumptionByOrg(p: Period, level: OrgLevel, limit = 10) {
   const { table, column } = ORG_TABLE[level];
   const rows = await prisma.$queryRaw<Record<string, unknown>[]>`
     WITH ${exitsCte(p)}
-    SELECT o.id, o.code, o.name, SUM(e.quantity) AS quantity, count(DISTINCT e.movement_id) AS movements,
+    SELECT o.id, o.name, SUM(e.quantity) AS quantity, count(DISTINCT e.movement_id) AS movements,
            count(DISTINCT e.article_id) AS articles, count(DISTINCT e.beneficiary_id) AS beneficiaries
       FROM exits e JOIN ${table} o ON o.id = e.${column}
-     GROUP BY o.id, o.code, o.name
+     GROUP BY o.id, o.name
      ORDER BY quantity DESC, o.name
      LIMIT ${limit}`;
   return rows.map((r) => ({
-    id: String(r.id), code: String(r.code), name: String(r.name), quantity: num(r.quantity),
+    id: String(r.id), name: String(r.name), quantity: num(r.quantity),
     movements: num(r.movements), articles: num(r.articles), beneficiaries: num(r.beneficiaries),
   }));
 }
@@ -223,7 +223,7 @@ export async function risingConsumption(p: Period, params: RisingParams, limit =
          ${inBudget(p)}
        GROUP BY i.article_id
     )
-    SELECT a.id, a.code, a.designation, u.abbreviation AS unit, b.quantity AS available,
+    SELECT a.id, a.designation, u.abbreviation AS unit, b.quantity AS available,
            q.current_qty, q.previous_qty, q.current_movements
       FROM q
       JOIN articles a ON a.id = q.article_id AND a.nature = 'CONSOMMABLE' AND a.status = 'ACTIF'
@@ -239,7 +239,7 @@ export async function risingConsumption(p: Period, params: RisingParams, limit =
     const previous = num(r.previous_qty);
     const perDay = current / dailyDays;
     return {
-      articleId: String(r.id), code: String(r.code), designation: String(r.designation), unit: String(r.unit),
+      articleId: String(r.id), designation: String(r.designation), unit: String(r.unit),
       currentQuantity: current, previousQuantity: previous, movements: num(r.current_movements),
       increasePercent: previous === 0 ? null : Math.round(((current - previous) * 100) / previous),
       available: num(r.available),

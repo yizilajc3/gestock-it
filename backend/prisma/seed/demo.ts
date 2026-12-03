@@ -172,15 +172,15 @@ export async function seedDemo(prisma: PrismaClient, opts: { demoPassword: strin
   const serviceIds = new Map<string, { departmentId: string; unitId: string; serviceId: string }>();
   for (const dep of ORGANIZATION) {
     const department = await prisma.department.upsert({
-      where: { code: dep.code }, update: {}, create: { code: dep.code, name: dep.name },
+      where: { name: dep.name }, update: {}, create: { name: dep.name },
     });
     for (const un of dep.units) {
       const unit = await prisma.unit.upsert({
-        where: { code: un.code }, update: {}, create: { code: un.code, name: un.name, departmentId: department.id },
+        where: { departmentId_name: { departmentId: department.id, name: un.name } }, update: {}, create: { name: un.name, departmentId: department.id },
       });
       for (const sv of un.services) {
         const service = await prisma.service.upsert({
-          where: { code: sv.code }, update: {}, create: { code: sv.code, name: sv.name, unitId: unit.id },
+          where: { unitId_name: { unitId: unit.id, name: sv.name } }, update: {}, create: { name: sv.name, unitId: unit.id },
         });
         serviceIds.set(sv.code, { departmentId: department.id, unitId: unit.id, serviceId: service.id });
       }
@@ -204,8 +204,8 @@ export async function seedDemo(prisma: PrismaClient, opts: { demoPassword: strin
   // --- Référentiels ---
   for (const c of CATEGORIES) {
     await prisma.category.upsert({
-      where: { code: c.code }, update: {},
-      create: { code: c.code, name: c.name, description: c.description, defaultNature: c.nature },
+      where: { name: c.name }, update: {},
+      create: { name: c.name, description: c.description, defaultNature: c.nature },
     });
   }
   for (const u of UNITS_OF_MEASURE) {
@@ -215,10 +215,12 @@ export async function seedDemo(prisma: PrismaClient, opts: { demoPassword: strin
     await prisma.brand.upsert({ where: { name }, update: {}, create: { name } });
   }
   for (const s of SUPPLIERS) {
-    await prisma.supplier.upsert({ where: { code: s.code }, update: {}, create: s });
+    const { code: _key, ...data } = s;
+    await prisma.supplier.upsert({ where: { name: s.name }, update: {}, create: data });
   }
   for (const l of LOCATIONS) {
-    await prisma.storageLocation.upsert({ where: { code: l.code }, update: {}, create: l });
+    const { code: _key, ...data } = l;
+    await prisma.storageLocation.upsert({ where: { name: l.name }, update: {}, create: data });
   }
 
   const [categories, uoms, brands, suppliers, locations] = await Promise.all([
@@ -226,21 +228,24 @@ export async function seedDemo(prisma: PrismaClient, opts: { demoPassword: strin
     prisma.supplier.findMany(), prisma.storageLocation.findMany(),
   ]);
 
+  // Les codes du jeu de démonstration ne servent qu'à relier les données entre elles dans ce script
+  const nameOf = <T extends { code: string; name: string }>(list: T[], code: string) => list.find((x) => x.code === code)!.name;
+
   // --- Articles (le solde est créé par trigger avec le stock initial) ---
   for (const a of ARTICLES) {
-    const category = categories.find((c) => c.code === a.category)!;
+    const category = categories.find((c) => c.name === nameOf(CATEGORIES, a.category))!;
     await prisma.article.upsert({
-      where: { code: a.code },
+      where: { budget_designation: { budget: 'EXPLOITATION', designation: a.designation } },
       update: {},
       create: {
-        code: a.code, designation: a.designation, reference: a.reference, model: a.model,
+        designation: a.designation, reference: a.reference, model: a.model,
         categoryId: category.id,
         nature: category.defaultNature,
         brandId: a.brand ? brands.find((b) => b.name === a.brand)!.id : undefined,
         unitOfMeasureId: uoms.find((u) => u.abbreviation === a.uom)!.id,
         initialStock: a.initial, minThreshold: a.min, criticalThreshold: a.critical,
-        defaultSupplierId: suppliers.find((s) => s.code === a.supplier)!.id,
-        storageLocationId: locations.find((l) => l.code === a.location)!.id,
+        defaultSupplierId: suppliers.find((s) => s.name === nameOf(SUPPLIERS, a.supplier))!.id,
+        storageLocationId: locations.find((l) => l.name === nameOf(LOCATIONS, a.location))!.id,
         createdById: gesmat.id,
         createdAt: daysAgo(50),
       },
@@ -262,7 +267,7 @@ interface Line { articleCode: string; quantity: number; direction?: StockDirecti
 
 async function seedMovements(prisma: PrismaClient, gesmat: User) {
   const articles = await prisma.article.findMany();
-  const idByCode = new Map(articles.map((a) => [a.code, a.id]));
+  const idByCode = new Map(ARTICLES.map((a) => [a.code, articles.find((x) => x.designation === a.designation)!.id]));
   const beneficiaries = await prisma.beneficiary.findMany();
   const suppliers = await prisma.supplier.findMany();
   const actor = { userId: gesmat.id, userName: `${gesmat.firstName} ${gesmat.lastName}`, userEmail: gesmat.email, userRole: 'GESMAT' as const };
@@ -288,7 +293,7 @@ async function seedMovements(prisma: PrismaClient, gesmat: User) {
       const movement = await tx.stockMovement.create({
         data: {
           number: n, type, movementDate: date, createdAt: date, createdById: gesmat.id,
-          supplierId: extra.supplierCode ? suppliers.find((s) => s.code === extra.supplierCode)!.id : undefined,
+          supplierId: extra.supplierCode ? suppliers.find((s) => s.name === SUPPLIERS.find((x) => x.code === extra.supplierCode)!.name)!.id : undefined,
           invoiceNumber: extra.invoiceNumber,
           beneficiaryId: beneficiary?.id,
           departmentId: beneficiary?.departmentId,

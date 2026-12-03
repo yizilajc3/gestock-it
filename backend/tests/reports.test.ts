@@ -47,11 +47,11 @@ describe('Exports Excel et PDF', () => {
     expect(res.headers['content-disposition']).toMatch(/attachment; filename="situation-du-stock-\d{4}-\d{2}-\d{2}\.xlsx"/);
     const ws = (await workbook(res.body as Buffer)).worksheets[0];
     expect(String(ws.getCell(1, 1).value)).toMatch(/Situation du stock/);
-    expect(ws.getRow(4).getCell(1).value).toBe('Code');
-    expect(ws.getRow(5).getCell(2).value).toBe(`Export ${fx.s}`);
-    expect(ws.getRow(5).getCell(7).value).toBe(2); // sorties (nombre, pas texte)
-    expect(ws.getRow(5).getCell(9).value).toBe(10); // disponible
-    expect(ws.getRow(6).getCell(1).value).toBe('TOTAL');
+    expect(ws.getRow(4).getCell(1).value).toBe('Désignation'); // plus de colonne Code
+    expect(ws.getRow(5).getCell(1).value).toBe(`Export ${fx.s}`);
+    expect(ws.getRow(5).getCell(6).value).toBe(2); // sorties (nombre, pas texte)
+    expect(ws.getRow(5).getCell(8).value).toBe(10); // disponible
+    expect(String(ws.getRow(6).getCell(1).value)).toMatch(/^TOTAL/);
   });
 
   it("exporte l'état du stock en PDF", async () => {
@@ -71,7 +71,7 @@ describe('Exports Excel et PDF', () => {
     expect(res.status).toBe(200);
     const ws = (await workbook(res.body as Buffer)).worksheets[0];
     expect(ws.rowCount).toBe(6); // titre, sous-titre, vide, en-tête + 2 lignes
-    const values = [ws.getRow(5), ws.getRow(6)].map((r) => [r.getCell(1).value, r.getCell(9).value]);
+    const values = [ws.getRow(5), ws.getRow(6)].map((r) => [r.getCell(1).value, r.getCell(8).value]);
     expect(values).toEqual(expect.arrayContaining([[m.number, 5], [m.number, 3]]));
     expect(ws.getRow(5).getCell(2).value).toBeInstanceOf(Date);
   });

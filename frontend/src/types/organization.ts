@@ -4,7 +4,6 @@ export type OrgLevelKey = 'department' | 'unit' | 'service';
 
 export interface OrgRef {
   id: string;
-  code: string;
   name: string;
 }
 

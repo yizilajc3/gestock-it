@@ -59,7 +59,7 @@ async function itemsWhere(
 }
 
 const articleSelect = {
-  id: true, code: true, designation: true,
+  id: true, designation: true,
   category: { select: { name: true } },
   unitOfMeasure: { select: { abbreviation: true } },
 } as const;
@@ -88,7 +88,7 @@ export async function entriesSituation(q: EntriesSituationQuery) {
       movement: {
         select: {
           id: true, number: true, movementDate: true, invoiceNumber: true,
-          supplier: { select: { id: true, code: true, name: true } },
+          supplier: { select: { id: true, name: true } },
         },
       },
     },
@@ -100,7 +100,7 @@ export async function entriesSituation(q: EntriesSituationQuery) {
     return {
       movementId: i.movement.id, number: i.movement.number, date: i.movement.movementDate,
       supplierId: i.movement.supplier?.id ?? '', supplier: i.movement.supplier?.name ?? RETURN_LABEL, invoice: i.movement.invoiceNumber ?? '',
-      articleId: i.article.id, code: i.article.code, designation: i.article.designation,
+      articleId: i.article.id, designation: i.article.designation,
       category: i.article.category.name, unit: i.article.unitOfMeasure.abbreviation,
       quantity: i.quantity, unitPrice: price, amount: price === null ? null : round2(price * i.quantity),
     };
@@ -113,7 +113,7 @@ export async function entriesSituation(q: EntriesSituationQuery) {
 
   const byArticle = group(
     lines, (l) => l.articleId,
-    (l) => ({ articleId: l.articleId, code: l.code, designation: l.designation, category: l.category, unit: l.unit, quantity: 0, vouchers: new Set<string>(), amount: null as number | null, unpriced: 0 }),
+    (l) => ({ articleId: l.articleId, designation: l.designation, category: l.category, unit: l.unit, quantity: 0, vouchers: new Set<string>(), amount: null as number | null, unpriced: 0 }),
     (a, l) => { a.quantity += l.quantity; a.vouchers.add(l.movementId); addAmount(a, l); },
   )
     .map(({ vouchers, ...a }) => ({ ...a, vouchers: vouchers.size, averagePrice: a.amount !== null && a.unpriced === 0 && a.quantity ? round2(a.amount / a.quantity) : null }))
@@ -178,7 +178,7 @@ export async function exitsSituation(q: ExitsSituationQuery) {
       beneficiaryId: m.beneficiary?.id ?? '', matricule: m.beneficiary?.matricule ?? '', beneficiary: m.beneficiary ? fullName(m.beneficiary) : exitDestination(m),
       departmentId: m.department?.id ?? '', department: m.department?.name ?? '',
       serviceId: m.service?.id ?? '', service: m.service?.name ?? '',
-      articleId: i.article.id, code: i.article.code, designation: i.article.designation,
+      articleId: i.article.id, designation: i.article.designation,
       category: i.article.category.name, unit: i.article.unitOfMeasure.abbreviation, quantity: i.quantity,
     };
   });
@@ -195,7 +195,7 @@ export async function exitsSituation(q: ExitsSituationQuery) {
 
   const byArticle = group(
     lines, (l) => l.articleId,
-    (l) => ({ articleId: l.articleId, code: l.code, designation: l.designation, category: l.category, unit: l.unit, quantity: 0, vouchers: new Set<string>(), beneficiaries: new Set<string>() }),
+    (l) => ({ articleId: l.articleId, designation: l.designation, category: l.category, unit: l.unit, quantity: 0, vouchers: new Set<string>(), beneficiaries: new Set<string>() }),
     (a, l) => { a.quantity += l.quantity; a.vouchers.add(l.movementId); if (l.beneficiaryId) a.beneficiaries.add(l.beneficiaryId); },
   )
     .map(({ vouchers, beneficiaries, ...a }) => ({ ...a, vouchers: vouchers.size, beneficiaries: beneficiaries.size }))
@@ -287,7 +287,7 @@ export async function articleCard(articleId: string, q: z.infer<typeof articleCa
 
   return {
     article: {
-      id: article.id, code: article.code, designation: article.designation, reference: article.reference,
+      id: article.id, designation: article.designation, reference: article.reference,
       category: article.category.name, unit: article.unitOfMeasure.abbreviation, budget: article.budget, nature: article.nature,
       status: article.status, initialStock: article.initialStock, minThreshold: article.minThreshold,
       criticalThreshold: article.criticalThreshold, currentStock: article.balance?.quantity ?? 0,

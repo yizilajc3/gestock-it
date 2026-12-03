@@ -54,7 +54,7 @@ describe('Alertes de stock', () => {
     expect(logs.filter((l) => l.type === 'RUPTURE')).toHaveLength(1);
 
     // Notification dans l'application pour le gestionnaire
-    const notif = await prisma.notification.findFirst({ where: { userId: gesmatId, alertType: 'RUPTURE', message: { contains: a.code } } });
+    const notif = await prisma.notification.findFirst({ where: { userId: gesmatId, alertType: 'RUPTURE', message: { contains: a.designation } } });
     expect(notif).not.toBeNull();
   });
 
@@ -97,7 +97,7 @@ describe('Alertes de stock', () => {
     const before = outbox.length;
     const a = await fx.article(1, `Email ${fx.s}`);
     await exit(a.id, 1);
-    const ruptureMail = () => outbox.slice(before).find((m) => m.html.includes(a.code) && /Rupture/.test(m.subject));
+    const ruptureMail = () => outbox.slice(before).find((m) => m.html.includes(a.designation) && /Rupture/.test(m.subject));
     for (let i = 0; i < 30 && !ruptureMail(); i++) await wait(100); // envoi en arrière-plan
     const mail = ruptureMail();
     expect(mail).toBeDefined();
@@ -118,7 +118,7 @@ describe('Alertes de stock', () => {
     expect(rupture.status).toBe('RESOLUE');
     expect(rupture.emailSentAt).toBeNull();
     expect(rupture.emailError).toMatch(/résolue avant l'envoi/);
-    expect(outbox.slice(before).some((m) => m.html.includes(a.code))).toBe(false);
+    expect(outbox.slice(before).some((m) => m.html.includes(a.designation))).toBe(false);
   });
 
   it('liste les alertes actives par type avec le stock actuel', async () => {

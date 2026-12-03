@@ -120,7 +120,7 @@ export function MovementDetailPage() {
               <>
                 {m.supplier ? (
                   <>
-                    <Info label="Fournisseur">{`${m.supplier.name} (${m.supplier.code})`}</Info>
+                    <Info label="Fournisseur">{m.supplier.name}</Info>
                     <Info label="Facture / bon de livraison">{m.invoiceNumber}</Info>
                   </>
                 ) : (
@@ -177,8 +177,7 @@ export function MovementDetailPage() {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="pl-4">Code</TableHead>
-                <TableHead>Désignation</TableHead>
+                <TableHead className="pl-4">Désignation</TableHead>
                 <TableHead className="text-right">Quantité</TableHead>
                 {priced && <TableHead className="text-right">Prix unitaire</TableHead>}
                 {priced && <TableHead className="text-right">Montant</TableHead>}
@@ -188,10 +187,9 @@ export function MovementDetailPage() {
             <TableBody>
               {m.items.map((i) => (
                 <TableRow key={i.id}>
-                  <TableCell className="pl-4 font-mono text-xs">
-                    <Link to={`/articles/${i.article.id}`} className="hover:underline">{i.article.code}</Link>
+                  <TableCell className="pl-4">
+                    <Link to={`/articles/${i.article.id}`} className="hover:underline">{i.article.designation}</Link>
                   </TableCell>
-                  <TableCell>{i.article.designation}</TableCell>
                   <TableCell className={cn('text-right font-medium tabular-nums', i.direction === 'ENTRANT' ? 'text-success' : 'text-destructive')}>
                     {i.direction === 'ENTRANT' ? '+' : '−'}{i.quantity} <span className="text-xs font-normal text-muted-foreground">{i.article.unitOfMeasure.abbreviation}</span>
                   </TableCell>
@@ -203,7 +201,7 @@ export function MovementDetailPage() {
             </TableBody>
             <TableFooter>
               <TableRow>
-                <TableCell className="pl-4" colSpan={2}>{m.totals.lines} article(s)</TableCell>
+                <TableCell className="pl-4">{m.totals.lines} article(s)</TableCell>
                 <TableCell className="text-right font-semibold tabular-nums">{m.totals.quantity}</TableCell>
                 {priced && <TableCell />}
                 {priced && <TableCell className="text-right font-semibold tabular-nums">{fmtMoney(m.totals.value)}</TableCell>}
@@ -234,7 +232,7 @@ export function MovementDetailPage() {
               <TableBody>
                 {m.equipment.map((e) => (
                   <TableRow key={e.id}>
-                    <TableCell className="pl-4"><Link to={`/equipements?id=${e.id}`} className="font-medium hover:underline">{e.article.designation}</Link> <span className="font-mono text-xs text-muted-foreground">{e.article.code}</span></TableCell>
+                    <TableCell className="pl-4"><Link to={`/equipements?id=${e.id}`} className="font-medium hover:underline">{e.article.designation}</Link></TableCell>
                     <TableCell className="text-sm">{e.inventoryNumber ?? <span className="text-muted-foreground">à identifier</span>}</TableCell>
                     <TableCell className="font-mono text-xs">{e.serialNumber ?? '—'}</TableCell>
                     <TableCell className="text-sm">{destinationLabel(e)}</TableCell>

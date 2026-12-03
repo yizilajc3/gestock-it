@@ -16,9 +16,9 @@ import { BudgetPill, Figure, PeriodFields, ViewTabs, currentExercise, fmtInt, fm
 
 interface EntriesSituation {
   totals: { vouchers: number; lines: number; articles: number; suppliers: number; quantity: number; amount: number | null; unpricedLines: number };
-  byArticle: { articleId: string; code: string; designation: string; category: string; unit: string; quantity: number; vouchers: number; amount: number | null; unpriced: number; averagePrice: number | null }[];
+  byArticle: { articleId: string; designation: string; category: string; unit: string; quantity: number; vouchers: number; amount: number | null; unpriced: number; averagePrice: number | null }[];
   bySupplier: { supplierId: string; supplier: string; quantity: number; vouchers: number; articles: number; amount: number | null; unpriced: number }[];
-  lines: { movementId: string; number: string; date: string; supplier: string; invoice: string; articleId: string; code: string; designation: string; unit: string; quantity: number; unitPrice: number | null; amount: number | null }[];
+  lines: { movementId: string; number: string; date: string; supplier: string; invoice: string; articleId: string; designation: string; unit: string; quantity: number; unitPrice: number | null; amount: number | null }[];
   truncated: boolean;
 }
 
@@ -127,7 +127,7 @@ export function EntriesSituationPage() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
-                  <TableHead className="pl-4">Code</TableHead><TableHead>Article</TableHead><TableHead>Catégorie</TableHead><TableHead>Unité</TableHead>
+                  <TableHead className="pl-4">Article</TableHead><TableHead>Catégorie</TableHead><TableHead>Unité</TableHead>
                   <TableHead className="text-right">Quantité reçue</TableHead><TableHead className="text-right">Bons</TableHead>
                   <TableHead className="text-right">Prix moyen</TableHead><TableHead className="pr-4 text-right">Montant</TableHead>
                 </TableRow>
@@ -135,8 +135,7 @@ export function EntriesSituationPage() {
               <TableBody>
                 {data.byArticle.map((r) => (
                   <TableRow key={r.articleId}>
-                    <TableCell className="pl-4 font-mono text-xs"><Link to={`/situations/fiche-stock/${r.articleId}`} className="hover:underline">{r.code}</Link></TableCell>
-                    <TableCell className="font-medium">{r.designation}</TableCell>
+                    <TableCell className="pl-4 font-medium"><Link to={`/situations/fiche-stock/${r.articleId}`} className="hover:underline">{r.designation}</Link></TableCell>
                     <TableCell className="text-sm text-muted-foreground">{r.category}</TableCell>
                     <TableCell className="text-sm">{r.unit}</TableCell>
                     <TableCell className="text-right text-success tabular-nums">+{fmtInt(r.quantity)}</TableCell>
@@ -145,12 +144,12 @@ export function EntriesSituationPage() {
                     <TableCell className="pr-4 text-right tabular-nums">{fmtMoney(r.amount)}{r.unpriced > 0 && r.amount !== null && <span className="text-muted-foreground"> *</span>}</TableCell>
                   </TableRow>
                 ))}
-                {!data.byArticle.length && <Empty colSpan={8} />}
+                {!data.byArticle.length && <Empty colSpan={7} />}
               </TableBody>
               {t && data.byArticle.length > 0 && (
                 <TableFooter>
                   <TableRow className="font-semibold">
-                    <TableCell className="pl-4" colSpan={4}>Total ({t.articles} articles)</TableCell>
+                    <TableCell className="pl-4" colSpan={3}>Total ({t.articles} articles)</TableCell>
                     <TableCell className="text-right text-success tabular-nums">+{fmtInt(t.quantity)}</TableCell>
                     <TableCell className="text-right tabular-nums">{t.vouchers}</TableCell>
                     <TableCell />
@@ -207,7 +206,7 @@ export function EntriesSituationPage() {
                     <TableCell className="font-mono text-xs"><Link to={`/mouvements/${l.movementId}`} className="hover:underline">{l.number}</Link></TableCell>
                     <TableCell className="text-sm">{l.supplier}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{l.invoice || '—'}</TableCell>
-                    <TableCell><span className="font-mono text-xs text-muted-foreground">{l.code}</span> {l.designation}</TableCell>
+                    <TableCell>{l.designation}</TableCell>
                     <TableCell className="text-right text-success tabular-nums">+{fmtInt(l.quantity)} <span className="text-xs text-muted-foreground">{l.unit}</span></TableCell>
                     <TableCell className="text-right tabular-nums">{fmtMoney(l.unitPrice)}</TableCell>
                     <TableCell className="pr-4 text-right tabular-nums">{fmtMoney(l.amount)}</TableCell>

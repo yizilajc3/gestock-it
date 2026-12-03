@@ -25,11 +25,10 @@ interface Column { key: string; label: string; required?: boolean; help: string;
 
 const COLUMNS: Record<ImportKind, Column[]> = {
   articles: [
-    { key: 'code', label: 'Code', help: 'Facultatif : attribué automatiquement si vide', example: '' },
-    { key: 'designation', label: 'Désignation', required: true, help: "Nom de l'article", example: 'Souris optique USB' },
+    { key: 'designation', label: 'Désignation', required: true, help: "Nom de l'article, unique dans son budget", example: 'Souris optique USB' },
     { key: 'reference', label: 'Référence', help: 'Référence fabricant', example: 'M-U0026' },
     { key: 'description', label: 'Description', help: 'Texte libre', example: '' },
-    { key: 'category', label: 'Catégorie', required: true, help: 'Code ou nom d\'une catégorie existante', example: '' },
+    { key: 'category', label: 'Catégorie', required: true, help: "Nom d'une catégorie existante", example: '' },
     { key: 'brand', label: 'Marque', help: "Nom d'une marque existante", example: '' },
     { key: 'model', label: 'Modèle', help: 'Texte libre', example: '' },
     { key: 'unit', label: 'Unité', required: true, help: "Abréviation ou nom d'une unité existante", example: '' },
@@ -38,8 +37,8 @@ const COLUMNS: Record<ImportKind, Column[]> = {
     { key: 'criticalThreshold', label: 'Seuil critique', required: true, help: 'Nombre entier, au plus le seuil minimum', example: '3' },
     { key: 'initialStock', label: 'Stock initial', help: 'Nombre entier (0 si vide)', example: '25' },
     { key: 'initialUnitCost', label: 'Coût unitaire initial', help: "Prix d'achat unitaire du stock initial", example: '12,50' },
-    { key: 'supplier', label: 'Fournisseur', help: "Code ou nom d'un fournisseur existant", example: '' },
-    { key: 'location', label: 'Emplacement', help: "Code ou nom d'un emplacement existant", example: '' },
+    { key: 'supplier', label: 'Fournisseur', help: "Nom d'un fournisseur existant", example: '' },
+    { key: 'location', label: 'Emplacement', help: "Nom d'un emplacement existant", example: '' },
   ],
   beneficiaries: [
     { key: 'matricule', label: 'Matricule', required: true, help: 'Unique', example: 'AG-0001' },
@@ -49,7 +48,9 @@ const COLUMNS: Record<ImportKind, Column[]> = {
     { key: 'jobTitle', label: 'Fonction', help: 'Texte libre', example: 'Comptable' },
     { key: 'email', label: 'Email', help: 'Adresse valide', example: '' },
     { key: 'phone', label: 'Téléphone', help: 'Chiffres, espaces, + ( ) . -', example: '' },
-    { key: 'service', label: 'Service', required: true, help: "Code d'un service existant (département et unité en sont déduits)", example: '' },
+    { key: 'department', label: 'Département', required: true, help: "Nom d'un département existant", example: '' },
+    { key: 'unit', label: 'Unité', required: true, help: "Nom d'une unité de ce département", example: '' },
+    { key: 'service', label: 'Service', required: true, help: "Nom d'un service de cette unité", example: '' },
   ],
 };
 
@@ -61,29 +62,35 @@ export function isImportKind(v: unknown): v is ImportKind {
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[*\s]+/g, ' ').trim().toLowerCase();
 
-/** Référentiels actifs : clé (code ou nom, normalisé) → identifiant */
-async function lookups(kind: ImportKind) {
-  const index = (rows: { id: string; code?: string; name: string; abbreviation?: string }[]) => {
+/** Référentiels actifs : clé (nom ou abréviation, normalisé) → identifiant */
+async function lookups() {
+  const index = (rows: { id: string; name: string; abbreviation?: string }[]) => {
     const m = new Map<string, string>();
-    for (const r of rows) for (const k of [r.code, r.name, r.abbreviation]) if (k) m.set(norm(k), r.id);
+    for (const r of rows) for (const k of [r.name, r.abbreviation]) if (k) m.set(norm(k), r.id);
     return m;
   };
-  if (kind === 'articles') {
-    const where = { status: 'ACTIF' as const };
-    const [categories, brands, units, suppliers, locations] = await Promise.all([
-      prisma.category.findMany({ where, select: { id: true, code: true, name: true } }),
-      prisma.brand.findMany({ where, select: { id: true, name: true } }),
-      prisma.unitOfMeasure.findMany({ where, select: { id: true, name: true, abbreviation: true } }),
-      prisma.supplier.findMany({ where, select: { id: true, code: true, name: true } }),
-      prisma.storageLocation.findMany({ where, select: { id: true, code: true, name: true } }),
-    ]);
-    return { category: index(categories), brand: index(brands), unit: index(units), supplier: index(suppliers), location: index(locations) };
-  }
-  const services = await prisma.service.findMany({ where: { status: 'ACTIF' }, select: { id: true, code: true, name: true } });
-  return { service: index(services) };
+  const where = { status: 'ACTIF' as const };
+  const [categories, brands, units, suppliers, locations] = await Promise.all([
+    prisma.category.findMany({ where, select: { id: true, name: true, defaultNature: true } }),
+    prisma.brand.findMany({ where, select: { id: true, name: true } }),
+    prisma.unitOfMeasure.findMany({ where, select: { id: true, name: true, abbreviation: true } }),
+    prisma.supplier.findMany({ where, select: { id: true, name: true } }),
+    prisma.storageLocation.findMany({ where, select: { id: true, name: true } }),
+  ]);
+  return { category: index(categories), categoryNature: new Map(categories.map((c) => [c.id, c.defaultNature])), brand: index(brands), unit: index(units), supplier: index(suppliers), location: index(locations) };
 }
 
-/** Modèle à remplir : une feuille de saisie et une feuille d'aide avec les codes valables. */
+/** Services actifs dont l'unité et le département sont actifs, avec leur rattachement. */
+async function activeServices() {
+  return prisma.service.findMany({
+    where: { status: 'ACTIF', unit: { status: 'ACTIF', department: { status: 'ACTIF' } } },
+    select: { id: true, name: true, unit: { select: { id: true, name: true, departmentId: true, department: { select: { name: true } } } } },
+    orderBy: [{ unit: { department: { name: 'asc' } } }, { unit: { name: 'asc' } }, { name: 'asc' }],
+  });
+}
+const serviceKey = (department: string, unit: string, service: string) => [department, unit, service].map(norm).join('|');
+
+/** Modèle à remplir : une feuille de saisie, une feuille d'aide et les valeurs acceptées. */
 export async function template(kind: ImportKind) {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'GESTOCK IT';
@@ -100,28 +107,28 @@ export async function template(kind: ImportKind) {
   help.addRow([]);
   help.addRow(["Saisissez une ligne par fiche dans la première feuille, à partir de la ligne 2. Ne modifiez pas les titres de colonnes."]);
 
-  // Codes valables, pour éviter les erreurs de saisie
-  const codes = wb.addWorksheet('Codes valables');
-  const lists: [string, { code?: string | null; name: string }[]][] = kind === 'articles'
+  // Valeurs acceptées, pour éviter les erreurs de saisie
+  const values = wb.addWorksheet('Valeurs valables');
+  const names = (rows: { name: string }[]) => rows.map((r) => [r.name]);
+  const lists: [string[], string[][]][] = kind === 'articles'
     ? [
-        ['Catégories', await prisma.category.findMany({ where: { status: 'ACTIF' }, select: { code: true, name: true }, orderBy: { name: 'asc' } })],
-        ['Marques', await prisma.brand.findMany({ where: { status: 'ACTIF' }, select: { name: true }, orderBy: { name: 'asc' } })],
-        ['Unités', (await prisma.unitOfMeasure.findMany({ where: { status: 'ACTIF' }, select: { abbreviation: true, name: true }, orderBy: { name: 'asc' } })).map((u) => ({ code: u.abbreviation, name: u.name }))],
-        ['Fournisseurs', await prisma.supplier.findMany({ where: { status: 'ACTIF' }, select: { code: true, name: true }, orderBy: { name: 'asc' } })],
-        ['Emplacements', await prisma.storageLocation.findMany({ where: { status: 'ACTIF' }, select: { code: true, name: true }, orderBy: { name: 'asc' } })],
+        [['Catégories'], names(await prisma.category.findMany({ where: { status: 'ACTIF' }, select: { name: true }, orderBy: { name: 'asc' } }))],
+        [['Marques'], names(await prisma.brand.findMany({ where: { status: 'ACTIF' }, select: { name: true }, orderBy: { name: 'asc' } }))],
+        [['Unités', 'Abréviation'], (await prisma.unitOfMeasure.findMany({ where: { status: 'ACTIF' }, select: { abbreviation: true, name: true }, orderBy: { name: 'asc' } })).map((u) => [u.name, u.abbreviation])],
+        [['Fournisseurs'], names(await prisma.supplier.findMany({ where: { status: 'ACTIF' }, select: { name: true }, orderBy: { name: 'asc' } }))],
+        [['Emplacements'], names(await prisma.storageLocation.findMany({ where: { status: 'ACTIF' }, select: { name: true }, orderBy: { name: 'asc' } }))],
       ]
-    : [['Services', await prisma.service.findMany({ where: { status: 'ACTIF' }, select: { code: true, name: true }, orderBy: { code: 'asc' } })]];
-  lists.forEach(([title, rows], k) => {
-    const col = k * 3 + 1;
-    codes.getColumn(col).width = 16;
-    codes.getColumn(col + 1).width = 34;
-    codes.getCell(1, col).value = title;
-    codes.getCell(1, col).font = { bold: true };
-    rows.forEach((r, i) => {
-      codes.getCell(i + 2, col).value = r.code ?? '';
-      codes.getCell(i + 2, col + 1).value = r.name;
+    : [[['Département', 'Unité', 'Service'], (await activeServices()).map((s) => [s.unit.department.name, s.unit.name, s.name])]];
+  let col = 1;
+  for (const [titles, rows] of lists) {
+    titles.forEach((t, j) => {
+      values.getColumn(col + j).width = 30;
+      values.getCell(1, col + j).value = t;
+      values.getCell(1, col + j).font = { bold: true };
     });
-  });
+    rows.forEach((r, i) => r.forEach((v, j) => { values.getCell(i + 2, col + j).value = v; }));
+    col += titles.length + 1;
+  }
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
 
@@ -182,7 +189,7 @@ export interface RowReport { line: number; label: string; errors: string[] }
 const labelOf = (kind: ImportKind, key: string) => COLUMNS[kind].find((c) => c.key === key)?.label ?? key;
 const PATH_TO_COLUMN: Record<string, string> = {
   categoryId: 'category', brandId: 'brand', unitOfMeasureId: 'unit', defaultSupplierId: 'supplier', storageLocationId: 'location',
-  departmentId: 'service', unitId: 'service', serviceId: 'service',
+  departmentId: 'department', unitId: 'unit', serviceId: 'service',
 };
 const decimal = (v: string) => v.replace(/\s/g, '').replace(',', '.');
 
@@ -195,7 +202,6 @@ function zodErrors(kind: ImportKind, error: z.ZodError) {
 
 /** Contrôle de toutes les lignes ; renvoie pour chacune la saisie prête à créer ou ses erreurs. */
 async function check(kind: ImportKind, rows: { line: number; values: Record<string, string> }[], budget: Budget | undefined) {
-  const maps = await lookups(kind);
   const seen = new Map<string, number>();
   const results: (RowReport & { input?: unknown })[] = [];
   const requirePrice = kind === 'articles' && (await getSetting('stock.requireEntryPrice'));
@@ -211,12 +217,13 @@ async function check(kind: ImportKind, rows: { line: number; values: Record<stri
   };
 
   if (kind === 'articles') {
-    const codes = rows.map((r) => r.values.code?.toUpperCase()).filter(Boolean) as string[];
-    const taken = new Set((await prisma.article.findMany({ where: { code: { in: codes } }, select: { code: true } })).map((a) => a.code.toUpperCase()));
+    const maps = await lookups();
+    const designations = [...new Set(rows.map((r) => r.values.designation).filter(Boolean))];
+    const taken = new Set((await prisma.article.findMany({ where: { designation: { in: designations } }, select: { designation: true, budget: true } }))
+      .map((a) => `${a.budget}|${norm(a.designation)}`));
     for (const { line, values: v } of rows) {
       const errors: string[] = [];
       const raw = {
-        code: v.code || undefined,
         designation: v.designation,
         reference: v.reference || null,
         description: v.description || null,
@@ -243,11 +250,14 @@ async function check(kind: ImportKind, rows: { line: number; values: Record<stri
           errors.push("Coût unitaire initial : obligatoire quand un stock initial est saisi (valorisation)");
         }
       }
-      const code = v.code?.trim().toUpperCase();
-      if (code) {
-        if (taken.has(code)) errors.push(`Code : « ${code} » déjà utilisé par un article existant`);
-        const k = `code:${code}`;
-        if (seen.has(k)) errors.push(`Code : « ${code} » en double dans le fichier (ligne ${seen.get(k)})`);
+      if (parsed.success) {
+        // Une désignation est unique dans son budget (à défaut, un durable relève de l'investissement)
+        const d = parsed.data;
+        const nature = d.nature ?? maps.categoryNature.get(d.categoryId) ?? 'CONSOMMABLE';
+        const target = d.budget ?? (nature === 'DURABLE' ? 'INVESTISSEMENT' : 'EXPLOITATION');
+        const k = `${target}|${norm(d.designation)}`;
+        if (taken.has(k)) errors.push(`Désignation : « ${d.designation} » existe déjà dans ce budget`);
+        if (seen.has(k)) errors.push(`Désignation : « ${d.designation} » en double dans le fichier (ligne ${seen.get(k)})`);
         else seen.set(k, line);
       }
       results.push({ line, label: v.designation || '(sans désignation)', errors: [...new Set(errors)], input: parsed.success ? parsed.data : undefined });
@@ -257,18 +267,15 @@ async function check(kind: ImportKind, rows: { line: number; values: Record<stri
 
   const matricules = rows.map((r) => r.values.matricule?.toUpperCase()).filter(Boolean) as string[];
   const taken = new Set((await prisma.beneficiary.findMany({ where: { matricule: { in: matricules } }, select: { matricule: true } })).map((b) => b.matricule.toUpperCase()));
-  const serviceIds = [...new Set(rows.map((r) => maps.service?.get(norm(r.values.service ?? ''))).filter(Boolean))] as string[];
-  const chain = new Map((await prisma.service.findMany({
-    where: { id: { in: serviceIds } },
-    select: { id: true, unit: { select: { id: true, status: true, departmentId: true, department: { select: { status: true } } } } },
-  })).map((s) => [s.id, s]));
+  const services = new Map((await activeServices()).map((s) => [serviceKey(s.unit.department.name, s.unit.name, s.name), s]));
   for (const { line, values: v } of rows) {
     const errors: string[] = [];
-    const serviceId = resolve(maps.service, 'service', v.service, errors, true);
-    const s = serviceId ? chain.get(serviceId) : undefined;
-    if (s && (s.unit.status !== 'ACTIF' || s.unit.department.status !== 'ACTIF')) {
-      errors.push(`Service : « ${v.service} » est rattaché à une unité ou un département inactif`);
+    for (const key of ['department', 'unit', 'service']) if (!v[key]) errors.push(`${labelOf(kind, key)} : obligatoire`);
+    const s = v.department && v.unit && v.service ? services.get(serviceKey(v.department, v.unit, v.service)) : undefined;
+    if (v.department && v.unit && v.service && !s) {
+      errors.push(`Service : « ${v.service} » introuvable ou inactif dans l'unité « ${v.unit} » du département « ${v.department} »`);
     }
+    const serviceId = s?.id;
     const raw = {
       matricule: v.matricule, lastName: v.lastName, middleName: v.middleName || null, firstName: v.firstName,
       jobTitle: v.jobTitle || null, email: v.email || null, phone: v.phone || null,
@@ -277,7 +284,7 @@ async function check(kind: ImportKind, rows: { line: number; values: Record<stri
       serviceId: serviceId ?? '00000000-0000-4000-8000-000000000000',
     };
     const parsed = createBeneficiarySchema.safeParse(raw);
-    if (!parsed.success) errors.push(...zodErrors(kind, parsed.error).filter((e) => !e.startsWith('Service')));
+    if (!parsed.success) errors.push(...zodErrors(kind, parsed.error).filter((e) => !['Département', 'Unité', 'Service'].some((l) => e.startsWith(l))));
     const m = v.matricule?.trim().toUpperCase();
     if (m) {
       if (taken.has(m)) errors.push(`Matricule : « ${m} » déjà attribué à un bénéficiaire existant`);

@@ -22,13 +22,13 @@ import type { PageMeta } from '@/types/auth';
 import type { StockState } from '@/types/stock';
 
 interface SupplierArticle {
-  id: string; code: string; designation: string; reference: string | null; budget: Budget; status: 'ACTIF' | 'INACTIF';
+  id: string; designation: string; reference: string | null; budget: Budget; status: 'ACTIF' | 'INACTIF';
   category: string; unit: string; isDefaultSupplier: boolean; quantity: number; stockState: StockState;
   receivedQty: number; receivedValue: number; deliveries: number; lastDelivery: string | null; lastMovementAt: string | null;
 }
 interface Overview {
   supplier: {
-    id: string; code: string; name: string; contactPerson: string | null; phone: string | null; email: string | null;
+    id: string; name: string; contactPerson: string | null; phone: string | null; email: string | null;
     address: string | null; taxId: string | null; notes: string | null; status: 'ACTIF' | 'INACTIF';
   };
   articles: SupplierArticle[];
@@ -39,7 +39,7 @@ interface Overview {
 }
 interface MovementLine {
   id: string; direction: 'ENTRANT' | 'SORTANT'; quantity: number; unitPrice: number | null; stockBefore: number; stockAfter: number;
-  article: { id: string; code: string; designation: string; unitOfMeasure: { abbreviation: string } };
+  article: { id: string; designation: string; unitOfMeasure: { abbreviation: string } };
   movement: {
     id: string; number: string; type: 'ENTREE' | 'SORTIE' | 'REGULARISATION'; status: 'VALIDE' | 'ANNULE'; movementDate: string;
     reason: string | null; invoiceNumber: string | null; supplier: { id: string; name: string } | null;
@@ -160,7 +160,7 @@ export function SupplierDetailPage() {
       </Button>
       <PageHeader
         title={s.name}
-        description={`${s.code}${s.status === 'INACTIF' ? ' · désactivé' : ''}`}
+        description={s.status === 'INACTIF' ? 'Fournisseur désactivé' : undefined}
         actions={<Button variant="outline" onClick={() => { void loadOverview(); void loadMoves(); }}><RefreshCw className={cn(movesLoading && 'animate-spin')} /> Actualiser</Button>}
       />
       <div className="mb-4"><BudgetPill /></div>
@@ -221,7 +221,6 @@ export function SupplierDetailPage() {
                   <TableCell className="pl-4">
                     <Link to={`/articles/${a.id}`} className="font-medium hover:underline" onClick={(e) => e.stopPropagation()}>{a.designation}</Link>
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <span className="font-mono">{a.code}</span>
                       {a.isDefaultSupplier && <span className="inline-flex items-center gap-0.5 text-primary"><Star className="size-3 fill-current" /> habituel</span>}
                       {a.status === 'INACTIF' && <span>· désactivé</span>}
                     </div>
@@ -264,7 +263,7 @@ export function SupplierDetailPage() {
               <SelectTrigger className="w-80 max-w-full" aria-label="Article"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={ALL}>Tous les articles du fournisseur</SelectItem>
-                {articles.map((a) => <SelectItem key={a.id} value={a.id}>{a.code} · {a.designation}</SelectItem>)}
+                {articles.map((a) => <SelectItem key={a.id} value={a.id}>{a.designation}</SelectItem>)}
               </SelectContent>
             </Select>
             {selected && <Button variant="ghost" size="sm" onClick={() => setArticleId(ALL)}><X /> Tous les articles</Button>}
@@ -299,7 +298,6 @@ export function SupplierDetailPage() {
                           {!selected && (
                             <TableCell className="max-w-56">
                               <div className="truncate text-sm">{l.article.designation}</div>
-                              <div className="font-mono text-xs text-muted-foreground">{l.article.code}</div>
                             </TableCell>
                           )}
                           <TableCell className="max-w-xs truncate text-sm">{counterpart(l.movement, s.id)}</TableCell>

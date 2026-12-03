@@ -26,7 +26,7 @@ interface AuditLog {
   action: string; category: string; description: string; entityType: string | null; entityId: string | null;
   articleId: string | null; quantityBefore: number | null; quantityAfter: number | null; movementRef: string | null; reason: string | null;
   oldData: Record<string, unknown> | null; newData: Record<string, unknown> | null; ipAddress: string | null; userAgent: string | null;
-  article: { id: string; code: string; designation: string } | null;
+  article: { id: string; designation: string } | null;
 }
 interface Actor { id: string; name: string; email: string | null; role: string | null }
 
@@ -276,7 +276,7 @@ export function AuditPage({ view }: { view: AuditView }) {
                 ))}
                 <div>
                   <dt className="text-xs text-muted-foreground">Article</dt>
-                  <dd>{detail.article ? <Link to={`/articles/${detail.article.id}`} className="text-primary hover:underline">{detail.article.code} - {detail.article.designation}</Link> : '—'}</dd>
+                  <dd>{detail.article ? <Link to={`/articles/${detail.article.id}`} className="text-primary hover:underline">{detail.article.designation}</Link> : '—'}</dd>
                 </div>
                 <div className="sm:col-span-2"><dt className="text-xs text-muted-foreground">Navigateur</dt><dd className="text-xs break-all text-muted-foreground">{detail.userAgent ?? '—'}</dd></div>
               </dl>

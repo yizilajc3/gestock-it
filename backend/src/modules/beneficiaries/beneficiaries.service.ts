@@ -9,7 +9,7 @@ import { writeAudit } from '../audit/audit.service';
 import type { createBeneficiarySchema, listBeneficiariesQuery, updateBeneficiarySchema } from './beneficiaries.schemas';
 import { assertNothingHeld } from '../equipment/holdings';
 
-const orgRef = { select: { id: true, code: true, name: true } } as const;
+const orgRef = { select: { id: true, name: true } } as const;
 
 const beneficiaryInclude = {
   department: orgRef,

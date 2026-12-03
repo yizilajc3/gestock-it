@@ -4,7 +4,7 @@ import { z } from 'zod';
 export interface FieldDef {
   name: string;
   label: string;
-  type: 'text' | 'code' | 'email' | 'textarea' | 'nature';
+  type: 'text' | 'email' | 'textarea' | 'nature';
   required?: boolean;
   max: number;
   placeholder?: string;
@@ -40,7 +40,6 @@ export interface ReferentialPageConfig {
   describe: (row: Record<string, unknown>) => string;
 }
 
-const code: FieldDef = { name: 'code', label: 'Code', type: 'code', required: true, max: 30, span: 1 };
 const description: FieldDef = { name: 'description', label: 'Description', type: 'textarea', max: 1000, span: 2 };
 
 export const REFERENTIAL_PAGES: Record<string, ReferentialPageConfig> = {
@@ -48,9 +47,9 @@ export const REFERENTIAL_PAGES: Record<string, ReferentialPageConfig> = {
     endpoint: '/categories', title: 'Catégories', singular: 'catégorie', the: 'la catégorie', feminine: true,
     description: 'Familles d’articles et nature proposée par défaut (consommable ou équipement durable).',
     managePermission: 'categories.manage',
-    searchPlaceholder: 'Rechercher par code, nom ou description...',
-    fields: [code, { name: 'name', label: 'Nom', type: 'text', required: true, max: 150 }, { name: 'defaultNature', label: 'Nature par défaut', type: 'nature', required: true, max: 20, span: 2 }, description],
-    columns: [{ header: 'Code', field: 'code', mono: true, className: 'w-28' }, { header: 'Catégorie', field: 'name', sub: 'description' }, { header: 'Nature par défaut', field: 'defaultNature' }],
+    searchPlaceholder: 'Rechercher par nom ou description...',
+    fields: [{ name: 'name', label: 'Nom', type: 'text', required: true, max: 150, span: 2 }, { name: 'defaultNature', label: 'Nature par défaut', type: 'nature', required: true, max: 20, span: 2 }, description],
+    columns: [{ header: 'Catégorie', field: 'name', sub: 'description' }, { header: 'Nature par défaut', field: 'defaultNature' }],
     usage: [{ relation: 'articles', label: 'Articles' }],
     describe: (r) => String(r.name),
   },
@@ -81,9 +80,8 @@ export const REFERENTIAL_PAGES: Record<string, ReferentialPageConfig> = {
     endpoint: '/suppliers', title: 'Fournisseurs', singular: 'fournisseur', the: 'le fournisseur', feminine: false,
     description: 'Fournisseurs habituels des articles et émetteurs des livraisons.',
     managePermission: 'suppliers.manage',
-    searchPlaceholder: 'Rechercher par code, nom, contact, email, téléphone, NIF...',
+    searchPlaceholder: 'Rechercher par nom, contact, email, téléphone, NIF...',
     fields: [
-      code,
       { name: 'name', label: 'Raison sociale', type: 'text', required: true, max: 150 },
       { name: 'contactPerson', label: 'Personne de contact', type: 'text', max: 150 },
       { name: 'phone', label: 'Téléphone', type: 'text', max: 30, placeholder: '+243 ...' },
@@ -93,7 +91,6 @@ export const REFERENTIAL_PAGES: Record<string, ReferentialPageConfig> = {
       { name: 'notes', label: 'Notes', type: 'textarea', max: 2000, span: 2 },
     ],
     columns: [
-      { header: 'Code', field: 'code', mono: true, className: 'w-28' },
       { header: 'Fournisseur', field: 'name', sub: 'address' },
       { header: 'Contact', field: 'contactPerson', sub: 'phone' },
       { header: 'Email', field: 'email' },
@@ -105,9 +102,9 @@ export const REFERENTIAL_PAGES: Record<string, ReferentialPageConfig> = {
     endpoint: '/storage-locations', title: 'Emplacements', singular: 'emplacement', the: "l'emplacement", feminine: false,
     description: 'Lieux de stockage physique des articles (magasin, rayon, salle...).',
     managePermission: 'storage_locations.manage',
-    searchPlaceholder: 'Rechercher par code, nom ou description...',
-    fields: [code, { name: 'name', label: 'Nom', type: 'text', required: true, max: 150 }, description],
-    columns: [{ header: 'Code', field: 'code', mono: true, className: 'w-28' }, { header: 'Emplacement', field: 'name', sub: 'description' }],
+    searchPlaceholder: 'Rechercher par nom ou description...',
+    fields: [{ name: 'name', label: 'Nom', type: 'text', required: true, max: 150, span: 2 }, description],
+    columns: [{ header: 'Emplacement', field: 'name', sub: 'description' }],
     usage: [{ relation: 'articles', label: 'Articles' }],
     describe: (r) => String(r.name),
   },
@@ -119,7 +116,6 @@ export function buildSchema(fields: FieldDef[]) {
   for (const f of fields) {
     let s = z.string().trim().max(f.max, `${f.max} caractères maximum`);
     if (f.required) s = s.min(1, `${f.label} : champ requis`);
-    if (f.type === 'code') s = s.regex(/^([A-Za-z0-9][A-Za-z0-9_-]*)?$/, 'Lettres, chiffres, tirets et soulignés uniquement');
     if (f.name === 'phone') s = s.regex(/^[+0-9 ().-]*$/, 'Téléphone invalide');
     shape[f.name] = f.type === 'email' ? z.union([z.literal(''), z.string().trim().email('Adresse email invalide')]) : s;
   }

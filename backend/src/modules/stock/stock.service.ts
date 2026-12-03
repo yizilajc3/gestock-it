@@ -20,7 +20,7 @@ export const stockStateQuery = paginationSchema.extend({
   to: localDateParam('fin'),
   /** Exercice (année civile) : remplace from / to par le 1er janvier et le 31 décembre */
   year: z.coerce.number().int().min(2000, 'Exercice invalide').max(2100, 'Exercice invalide').optional(),
-  sort: z.enum(['code', 'designation', 'category', 'available']).default('designation'),
+  sort: z.enum(['designation', 'category', 'available']).default('designation'),
   order: z.enum(['asc', 'desc']).default('asc'),
   pageSize: z.coerce.number().int().min(1).max(1000).default(50),
 });
@@ -28,7 +28,6 @@ export type StockStateQuery = z.infer<typeof stockStateQuery>;
 
 export interface StockStateRow {
   articleId: string;
-  code: string;
   designation: string;
   nature: 'CONSOMMABLE' | 'DURABLE';
   status: 'ACTIF' | 'INACTIF';
@@ -86,11 +85,10 @@ export async function stockState(q: StockStateQuery) {
     q.nature ? Prisma.sql`a.nature = ${q.nature}` : Prisma.empty,
     q.budget ? Prisma.sql`a.budget = ${q.budget}` : Prisma.empty,
     // Collation utf8mb4_unicode_ci : recherche insensible à la casse et aux accents
-    search ? Prisma.sql`(a.code LIKE ${search} OR a.designation LIKE ${search} OR a.reference LIKE ${search})` : Prisma.empty,
+    search ? Prisma.sql`(a.designation LIKE ${search} OR a.reference LIKE ${search})` : Prisma.empty,
   ].filter((c) => c !== Prisma.empty);
 
   const orderColumn = {
-    code: Prisma.sql`code`,
     designation: Prisma.sql`designation`,
     category: Prisma.sql`category_name`,
     available: Prisma.sql`available_stock`,
@@ -117,7 +115,7 @@ export async function stockState(q: StockStateQuery) {
         FROM mv GROUP BY article_id
     ),
     article_rows AS (
-      SELECT a.id AS article_id, a.code, a.designation, a.nature AS nature, a.status AS status,
+      SELECT a.id AS article_id, a.designation, a.nature AS nature, a.status AS status,
              c.name AS category_name, u.abbreviation AS unit,
              a.initial_stock, a.min_threshold, a.critical_threshold,
              (a.initial_stock + COALESCE(g.before_period, 0)) AS opening_stock,
@@ -152,7 +150,7 @@ export async function stockState(q: StockStateQuery) {
     prisma.$queryRaw<Record<string, unknown>[]>`
       ${base}
       SELECT * FROM stated ${stateFilter}
-      ORDER BY ${orderColumn} ${direction}, code ASC
+      ORDER BY ${orderColumn} ${direction}, designation ASC, article_id ASC
       LIMIT ${q.pageSize} OFFSET ${(q.page - 1) * q.pageSize}`,
     prisma.$queryRaw<Record<string, bigint | number | null>[]>`
       ${base}
@@ -175,7 +173,6 @@ export async function stockState(q: StockStateQuery) {
   const n = (v: unknown) => Number(v ?? 0);
   const mapped = rows.map((r) => ({
     articleId: String(r.article_id),
-    code: String(r.code),
     designation: String(r.designation),
     nature: r.nature as StockStateRow['nature'],
     status: r.status as StockStateRow['status'],
@@ -229,9 +226,9 @@ export async function stockState(q: StockStateQuery) {
  * depuis les mouvements. Toute ligne renvoyée signale une anomalie.
  */
 export async function integrityCheck() {
-  const anomalies = await prisma.$queryRaw<{ article_id: string; code: string; designation: string; available_quantity: number; computed_quantity: number; ecart: number }[]>`
-    SELECT article_id, code, designation, available_quantity, computed_quantity, ecart
-      FROM v_stock_state WHERE ecart <> 0 ORDER BY code`;
+  const anomalies = await prisma.$queryRaw<{ article_id: string; designation: string; available_quantity: number; computed_quantity: number; ecart: number }[]>`
+    SELECT article_id, designation, available_quantity, computed_quantity, ecart
+      FROM v_stock_state WHERE ecart <> 0 ORDER BY designation`;
   const [{ n }] = await prisma.$queryRaw<{ n: bigint }[]>`SELECT count(*) AS n FROM v_stock_state`;
   return { checkedArticles: Number(n), anomalies, ok: anomalies.length === 0, checkedAt: new Date() };
 }

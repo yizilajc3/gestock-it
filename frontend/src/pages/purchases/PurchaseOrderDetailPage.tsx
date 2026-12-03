@@ -71,7 +71,7 @@ export function PurchaseOrderDetailPage() {
             <TableBody>
               {o.lines.map((l) => (
                 <TableRow key={l.id}>
-                  <TableCell className="pl-4"><Link to={`/articles/${l.articleId}`} className="font-medium hover:underline">{l.article.designation}</Link> <span className="font-mono text-xs text-muted-foreground">{l.article.code}</span></TableCell>
+                  <TableCell className="pl-4"><Link to={`/articles/${l.articleId}`} className="font-medium hover:underline">{l.article.designation}</Link></TableCell>
                   <TableCell className="text-right tabular-nums">{l.quantity} <span className="text-xs text-muted-foreground">{l.article.unitOfMeasure.abbreviation}</span></TableCell>
                   <TableCell className="text-right text-success tabular-nums">{l.received}</TableCell>
                   <TableCell className={cn('text-right tabular-nums', l.remaining && open && 'font-medium')}>{l.remaining}</TableCell>

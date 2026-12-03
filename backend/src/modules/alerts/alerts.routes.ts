@@ -24,7 +24,7 @@ alertsRouter.get('/', requirePermission('alerts.view'), async (req, res) => {
     type: q.type ?? { not: 'RAPPORT_PERIODIQUE' },
     status: q.status,
     article: q.search || q.budget
-      ? { budget: q.budget, OR: q.search ? [{ code: { contains: q.search } }, { designation: { contains: q.search } }] : undefined }
+      ? { budget: q.budget, OR: q.search ? [{ designation: { contains: q.search } }] : undefined }
       : undefined,
   };
   const [total, data] = await prisma.$transaction([
@@ -35,7 +35,7 @@ alertsRouter.get('/', requirePermission('alerts.view'), async (req, res) => {
       include: {
         article: {
           select: {
-            id: true, code: true, designation: true, minThreshold: true, criticalThreshold: true,
+            id: true, designation: true, minThreshold: true, criticalThreshold: true,
             unitOfMeasure: { select: { abbreviation: true } }, balance: { select: { quantity: true } },
             defaultSupplier: { select: { name: true } },
           },

@@ -13,7 +13,6 @@ import { assertNothingHeld } from '../equipment/holdings';
 /** Ligne commune aux 3 tables de la hiérarchie. */
 interface OrgRow {
   id: string;
-  code: string;
   name: string;
   description: string | null;
   status: RecordStatus;
@@ -24,7 +23,7 @@ interface OrgRow {
 
 /**
  * Accès générique aux délégués Prisma department / unit / service.
- * Les 3 tables partagent les mêmes colonnes (code, name, description, status) :
+ * Les 3 tables partagent les mêmes colonnes (name, description, status) :
  * le typage est volontairement relâché ici et uniquement ici.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -47,7 +46,6 @@ function countSelect(level: OrgLevel) {
 }
 
 const snapshot = (row: OrgRow, level: OrgLevel) => ({
-  code: row.code,
   name: row.name,
   description: row.description,
   status: row.status,
@@ -71,12 +69,9 @@ async function assertParent(level: OrgLevel, parentId: string | undefined) {
   }
 }
 
-async function assertUnique(level: OrgLevel, data: { code?: string; name?: string; parentId?: string }, excludeId?: string) {
+async function assertUnique(level: OrgLevel, data: { name?: string; parentId?: string }, excludeId?: string) {
   const d = delegate(level.key);
   const notSelf = excludeId ? { id: { not: excludeId } } : {};
-  if (data.code && (await d.findFirst({ where: { code: data.code, ...notSelf } }))) {
-    throw AppError.conflict(`Le code « ${data.code} » est déjà utilisé par un${level.feminine ? 'e' : ''} autre ${level.singular}`);
-  }
   if (data.name) {
     const scope = level.parent ? { [level.parent.field]: data.parentId } : {};
     if (await d.findFirst({ where: { name: { equals: data.name }, ...scope, ...notSelf } })) {
@@ -97,7 +92,7 @@ export async function list(key: OrgLevelKey, q: z.infer<typeof listOrgQuery>) {
     status: q.status,
     ...level.ancestorWhere(q),
     OR: q.search
-      ? [{ code: { contains: q.search } }, { name: { contains: q.search } }]
+      ? [{ name: { contains: q.search } }, { description: { contains: q.search } }]
       : undefined,
   };
   const d = delegate(key);
@@ -123,7 +118,6 @@ export async function create(key: OrgLevelKey, input: z.infer<typeof createOrgSc
   return prisma.$transaction(async (tx) => {
     const row = await delegate(key, tx).create({
       data: {
-        code: input.code,
         name: input.name,
         description: input.description,
         ...(level.parent ? { [level.parent.field]: input.parentId } : {}),
@@ -132,7 +126,7 @@ export async function create(key: OrgLevelKey, input: z.infer<typeof createOrgSc
     });
     await writeAudit({
       actor, client, action: 'CREATION', category: 'ORGANISATION',
-      description: `Création ${level.of} ${row.code} - ${row.name}`,
+      description: `Création ${level.of} ${row.name}`,
       entityType: capitalize(key), entityId: row.id, newData: snapshot(row, level),
     }, tx);
     return row;
@@ -150,7 +144,6 @@ export async function update(key: OrgLevelKey, id: string, input: z.infer<typeof
   await assertUnique(
     level,
     {
-      code: input.code !== before.code ? input.code : undefined,
       name: input.name ?? (parentChanged ? before.name : undefined),
       parentId: input.parentId ?? currentParent,
     },
@@ -162,7 +155,6 @@ export async function update(key: OrgLevelKey, id: string, input: z.infer<typeof
     const after = await delegate(key, tx).update({
       where: { id },
       data: {
-        code: input.code,
         name: input.name,
         description: input.description === undefined ? undefined : input.description,
         ...(parentChanged ? { [parentField!]: input.parentId } : {}),
@@ -171,7 +163,7 @@ export async function update(key: OrgLevelKey, id: string, input: z.infer<typeof
     });
     await writeAudit({
       actor, client, action: 'MODIFICATION', category: 'ORGANISATION',
-      description: `Modification ${level.of} ${after.code} - ${after.name}`,
+      description: `Modification ${level.of} ${after.name}`,
       entityType: capitalize(key), entityId: id, oldData: snapshot(before, level), newData: snapshot(after, level),
     }, tx);
     return after;
@@ -206,7 +198,7 @@ export async function setStatus(key: OrgLevelKey, id: string, status: RecordStat
     await writeAudit({
       actor, client, reason, category: 'ORGANISATION',
       action: status === 'ACTIF' ? 'ACTIVATION' : 'DESACTIVATION',
-      description: `${status === 'ACTIF' ? 'Réactivation' : 'Désactivation'} ${level.of} ${after.code} - ${after.name}`,
+      description: `${status === 'ACTIF' ? 'Réactivation' : 'Désactivation'} ${level.of} ${after.name}`,
       entityType: capitalize(key), entityId: id, oldData: { status: before.status }, newData: { status },
     }, tx);
     return after;
@@ -229,7 +221,7 @@ export async function remove(key: OrgLevelKey, id: string, actor: AuthUser, clie
     await delegate(key, tx).delete({ where: { id } });
     await writeAudit({
       actor, client, action: 'SUPPRESSION', category: 'ORGANISATION',
-      description: `Suppression ${level.of} ${row.code} - ${row.name}`,
+      description: `Suppression ${level.of} ${row.name}`,
       entityType: capitalize(key), entityId: id, oldData: snapshot(row, level),
     }, tx);
   });
@@ -238,7 +230,7 @@ export async function remove(key: OrgLevelKey, id: string, actor: AuthUser, clie
 /** Arborescence complète (listes déroulantes dépendantes, vue d'ensemble). */
 export async function tree(activeOnly: boolean) {
   const status = activeOnly ? ('ACTIF' as const) : undefined;
-  const base = { select: { id: true, code: true, name: true, status: true }, orderBy: { name: 'asc' as const } };
+  const base = { select: { id: true, name: true, status: true }, orderBy: { name: 'asc' as const } };
   return prisma.department.findMany({
     where: { status },
     ...base,

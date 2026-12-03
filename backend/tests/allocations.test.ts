@@ -25,7 +25,7 @@ const article = async (budget: 'INVESTISSEMENT' | 'EXPLOITATION', stock = 50) =>
     initialStock: stock, minThreshold: 0, criticalThreshold: 0, budget,
   });
   expect(r.status).toBe(201);
-  return r.body.data as { id: string; code: string };
+  return r.body.data as { id: string; designation: string };
 };
 const plan = (token: string, body: object) => request(app).post('/api/allocations').set(bearer(token)).send(body);
 const exit = (articleId: string, quantity: number, date?: string) =>

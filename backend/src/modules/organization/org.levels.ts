@@ -31,7 +31,7 @@ export interface OrgLevel {
   ancestorWhere: (f: OrgFilters) => object;
 }
 
-const dep = { select: { id: true, code: true, name: true } } as const;
+const dep = { select: { id: true, name: true } } as const;
 
 export const ORG_LEVELS: Record<OrgLevelKey, OrgLevel> = {
   department: {
@@ -52,7 +52,7 @@ export const ORG_LEVELS: Record<OrgLevelKey, OrgLevel> = {
     parent: { field: 'unitId', level: 'unit' },
     counts: { beneficiaries: 'bénéficiaire(s)', movements: 'mouvement(s)' },
     include: {
-      unit: { select: { id: true, code: true, name: true, department: dep } },
+      unit: { select: { id: true, name: true, department: dep } },
     },
     ancestorWhere: (f) =>
       ({

@@ -42,8 +42,8 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 const rate = (done: number, planned: number) => (planned > 0 ? round1((Math.min(done, planned) * 100) / planned) : null);
 
 const planInclude = {
-  article: { select: { id: true, code: true, designation: true, budget: true, status: true, unitOfMeasure: { select: { abbreviation: true } } } },
-  department: { select: { id: true, code: true, name: true } },
+  article: { select: { id: true, designation: true, budget: true, status: true, unitOfMeasure: { select: { abbreviation: true } } } },
+  department: { select: { id: true, name: true } },
 } satisfies Prisma.AllocationPlanInclude;
 type PlanRow = Prisma.AllocationPlanGetPayload<{ include: typeof planInclude }>;
 
@@ -99,7 +99,7 @@ export async function allocationIndicator(q: z.infer<typeof allocationQuery>) {
     const fait = d?.quantity ?? 0;
     return {
       id: p.id, year: p.year, observation: p.observation,
-      articleId: p.articleId, code: p.article.code, designation: p.article.designation, unit: p.article.unitOfMeasure.abbreviation,
+      articleId: p.articleId, designation: p.article.designation, unit: p.article.unitOfMeasure.abbreviation,
       budget: p.article.budget, articleActive: p.article.status === 'ACTIF',
       departmentId: p.departmentId, department: p.department.name,
       planned: p.quantity, done: fait, vouchers: d?.vouchers ?? 0,
@@ -111,13 +111,13 @@ export async function allocationIndicator(q: z.infer<typeof allocationQuery>) {
   // Hors plan : sorties vers un département d'un article qui n'y était pas prévu
   const outIds = exits.filter((e) => !planned.has(key(e.article_id, e.department_id)));
   const [outArticles, outDepartments] = await Promise.all([
-    prisma.article.findMany({ where: { id: { in: [...new Set(outIds.map((e) => e.article_id))] } }, select: { id: true, code: true, designation: true, unitOfMeasure: { select: { abbreviation: true } } } }),
+    prisma.article.findMany({ where: { id: { in: [...new Set(outIds.map((e) => e.article_id))] } }, select: { id: true, designation: true, unitOfMeasure: { select: { abbreviation: true } } } }),
     prisma.department.findMany({ where: { id: { in: [...new Set(outIds.map((e) => e.department_id))] } }, select: { id: true, name: true } }),
   ]);
   const outOfPlan = outIds.map((e) => {
     const a = outArticles.find((x) => x.id === e.article_id)!;
     return {
-      articleId: a.id, code: a.code, designation: a.designation, unit: a.unitOfMeasure.abbreviation,
+      articleId: a.id, designation: a.designation, unit: a.unitOfMeasure.abbreviation,
       departmentId: e.department_id, department: outDepartments.find((x) => x.id === e.department_id)?.name ?? '',
       done: Number(e.quantity), vouchers: Number(e.vouchers),
     };
@@ -153,7 +153,7 @@ export async function allocationIndicator(q: z.infer<typeof allocationQuery>) {
 // ---------------------------------------------------------------------------
 // Saisie du plan (tracée dans l'audit)
 // ---------------------------------------------------------------------------
-const label = (p: PlanRow) => `${p.article.code} - ${p.article.designation} pour ${p.department.name} (exercice ${p.year})`;
+const label = (p: PlanRow) => `${p.article.designation} pour ${p.department.name} (exercice ${p.year})`;
 
 export async function createAllocation(input: z.infer<typeof createAllocationSchema>, actor: AuthUser, client: ClientInfo) {
   const [article, department] = await Promise.all([
@@ -163,12 +163,12 @@ export async function createAllocation(input: z.infer<typeof createAllocationSch
   if (!article) throw AppError.badRequest('Article introuvable');
   assertBudget(actor, article.budget);
   await assertOpenYear(input.year, "la modification du plan d'affectation");
-  if (article.status !== 'ACTIF') throw AppError.badRequest(`L'article ${article.code} est désactivé`);
+  if (article.status !== 'ACTIF') throw AppError.badRequest(`L'article ${article.designation} est désactivé`);
   if (!department) throw AppError.badRequest('Département introuvable');
   if (department.status !== 'ACTIF') throw AppError.badRequest(`Le département « ${department.name} » est désactivé`);
   const exists = await prisma.allocationPlan.findUnique({ where: { year_articleId_departmentId: { year: input.year, articleId: article.id, departmentId: department.id } } });
   if (exists) {
-    throw AppError.conflict(`${article.code} est déjà prévu pour ${department.name} en ${input.year} (${exists.quantity}) : modifiez la quantité de cette ligne`);
+    throw AppError.conflict(`${article.designation} est déjà prévu pour ${department.name} en ${input.year} (${exists.quantity}) : modifiez la quantité de cette ligne`);
   }
   return prisma.$transaction(async (tx) => {
     const created = await tx.allocationPlan.create({
@@ -179,7 +179,7 @@ export async function createAllocation(input: z.infer<typeof createAllocationSch
       actor, client, action: 'CREATION', category: 'AFFECTATION',
       description: `Affectation prévue : ${created.quantity} ${created.article.unitOfMeasure.abbreviation} de ${label(created)}`,
       entityType: 'AllocationPlan', entityId: created.id, articleId: created.articleId,
-      newData: { year: created.year, article: created.article.code, department: created.department.name, quantity: created.quantity },
+      newData: { year: created.year, article: created.article.designation, department: created.department.name, quantity: created.quantity },
     }, tx);
     return created;
   });
@@ -219,7 +219,7 @@ export async function deleteAllocation(id: string, actor: AuthUser, client: Clie
       actor, client, action: 'SUPPRESSION', category: 'AFFECTATION',
       description: `Affectation prévue retirée du plan : ${label(before)} (${before.quantity})`,
       entityType: 'AllocationPlan', entityId: id, articleId: before.articleId,
-      oldData: { year: before.year, article: before.article.code, department: before.department.name, quantity: before.quantity },
+      oldData: { year: before.year, article: before.article.designation, department: before.department.name, quantity: before.quantity },
     }, tx);
   });
 }

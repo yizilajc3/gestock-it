@@ -82,7 +82,7 @@ export function ArticleDetailPage() {
       </Button>
       <PageHeader
         title={a.designation}
-        description={`${a.code}${a.reference ? ` · Réf. ${a.reference}` : ''}`}
+        description={a.reference ? `Réf. ${a.reference}` : undefined}
         actions={
           <Can permission="articles.update">
             <Button variant="outline" onClick={() => setEditOpen(true)}><Pencil /> Modifier</Button>
@@ -103,7 +103,7 @@ export function ArticleDetailPage() {
               <Info label="Modèle">{a.model}</Info>
               <Info label="Statut">{a.status === 'ACTIF' ? <Badge className="bg-success/15 text-success">Actif</Badge> : <Badge variant="secondary">Désactivé</Badge>}</Info>
               <Info label="Fournisseur habituel">{a.defaultSupplier?.name}</Info>
-              <Info label="Emplacement">{a.storageLocation ? `${a.storageLocation.name} (${a.storageLocation.code})` : null}</Info>
+              <Info label="Emplacement">{a.storageLocation ? a.storageLocation.name : null}</Info>
               <Info label="Créé le">{`${fmtDate(a.createdAt)}${a.createdBy ? ` par ${a.createdBy.firstName} ${a.createdBy.lastName}` : ''}`}</Info>
               {a.description && <div className="sm:col-span-3"><Info label="Description">{a.description}</Info></div>}
             </dl>

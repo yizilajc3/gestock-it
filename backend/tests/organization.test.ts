@@ -23,9 +23,9 @@ afterAll(() => prisma.$disconnect());
 async function createChain(token = sa) {
   const s = uid();
   const post = (path: string, body: object) => request(app).post(`/api/${path}`).set(bearer(token)).send(body);
-  const dep = (await post('departments', { code: `D${s}`, name: `Département ${s}` })).body.data;
-  const unit = (await post('units', { code: `U${s}`, name: `Unité ${s}`, parentId: dep.id })).body.data;
-  const service = (await post('services', { code: `S${s}`, name: `Service ${s}`, parentId: unit.id })).body.data;
+  const dep = (await post('departments', { name: `Département ${s}` })).body.data;
+  const unit = (await post('units', { name: `Unité ${s}`, parentId: dep.id })).body.data;
+  const service = (await post('services', { name: `Service ${s}`, parentId: unit.id })).body.data;
   return { dep, unit, service, s };
 }
 
@@ -38,24 +38,25 @@ describe('Structure organisationnelle', () => {
     expect(await prisma.auditLog.count({ where: { entityId: { in: [dep.id, unit.id, service.id] }, action: 'CREATION' } })).toBe(3);
   });
 
-  it('normalise le code en majuscules et refuse les doublons', async () => {
+  it('identifie chaque élément par son nom, sans code, et refuse les doublons', async () => {
     const s = uid();
-    const res = await request(app).post('/api/departments').set(bearer(sa)).send({ code: `dep-${s}`, name: `Dép ${s}` });
+    const res = await request(app).post('/api/departments').set(bearer(sa)).send({ name: `Dép ${s}` });
     expect(res.status).toBe(201);
-    expect(res.body.data.code).toBe(`DEP-${s}`);
-    const dupCode = await request(app).post('/api/departments').set(bearer(sa)).send({ code: `DEP-${s}`, name: 'Autre nom' });
-    expect(dupCode.status).toBe(409);
-    const dupName = await request(app).post('/api/departments').set(bearer(sa)).send({ code: `X${s}`, name: `dép ${s}` });
+    expect(res.body.data.code).toBeUndefined();
+    const dupName = await request(app).post('/api/departments').set(bearer(sa)).send({ name: `dép ${s}` });
     expect(dupName.status).toBe(409);
-    const badCode = await request(app).post('/api/departments').set(bearer(sa)).send({ code: 'avec espace', name: 'Y' });
-    expect(badCode.status).toBe(400);
+    // Même nom d'unité accepté dans un autre département, refusé dans le même
+    const other = (await request(app).post('/api/departments').set(bearer(sa)).send({ name: `Autre ${s}` })).body.data;
+    expect((await request(app).post('/api/units').set(bearer(sa)).send({ name: `Unité ${s}`, parentId: res.body.data.id })).status).toBe(201);
+    expect((await request(app).post('/api/units').set(bearer(sa)).send({ name: `Unité ${s}`, parentId: other.id })).status).toBe(201);
+    expect((await request(app).post('/api/units').set(bearer(sa)).send({ name: `unité ${s}`, parentId: res.body.data.id })).status).toBe(409);
   });
 
   it('exige un parent existant et actif', async () => {
-    expect((await request(app).post('/api/units').set(bearer(sa)).send({ code: `N${uid()}`, name: 'Sans parent' })).status).toBe(400);
+    expect((await request(app).post('/api/units').set(bearer(sa)).send({ name: 'Sans parent' })).status).toBe(400);
     const { dep } = await createChain();
     await request(app).patch(`/api/departments/${dep.id}/status`).set(bearer(sa)).send({ status: 'INACTIF' });
-    const res = await request(app).post('/api/units').set(bearer(sa)).send({ code: `N${uid()}`, name: 'Sous inactif', parentId: dep.id });
+    const res = await request(app).post('/api/units').set(bearer(sa)).send({ name: 'Sous inactif', parentId: dep.id });
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/désactivé/);
   });
@@ -71,7 +72,7 @@ describe('Structure organisationnelle', () => {
 
   it('modifie sans effacer la description absente du formulaire', async () => {
     const s = uid();
-    const dep = (await request(app).post('/api/departments').set(bearer(sa)).send({ code: `M${s}`, name: `Mod ${s}`, description: 'Garder' })).body.data;
+    const dep = (await request(app).post('/api/departments').set(bearer(sa)).send({ name: `Mod ${s}`, description: 'Garder' })).body.data;
     const res = await request(app).patch(`/api/departments/${dep.id}`).set(bearer(sa)).send({ name: `Renommé ${s}` });
     expect(res.status).toBe(200);
     expect(res.body.data).toMatchObject({ name: `Renommé ${s}`, description: 'Garder' });
@@ -118,7 +119,7 @@ describe('Structure organisationnelle', () => {
   it('GESMAT et Administrateur consultent mais ne modifient pas la structure', async () => {
     for (const token of [gesmat, admin]) {
       expect((await request(app).get('/api/departments').set(bearer(token))).status).toBe(200);
-      expect((await request(app).post('/api/departments').set(bearer(token)).send({ code: `Z${uid()}`, name: 'Pirate' })).status).toBe(403);
+      expect((await request(app).post('/api/departments').set(bearer(token)).send({ name: 'Pirate' })).status).toBe(403);
     }
     const { dep } = await createChain();
     expect((await request(app).delete(`/api/departments/${dep.id}`).set(bearer(gesmat))).status).toBe(403);

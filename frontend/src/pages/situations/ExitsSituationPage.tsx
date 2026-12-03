@@ -18,11 +18,11 @@ import { BudgetPill, Figure, PeriodFields, ViewTabs, currentExercise, fmtInt, fr
 interface OrgRow { id: string; name: string; quantity: number; vouchers: number; articles: number; beneficiaries: number }
 interface ExitsSituation {
   totals: { vouchers: number; lines: number; articles: number; beneficiaries: number; quantity: number };
-  byArticle: { articleId: string; code: string; designation: string; category: string; unit: string; quantity: number; vouchers: number; beneficiaries: number }[];
+  byArticle: { articleId: string; designation: string; category: string; unit: string; quantity: number; vouchers: number; beneficiaries: number }[];
   byDepartment: OrgRow[];
   byService: OrgRow[];
   byBeneficiary: { beneficiaryId: string; matricule: string; name: string; service: string; quantity: number; vouchers: number; articles: number }[];
-  lines: { movementId: string; number: string; date: string; beneficiary: string; matricule: string; department: string; service: string; articleId: string; code: string; designation: string; unit: string; quantity: number; reason: string }[];
+  lines: { movementId: string; number: string; date: string; beneficiary: string; matricule: string; department: string; service: string; articleId: string; designation: string; unit: string; quantity: number; reason: string }[];
   truncated: boolean;
 }
 
@@ -168,7 +168,7 @@ export function ExitsSituationPage() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
-                  <TableHead className="pl-4">Code</TableHead><TableHead>Article</TableHead><TableHead>Catégorie</TableHead><TableHead>Unité</TableHead>
+                  <TableHead className="pl-4">Article</TableHead><TableHead>Catégorie</TableHead><TableHead>Unité</TableHead>
                   <TableHead className="text-right">Quantité sortie</TableHead><TableHead className="text-right">Bons</TableHead>
                   <TableHead className="pr-4 text-right">Bénéficiaires</TableHead>
                 </TableRow>
@@ -176,8 +176,7 @@ export function ExitsSituationPage() {
               <TableBody>
                 {data.byArticle.map((r) => (
                   <TableRow key={r.articleId}>
-                    <TableCell className="pl-4 font-mono text-xs"><Link to={`/situations/fiche-stock/${r.articleId}`} className="hover:underline">{r.code}</Link></TableCell>
-                    <TableCell className="font-medium">{r.designation}</TableCell>
+                    <TableCell className="pl-4 font-medium"><Link to={`/situations/fiche-stock/${r.articleId}`} className="hover:underline">{r.designation}</Link></TableCell>
                     <TableCell className="text-sm text-muted-foreground">{r.category}</TableCell>
                     <TableCell className="text-sm">{r.unit}</TableCell>
                     <TableCell className="text-right text-destructive tabular-nums">−{fmtInt(r.quantity)}</TableCell>
@@ -185,12 +184,12 @@ export function ExitsSituationPage() {
                     <TableCell className="pr-4 text-right tabular-nums">{r.beneficiaries}</TableCell>
                   </TableRow>
                 ))}
-                {!data.byArticle.length && <Empty colSpan={7} />}
+                {!data.byArticle.length && <Empty colSpan={6} />}
               </TableBody>
               {t && data.byArticle.length > 0 && (
                 <TableFooter>
                   <TableRow className="font-semibold">
-                    <TableCell className="pl-4" colSpan={4}>Total ({t.articles} articles)</TableCell>
+                    <TableCell className="pl-4" colSpan={3}>Total ({t.articles} articles)</TableCell>
                     <TableCell className="text-right text-destructive tabular-nums">−{fmtInt(t.quantity)}</TableCell>
                     <TableCell className="text-right tabular-nums">{t.vouchers}</TableCell>
                     <TableCell className="pr-4 text-right tabular-nums">{t.beneficiaries}</TableCell>
@@ -241,7 +240,7 @@ export function ExitsSituationPage() {
                     <TableCell className="font-mono text-xs"><Link to={`/mouvements/${l.movementId}`} className="hover:underline">{l.number}</Link></TableCell>
                     <TableCell className="text-sm">{l.beneficiary}{l.matricule && <span className="text-xs text-muted-foreground"> ({l.matricule})</span>}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{l.service}</TableCell>
-                    <TableCell><span className="font-mono text-xs text-muted-foreground">{l.code}</span> {l.designation}</TableCell>
+                    <TableCell>{l.designation}</TableCell>
                     <TableCell className="text-right text-destructive tabular-nums">−{fmtInt(l.quantity)} <span className="text-xs text-muted-foreground">{l.unit}</span></TableCell>
                     <TableCell className="max-w-64 truncate pr-4 text-sm text-muted-foreground" title={l.reason}>{l.reason}</TableCell>
                   </TableRow>

@@ -44,7 +44,7 @@ détail du bon, **Bons d'entrée** (accès direct aux PDF).
 Champs : date, bénéficiaire (recherche par matricule, nom, postnom, prénom), motif (liste de motifs
 courants ou saisie libre), observation, lignes (article actif, quantité entière > 0).
 
-- Le **département, la direction, l'unité et le service** sont repris automatiquement de la fiche du
+- Le **département, l'unité et le service** sont repris automatiquement de la fiche du
   bénéficiaire au moment de la sortie (les valeurs éventuellement envoyées par le client sont
   ignorées) et figés sur le bon : les statistiques restent exactes même après une mutation.
 - Un bénéficiaire désactivé, ou rattaché à un élément désactivé, est refusé.

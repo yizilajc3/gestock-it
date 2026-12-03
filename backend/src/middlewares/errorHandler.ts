@@ -47,7 +47,9 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     if (err.code === 'P2002') {
-      res.status(409).json({ success: false, code: 'DOUBLON', message: 'Cette valeur existe déjà (doublon interdit)', details: err.meta });
+      const designation = JSON.stringify(err.meta ?? {}).includes('designation');
+      const message = designation ? 'Un article porte déjà cette désignation dans ce budget' : 'Cette valeur existe déjà (doublon interdit)';
+      res.status(409).json({ success: false, code: 'DOUBLON', message, details: err.meta });
       return;
     }
     if (err.code === 'P2025') {

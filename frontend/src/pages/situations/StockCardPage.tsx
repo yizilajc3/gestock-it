@@ -17,7 +17,7 @@ import { BudgetPill, Figure, PeriodFields, fmtInt, fmtMoney, frDateTime, periodT
 
 interface StockCard {
   article: {
-    id: string; code: string; designation: string; reference: string | null; category: string; unit: string; budget: Budget;
+    id: string; designation: string; reference: string | null; category: string; unit: string; budget: Budget;
     nature: string; status: string; initialStock: number; minThreshold: number; criticalThreshold: number; currentStock: number;
   };
   period: { from: string | null; to: string | null } | null;
@@ -77,7 +77,7 @@ export function StockCardPage() {
 
       <Card className="mb-4 gap-2 p-3 print:hidden">
         <ArticlePicker
-          placeholder={`Choisir un article ${budget === 'INVESTISSEMENT' ? "du budget d'investissement" : "du budget d'exploitation"} (code, désignation, marque)...`}
+          placeholder={`Choisir un article ${budget === 'INVESTISSEMENT' ? "du budget d'investissement" : "du budget d'exploitation"} (désignation, marque)...`}
           onSelect={(art) => navigate(`/situations/fiche-stock/${art.id}`)}
         />
         {id && <PeriodFields from={from} to={to} onChange={(f, t) => setPeriod({ from: f, to: t })} />}
@@ -95,7 +95,6 @@ export function StockCardPage() {
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-sm text-muted-foreground">{a.code}</span>
                 <span className={cn('rounded px-1.5 py-0.5 text-[11px] font-semibold', BUDGET_TONE[a.budget].soft)}>{BUDGET_INFO[a.budget].code}</span>
                 {a.status === 'INACTIF' && <span className="rounded bg-muted px-1.5 py-0.5 text-[11px]">Désactivé</span>}
               </div>

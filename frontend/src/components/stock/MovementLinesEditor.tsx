@@ -76,7 +76,6 @@ export function MovementLinesEditor({ mode, lines, onChange, error, lineErrors =
                 <TableRow key={l.article.id} className={cn(problem && 'bg-destructive/5')}>
                   <TableCell className="pl-3">
                     <div className="text-sm font-medium">{l.article.designation}</div>
-                    <div className="font-mono text-xs text-muted-foreground">{l.article.code}</div>
                     {problem && <div role="alert" className="mt-0.5 flex items-center gap-1 text-xs text-destructive"><TriangleAlert className="size-3" /> {problem}</div>}
                   </TableCell>
                   <TableCell className="text-right text-sm tabular-nums">

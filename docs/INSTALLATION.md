@@ -76,7 +76,7 @@ curl -s http://localhost:8080/api/health
 1. Ouvrir `PUBLIC_URL` et se connecter avec `SUPERADMIN_EMAIL` ; choisir un mot de passe définitif.
 2. **Administration › Paramètres généraux** : nom, adresse et téléphone de l'organisation (imprimés sur les bons et rapports), fuseau horaire, durée d'inactivité.
 3. **Administration › Configuration email** : serveur SMTP, expéditeur, destinataires des alertes, puis « Envoyer un email de test ».
-4. **Organisation** : départements, directions, unités, services, puis bénéficiaires.
+4. **Organisation** : départements, unités, services, puis bénéficiaires.
 5. **Référentiels** : catégories, unités de mesure, marques, fournisseurs, emplacements.
 6. **Articles** : fiches avec stock initial et seuils.
 7. **Administration › Utilisateurs** : comptes GESMAT et Administrateur (mot de passe provisoire à changer à la première connexion).

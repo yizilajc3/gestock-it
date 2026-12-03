@@ -13,12 +13,12 @@ export async function stockFixture(app: Express, saToken: string) {
     if (r.status !== 201) throw new Error(`${path} : ${r.status} ${JSON.stringify(r.body)}`);
     return r.body.data;
   });
-  const category = await post('categories', { code: `C${s}`, name: `Catégorie ${s}` });
+  const category = await post('categories', { name: `Catégorie ${s}` });
   const uom = await post('units-of-measure', { name: `Pièce ${s}`, abbreviation: `p${s}` });
-  const supplier = await post('suppliers', { code: `F${s}`, name: `Fournisseur ${s}` });
-  const dep = await post('departments', { code: `D${s}`, name: `Département ${s}` });
-  const unit = await post('units', { code: `U${s}`, name: `Unité ${s}`, parentId: dep.id });
-  const service = await post('services', { code: `S${s}`, name: `Service ${s}`, parentId: unit.id });
+  const supplier = await post('suppliers', { name: `Fournisseur ${s}` });
+  const dep = await post('departments', { name: `Département ${s}` });
+  const unit = await post('units', { name: `Unité ${s}`, parentId: dep.id });
+  const service = await post('services', { name: `Service ${s}`, parentId: unit.id });
   const beneficiary = await post('beneficiaries', {
     matricule: `M${s}`, lastName: 'KALALA', firstName: 'Jean',
     departmentId: dep.id, unitId: unit.id, serviceId: service.id,

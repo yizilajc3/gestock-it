@@ -3,29 +3,29 @@ import type { MovementType, Prisma, PrismaClient, StockDirection } from '@prisma
 
 const uid = () => randomUUID().slice(0, 8).toUpperCase();
 
-/** Jeu de données minimal et isolé (codes uniques) pour un test. */
+/** Jeu de données minimal et isolé (noms uniques) pour un test. */
 export async function createContext(prisma: PrismaClient) {
   const s = uid();
   const role = await prisma.role.findUniqueOrThrow({ where: { code: 'GESMAT' } });
   const user = await prisma.user.create({
     data: { email: `gesmat-${s}@test.local`, firstName: 'Test', lastName: 'GESMAT', passwordHash: 'x', roleId: role.id },
   });
-  const department = await prisma.department.create({ data: { code: `DEP-${s}`, name: `Département ${s}` } });
-  const unit = await prisma.unit.create({ data: { code: `UNI-${s}`, name: `Unité ${s}`, departmentId: department.id } });
-  const service = await prisma.service.create({ data: { code: `SRV-${s}`, name: `Service ${s}`, unitId: unit.id } });
+  const department = await prisma.department.create({ data: { name: `Département ${s}` } });
+  const unit = await prisma.unit.create({ data: { name: `Unité ${s}`, departmentId: department.id } });
+  const service = await prisma.service.create({ data: { name: `Service ${s}`, unitId: unit.id } });
   const beneficiary = await prisma.beneficiary.create({
     data: {
       matricule: `M-${s}`, lastName: 'NOM', firstName: 'Prénom',
       departmentId: department.id, unitId: unit.id, serviceId: service.id,
     },
   });
-  const category = await prisma.category.create({ data: { code: `CAT-${s}`, name: `Catégorie ${s}` } });
+  const category = await prisma.category.create({ data: { name: `Catégorie ${s}` } });
   const uom = await prisma.unitOfMeasure.create({ data: { name: `Unité ${s}`, abbreviation: `u${s}` } });
 
   async function article(initialStock: number) {
     return prisma.article.create({
       data: {
-        code: `ART-${uid()}`, designation: 'Article de test', categoryId: category.id,
+        designation: `Article de test ${uid()}`, categoryId: category.id,
         unitOfMeasureId: uom.id, initialStock, minThreshold: 2, criticalThreshold: 1,
       },
     });

@@ -23,7 +23,6 @@ const qty = (label: string) =>
 
 const schema = z
   .object({
-    code: z.string().trim().max(30).regex(/^([A-Za-z0-9][A-Za-z0-9_-]*)?$/, 'Lettres, chiffres, tirets et soulignés uniquement'),
     designation: z.string().trim().min(1, 'La désignation est requise').max(200),
     reference: z.string().trim().max(100),
     model: z.string().trim().max(100),
@@ -90,7 +89,7 @@ export function ArticleFormDialog({ open, onOpenChange, article, onSaved }: Prop
     if (!open) return;
     const a = article;
     reset({
-      code: a?.code ?? '', designation: a?.designation ?? '', reference: a?.reference ?? '', model: a?.model ?? '',
+      designation: a?.designation ?? '', reference: a?.reference ?? '', model: a?.model ?? '',
       description: a?.description ?? '', categoryId: a?.categoryId ?? '', nature: a?.nature ?? 'CONSOMMABLE', budget: a?.budget ?? currentBudget,
       brandId: a?.brandId ?? '', unitOfMeasureId: a?.unitOfMeasureId ?? '', defaultSupplierId: a?.defaultSupplierId ?? '',
       storageLocationId: a?.storageLocationId ?? '', initialStock: a?.initialStock ?? 0,
@@ -117,7 +116,6 @@ export function ArticleFormDialog({ open, onOpenChange, article, onSaved }: Prop
   const onSubmit = handleSubmit(async (v) => {
     const body = {
       ...v,
-      code: v.code ? v.code.toUpperCase() : undefined,
       brandId: v.brandId || null,
       defaultSupplierId: v.defaultSupplierId || null,
       storageLocationId: v.storageLocationId || null,
@@ -128,7 +126,7 @@ export function ArticleFormDialog({ open, onOpenChange, article, onSaved }: Prop
       const { data } = editing
         ? await api.patch<{ data: Article }>(`/articles/${article!.id}`, body)
         : await api.post<{ data: Article }>('/articles', body);
-      toast.success(editing ? 'Article modifié' : `Article ${data.data.code} créé`);
+      toast.success(editing ? 'Article modifié' : `Article ${data.data.designation} créé`);
       onSaved(data.data);
       onOpenChange(false);
     } catch (e) {
@@ -140,17 +138,14 @@ export function ArticleFormDialog({ open, onOpenChange, article, onSaved }: Prop
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>{editing ? `Modifier l'article ${article!.code}` : 'Nouvel article'}</DialogTitle>
+          <DialogTitle>{editing ? `Modifier l'article ${article!.designation}` : 'Nouvel article'}</DialogTitle>
           <DialogDescription>Les champs marqués * sont obligatoires. Chaque modification est tracée.</DialogDescription>
         </DialogHeader>
 
         <form id="article-form" onSubmit={onSubmit} className="space-y-5" noValidate>
           <section className="grid gap-4 sm:grid-cols-3">
-            <FormField id="code" label="Code article" error={errors.code?.message} hint={editing ? undefined : 'Vide = attribué automatiquement (ART-0001...)'}>
-              <Input id="code" className="uppercase" placeholder="Automatique" aria-invalid={!!errors.code} {...register('code')} />
-            </FormField>
-            <div className="sm:col-span-2">
-              <FormField id="designation" label="Désignation" required error={errors.designation?.message}>
+            <div className="sm:col-span-3">
+              <FormField id="designation" label="Désignation" required error={errors.designation?.message} hint="Elle identifie l'article : deux articles d'un même budget ne peuvent pas porter la même.">
                 <Input id="designation" placeholder="Ex. Toner HP 85A" aria-invalid={!!errors.designation} {...register('designation')} />
               </FormField>
             </div>
@@ -235,7 +230,7 @@ export function ArticleFormDialog({ open, onOpenChange, article, onSaved }: Prop
             </FormField>
             <FormField id="storageLocationId" label="Emplacement de stockage">
               <RefSelect control={control} name="storageLocationId" placeholder="Aucun" optional
-                items={withCurrent(options?.storageLocations, article?.storageLocation, (l) => `${l.name} (${l.code})`)} />
+                items={withCurrent(options?.storageLocations, article?.storageLocation, (l) => l.name)} />
             </FormField>
           </section>
 

@@ -89,7 +89,6 @@ exportRoute('/stock-state', ['stock.view'], async (req, res) => {
     title: year ? `Situation du stock - exercice ${year}` : 'Situation du stock',
     subtitle,
     columns: [
-      { header: 'Code', key: 'code', width: 12 },
       { header: 'Désignation', key: 'designation', width: 34 },
       { header: 'Catégorie', key: 'category', width: 22 },
       { header: 'Unité', key: 'unit', width: 8 },
@@ -111,13 +110,13 @@ exportRoute('/stock-state', ['stock.view'], async (req, res) => {
     ],
     rows: result.data.map((r) => ({
       cost: r.unitCost, value: r.stockValue,
-      code: r.code, designation: r.designation, category: r.categoryName, unit: r.unit,
+      designation: r.designation, category: r.categoryName, unit: r.unit,
       initial: withPeriod ? r.openingStock : r.initialStock, entries: r.totalEntries, exits: r.totalExits,
       adjustments: r.totalAdjustments, available: r.availableStock, remainder: r.periodRemainder, carry: r.carryOverLeft,
       min: r.minThreshold, state: STATE_LABELS[r.stockState],
     })),
     totals: {
-      code: 'TOTAL', designation: `${result.meta.total} article(s)`, initial: withPeriod ? t.openingStock : t.initialStock,
+      designation: `TOTAL : ${result.meta.total} article(s)`, initial: withPeriod ? t.openingStock : t.initialStock,
       entries: t.totalEntries, exits: t.totalExits, adjustments: t.totalAdjustments, available: t.availableStock,
       remainder: t.periodRemainder, carry: t.carryOverLeft, value: t.stockValue,
     },
@@ -142,7 +141,7 @@ exportRoute('/movements', ['movements.view'], async (req, res) => {
   const rows = movements.flatMap((m) => m.items.map((i) => ({
     number: m.number, date: m.movementDate, type: TYPE_LABELS[m.type], status: m.status === 'VALIDE' ? 'Validé' : 'Annulé',
     party: m.type === 'ENTREE' ? m.supplier?.name ?? RETURN_LABEL : m.type === 'SORTIE' ? exitDestination(m) : m.reason,
-    service: m.service?.name ?? '', code: i.article.code, designation: i.article.designation,
+    service: m.service?.name ?? '', designation: i.article.designation,
     quantity: i.direction === 'ENTRANT' ? i.quantity : -i.quantity, unit: i.article.unitOfMeasure.abbreviation,
     price: i.unitPrice !== null ? Number(i.unitPrice) : null, before: i.stockBefore, after: i.stockAfter,
     user: `${m.createdBy.firstName} ${m.createdBy.lastName}`,
@@ -166,7 +165,6 @@ exportRoute('/movements', ['movements.view'], async (req, res) => {
       { header: 'Statut', key: 'status', width: 8 },
       { header: 'Fournisseur / bénéficiaire / motif', key: 'party', width: 30 },
       { header: 'Service', key: 'service', width: 20 },
-      { header: 'Code', key: 'code', width: 11 },
       { header: 'Article', key: 'designation', width: 28 },
       { header: 'Quantité', key: 'quantity', width: 9, type: 'int' },
       { header: 'Unité', key: 'unit', width: 7 },
@@ -206,7 +204,7 @@ exportRoute('/audit', ['audit.view'], async (req, res) => {
       { header: 'Action', key: 'action', width: 18 },
       { header: 'Type', key: 'category', width: 14 },
       { header: 'Description', key: 'description', width: 50 },
-      { header: 'Article', key: 'article', width: 12 },
+      { header: 'Article', key: 'article', width: 30 },
       { header: 'Avant', key: 'before', width: 8, type: 'int' },
       { header: 'Après', key: 'after', width: 8, type: 'int' },
       { header: 'Référence', key: 'ref', width: 15 },
@@ -216,7 +214,7 @@ exportRoute('/audit', ['audit.view'], async (req, res) => {
     rows: logs.map((l) => ({
       date: l.createdAt, user: l.userName ?? l.userEmail ?? 'Système', role: l.userRole ? AUDIT_ROLES[l.userRole] ?? l.userRole : '',
       action: ACTION_LABELS[l.action], category: CATEGORY_LABELS[l.category],
-      description: l.description, article: l.article?.code ?? '', before: l.quantityBefore, after: l.quantityAfter,
+      description: l.description, article: l.article?.designation ?? '', before: l.quantityBefore, after: l.quantityAfter,
       ref: l.movementRef ?? '', reason: l.reason ?? '', ip: l.ipAddress ?? '',
     })),
   }],
@@ -248,8 +246,7 @@ exportRoute('/consumption', ['statistics.view'], async (req, res) => {
     {
       name: 'Articles', title: 'Articles les plus consommés', subtitle,
       columns: [
-        { header: 'Rang', key: 'rank', width: 6, type: 'int' }, { header: 'Code', key: 'code', width: 12 },
-        { header: 'Article', key: 'designation', width: 36 }, { header: 'Unité', key: 'unit', width: 8 },
+        { header: 'Rang', key: 'rank', width: 6, type: 'int' }, { header: 'Article', key: 'designation', width: 36 }, { header: 'Unité', key: 'unit', width: 8 },
         { header: 'Quantité sortie', key: 'quantity', width: 14, type: 'int' }, { header: 'Nombre de sorties', key: 'movements', width: 16, type: 'int' },
         { header: 'Bénéficiaires', key: 'beneficiaries', width: 14, type: 'int' },
       ],
@@ -269,7 +266,7 @@ exportRoute('/consumption', ['statistics.view'], async (req, res) => {
     {
       name: 'Forte hausse', title: 'Consommables en forte hausse', subtitle,
       columns: [
-        { header: 'Code', key: 'code', width: 12 }, { header: 'Article', key: 'designation', width: 34 },
+        { header: 'Article', key: 'designation', width: 34 },
         { header: 'Période précédente', key: 'previousQuantity', width: 16, type: 'int' }, { header: 'Période', key: 'currentQuantity', width: 10, type: 'int' },
         { header: 'Évolution', key: 'evolution', width: 14 }, { header: 'Disponible', key: 'available', width: 11, type: 'int' },
         { header: 'Couverture (jours)', key: 'coverageDays', width: 16, type: 'int' },
@@ -313,13 +310,13 @@ exportRoute('/situations/entries', ['stock.view'], async (req, res) => {
     {
       name: 'Par article', title: 'Situation des entrées par article', subtitle,
       columns: [
-        { header: 'Code', key: 'code', width: 12 }, { header: 'Article', key: 'designation', width: 34 },
+        { header: 'Article', key: 'designation', width: 34 },
         { header: 'Catégorie', key: 'category', width: 20 }, { header: 'Unité', key: 'unit', width: 8 },
         { header: 'Quantité reçue', key: 'quantity', width: 14, type: 'int' }, { header: 'Bons', key: 'vouchers', width: 8, type: 'int' },
         { header: 'Prix moyen', key: 'averagePrice', width: 12, type: 'money' }, { header: 'Montant', key: 'amount', width: 14, type: 'money' },
       ],
       rows: s.byArticle,
-      totals: { code: 'TOTAL', designation: `${t.articles} article(s)`, quantity: t.quantity, vouchers: t.vouchers, amount: t.amount },
+      totals: { designation: `TOTAL : ${t.articles} article(s)`, quantity: t.quantity, vouchers: t.vouchers, amount: t.amount },
     },
     {
       name: 'Par fournisseur', title: 'Situation des entrées par fournisseur', subtitle,
@@ -336,7 +333,7 @@ exportRoute('/situations/entries', ['stock.view'], async (req, res) => {
       columns: [
         { header: 'Date', key: 'date', width: 15, type: 'datetime' }, { header: 'N° de bon', key: 'number', width: 17 },
         { header: 'Fournisseur', key: 'supplier', width: 24 }, { header: 'Facture', key: 'invoice', width: 14 },
-        { header: 'Code', key: 'code', width: 11 }, { header: 'Article', key: 'designation', width: 30 },
+        { header: 'Article', key: 'designation', width: 30 },
         { header: 'Quantité', key: 'quantity', width: 9, type: 'int' }, { header: 'Unité', key: 'unit', width: 7 },
         { header: 'P.U.', key: 'unitPrice', width: 11, type: 'money' }, { header: 'Montant', key: 'amount', width: 13, type: 'money' },
       ],
@@ -360,13 +357,13 @@ exportRoute('/situations/exits', ['stock.view'], async (req, res) => {
     {
       name: 'Par article', title: 'Situation des sorties par article', subtitle,
       columns: [
-        { header: 'Code', key: 'code', width: 12 }, { header: 'Article', key: 'designation', width: 34 },
+        { header: 'Article', key: 'designation', width: 34 },
         { header: 'Catégorie', key: 'category', width: 20 }, { header: 'Unité', key: 'unit', width: 8 },
         { header: 'Quantité sortie', key: 'quantity', width: 14, type: 'int' }, { header: 'Bons', key: 'vouchers', width: 8, type: 'int' },
         { header: 'Bénéficiaires', key: 'beneficiaries', width: 13, type: 'int' },
       ],
       rows: s.byArticle,
-      totals: { code: 'TOTAL', designation: `${t.articles} article(s)`, quantity: t.quantity, vouchers: t.vouchers, beneficiaries: t.beneficiaries },
+      totals: { designation: `TOTAL : ${t.articles} article(s)`, quantity: t.quantity, vouchers: t.vouchers, beneficiaries: t.beneficiaries },
     },
     { name: 'Par département', title: 'Situation des sorties par département', subtitle, columns: orgColumns('Département'), rows: s.byDepartment, totals: { name: 'TOTAL', quantity: t.quantity, vouchers: t.vouchers } },
     { name: 'Par service', title: 'Situation des sorties par service', subtitle, columns: orgColumns('Service'), rows: s.byService, totals: { name: 'TOTAL', quantity: t.quantity, vouchers: t.vouchers } },
@@ -386,7 +383,7 @@ exportRoute('/situations/exits', ['stock.view'], async (req, res) => {
         { header: 'Date', key: 'date', width: 15, type: 'datetime' }, { header: 'N° de bon', key: 'number', width: 17 },
         { header: 'Bénéficiaire', key: 'beneficiary', width: 26 }, { header: 'Matricule', key: 'matricule', width: 11 },
         { header: 'Département', key: 'department', width: 22 }, { header: 'Service', key: 'service', width: 22 },
-        { header: 'Code', key: 'code', width: 11 }, { header: 'Article', key: 'designation', width: 28 },
+        { header: 'Article', key: 'designation', width: 28 },
         { header: 'Quantité', key: 'quantity', width: 9, type: 'int' }, { header: 'Unité', key: 'unit', width: 7 },
         { header: 'Motif', key: 'reason', width: 26 },
       ],
@@ -396,12 +393,16 @@ exportRoute('/situations/exits', ['stock.view'], async (req, res) => {
   ], await situationFile('situation-des-sorties', q.budget, q.from, q.to), `situation des sorties (${lower(subtitle)})`, false);
 });
 
+/** Nom de fichier lisible tiré d'une désignation (sans accents ni espaces). */
+const slug = (s: string) =>
+  s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'article';
+
 exportRoute('/situations/article/:id', ['stock.view'], async (req, res) => {
   const { id } = idParam.parse({ id: req.params.id });
   const q = articleCardQuery.parse(req.query);
   const c = await articleCard(id, q);
   const a = c.article;
-  const subtitle = [`${a.code} - ${a.designation} (${a.unit})`, BUDGET_LABELS[a.budget], period(q.from, q.to) ?? 'depuis la création'].join(', ');
+  const subtitle = [`${a.designation} (${a.unit})`, BUDGET_LABELS[a.budget], period(q.from, q.to) ?? 'depuis la création'].join(', ');
   await send(req, res, [{
     name: 'Fiche de stock',
     title: 'Fiche de stock',
@@ -414,7 +415,7 @@ exportRoute('/situations/article/:id', ['stock.view'], async (req, res) => {
     ],
     rows: [{ party: c.period?.from ? 'Stock au début de la période' : 'Stock initial', balance: c.opening }, ...c.rows],
     totals: { party: 'Stock en fin de période', balance: c.closing },
-  }], await situationFile(`fiche-de-stock-${a.code.toLowerCase()}`, undefined, q.from, q.to), `fiche de stock ${a.code}`, false);
+  }], await situationFile(`fiche-de-stock-${slug(a.designation)}`, undefined, q.from, q.to), `fiche de stock ${a.designation}`, false);
 });
 
 // ---------------------------------------------------------------------------
@@ -442,8 +443,7 @@ exportRoute('/allocations', ['stock.view'], async (req, res) => {
     {
       name: 'Détail', title: 'Détail du plan d’affectation', subtitle: sub,
       columns: [
-        { header: 'Département', key: 'department', width: 28 }, { header: 'Code', key: 'code', width: 11 },
-        { header: 'Article', key: 'designation', width: 32 }, { header: 'Unité', key: 'unit', width: 7 },
+        { header: 'Département', key: 'department', width: 28 }, { header: 'Article', key: 'designation', width: 32 }, { header: 'Unité', key: 'unit', width: 7 },
         { header: 'Prévu', key: 'planned', width: 9, type: 'int' }, { header: 'Fait', key: 'done', width: 9, type: 'int' },
         { header: 'Reste', key: 'remaining', width: 9, type: 'int' }, { header: 'Dépassement', key: 'excess', width: 12, type: 'int' },
         { header: 'Réalisation', key: 'rate', width: 12, align: 'right' }, { header: 'Observation', key: 'observation', width: 24 },
@@ -453,8 +453,7 @@ exportRoute('/allocations', ['stock.view'], async (req, res) => {
     {
       name: 'Hors plan', title: 'Sorties hors plan d’affectation', subtitle: sub,
       columns: [
-        { header: 'Département', key: 'department', width: 30 }, { header: 'Code', key: 'code', width: 11 },
-        { header: 'Article', key: 'designation', width: 34 }, { header: 'Unité', key: 'unit', width: 7 },
+        { header: 'Département', key: 'department', width: 30 }, { header: 'Article', key: 'designation', width: 34 }, { header: 'Unité', key: 'unit', width: 7 },
         { header: 'Quantité sortie', key: 'done', width: 14, type: 'int' }, { header: 'Bons', key: 'vouchers', width: 8, type: 'int' },
       ],
       rows: s.outOfPlan,

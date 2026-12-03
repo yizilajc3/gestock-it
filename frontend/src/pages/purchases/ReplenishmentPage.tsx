@@ -17,7 +17,7 @@ import { OrderFormDialog, type DraftLine } from './PurchaseOrdersPage';
 import { money } from './purchases';
 
 interface Suggestion {
-  articleId: string; code: string; designation: string; unit: string;
+  articleId: string; designation: string; unit: string;
   available: number; minThreshold: number; onOrder: number; planRemaining: number; suggested: number;
   reason: 'RUPTURE' | 'SEUIL' | 'PLAN'; supplier: { id: string; name: string } | null; unitCost: number | null;
 }
@@ -52,7 +52,7 @@ export function ReplenishmentPage() {
     // Une commande par fournisseur : on commande ceux du premier fournisseur sélectionné
     const supplierId = suppliers[0] || undefined;
     const lines = selected.filter((r) => (r.supplier?.id ?? '') === (supplierId ?? ''))
-      .map((r) => ({ article: { id: r.articleId, code: r.code, designation: r.designation, unit: r.unit }, quantity: picked[r.articleId] || String(r.suggested), unitPrice: r.unitCost === null ? '' : String(r.unitCost).replace('.', ',') }));
+      .map((r) => ({ article: { id: r.articleId, designation: r.designation, unit: r.unit }, quantity: picked[r.articleId] || String(r.suggested), unitPrice: r.unitCost === null ? '' : String(r.unitCost).replace('.', ',') }));
     if (suppliers.length > 1) toast.info('Les articles de plusieurs fournisseurs sont sélectionnés : une commande est préparée pour le premier fournisseur.');
     setOrdering({ supplierId, lines });
   }
@@ -88,17 +88,17 @@ export function ReplenishmentPage() {
                     return (
                       <TableRow key={r.articleId} className={cn(on && 'bg-primary/5')}>
                         <TableCell className="pl-4">
-                          <input type="checkbox" className="size-4" aria-label={`Commander ${r.code}`} checked={on}
+                          <input type="checkbox" className="size-4" aria-label={`Commander ${r.designation}`} checked={on}
                             onChange={() => setPicked((p) => { const n = { ...p }; if (on) delete n[r.articleId]; else n[r.articleId] = String(r.suggested); return n; })} />
                         </TableCell>
-                        <TableCell><div className="font-medium">{r.designation}</div><div className="font-mono text-xs text-muted-foreground">{r.code}</div></TableCell>
+                        <TableCell><div className="font-medium">{r.designation}</div></TableCell>
                         <TableCell className={cn('text-sm', REASONS[r.reason].cls)}>{REASONS[r.reason].label}</TableCell>
                         <TableCell className="text-right tabular-nums">{r.available} <span className="text-xs text-muted-foreground">{r.unit}</span></TableCell>
                         <TableCell className="text-right tabular-nums text-muted-foreground">{r.minThreshold}</TableCell>
                         <TableCell className="text-right tabular-nums">{r.planRemaining || '—'}</TableCell>
                         <TableCell className="text-right tabular-nums">{r.onOrder || '—'}</TableCell>
                         <TableCell>
-                          <Input aria-label={`Quantité à commander ${r.code}`} inputMode="numeric" value={on ? picked[r.articleId] : String(r.suggested)} disabled={!on}
+                          <Input aria-label={`Quantité à commander ${r.designation}`} inputMode="numeric" value={on ? picked[r.articleId] : String(r.suggested)} disabled={!on}
                             onChange={(e) => setPicked((p) => ({ ...p, [r.articleId]: e.target.value }))} />
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">{r.supplier?.name ?? '—'}</TableCell>

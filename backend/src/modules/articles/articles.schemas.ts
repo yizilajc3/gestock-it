@@ -12,14 +12,6 @@ const nullableUuid = z
   .transform((v) => (v === undefined ? undefined : v || null));
 
 const articleFields = {
-  code: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .max(30, 'Le code ne doit pas dépasser 30 caractères')
-    .regex(/^([A-Z0-9][A-Z0-9_-]*)?$/, 'Le code ne peut contenir que des lettres, chiffres, tirets et soulignés')
-    .optional()
-    .transform((v) => (v ? v : undefined)),
   reference: optionalText(100, 'La référence'),
   designation: z.string().trim().min(1, 'La désignation est requise').max(200, 'La désignation ne doit pas dépasser 200 caractères'),
   description: optionalText(2000, 'La description'),
@@ -69,7 +61,7 @@ export const listArticlesQuery = paginationSchema.extend({
   budget: budgetParam,
   status: z.enum(['ACTIF', 'INACTIF']).optional(),
   stockState: z.enum(STOCK_STATES).optional(),
-  sort: z.enum(['code', 'designation', 'quantity', 'createdAt']).default('designation'),
+  sort: z.enum(['designation', 'quantity', 'createdAt']).default('designation'),
   order: z.enum(['asc', 'desc']).default('asc'),
 });
 

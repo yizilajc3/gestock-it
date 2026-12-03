@@ -13,11 +13,11 @@ import { api, getErrorMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
 interface ReportSummary { id: string; title: string; message: string; triggeredAt: string; emailSentAt: string | null; emailError: string | null }
-interface StockLine { articleId: string; code: string; designation: string; unit: string; available: number; minThreshold: number }
+interface StockLine { articleId: string; designation: string; unit: string; available: number; minThreshold: number }
 interface Report {
   period: { from: string; to: string; days: number };
   totals: { quantity: number; movements: number };
-  topArticles: { code: string; designation: string; unit: string; quantity: number; movements: number }[];
+  topArticles: { designation: string; unit: string; quantity: number; movements: number }[];
   departments: { name: string; quantity: number; movements: number }[];
   lowStock: StockLine[];
   outOfStock: StockLine[];
@@ -137,7 +137,7 @@ export function PeriodicReportsPage() {
             <div className="grid gap-4 xl:grid-cols-2">
               <Card><CardHeader><CardTitle>Articles les plus sortis</CardTitle></CardHeader><CardContent>
                 <SimpleTable headers={[{ label: 'Article' }, { label: 'Quantité', right: true }, { label: 'Bons', right: true }]} empty="Aucune sortie sur la période"
-                  rows={p.topArticles.map((a) => [<span key="a"><span className="font-mono text-xs text-muted-foreground">{a.code}</span> {a.designation}</span>, `${a.quantity} ${a.unit}`, a.movements])} />
+                  rows={p.topArticles.map((a) => [<span key="a">{a.designation}</span>, `${a.quantity} ${a.unit}`, a.movements])} />
               </CardContent></Card>
               <Card><CardHeader><CardTitle>Départements concernés</CardTitle></CardHeader><CardContent>
                 <SimpleTable headers={[{ label: 'Département' }, { label: 'Quantité', right: true }, { label: 'Bons', right: true }]} empty="Aucun"
@@ -145,11 +145,11 @@ export function PeriodicReportsPage() {
               </CardContent></Card>
               <Card><CardHeader><CardTitle className="text-destructive">Articles en rupture ({p.outOfStock.length})</CardTitle></CardHeader><CardContent>
                 <SimpleTable headers={[{ label: 'Article' }, { label: 'Seuil min.', right: true }]} empty="Aucune rupture"
-                  rows={p.outOfStock.map((s) => [`${s.code} - ${s.designation}`, s.minThreshold])} />
+                  rows={p.outOfStock.map((s) => [s.designation, s.minThreshold])} />
               </CardContent></Card>
               <Card><CardHeader><CardTitle>Articles en stock faible ({p.lowStock.length})</CardTitle></CardHeader><CardContent>
                 <SimpleTable headers={[{ label: 'Article' }, { label: 'Disponible', right: true }, { label: 'Seuil min.', right: true }]} empty="Aucun"
-                  rows={p.lowStock.map((s) => [`${s.code} - ${s.designation}`, `${s.available} ${s.unit}`, s.minThreshold])} />
+                  rows={p.lowStock.map((s) => [s.designation, `${s.available} ${s.unit}`, s.minThreshold])} />
               </CardContent></Card>
             </div>
             <Card><CardHeader>
@@ -157,7 +157,7 @@ export function PeriodicReportsPage() {
               <p className="text-sm text-muted-foreground">Quantité conseillée : de quoi revenir au double du seuil minimum, ou couvrir 30 jours au rythme observé si c'est davantage.</p>
             </CardHeader><CardContent>
               <SimpleTable headers={[{ label: 'Article' }, { label: 'Disponible', right: true }, { label: 'Consommé (période)', right: true }, { label: 'Quantité conseillée', right: true }]} empty="Aucun réapprovisionnement nécessaire"
-                rows={p.recommendations.map((s) => [`${s.code} - ${s.designation}`, s.available, s.consumedInPeriod, <strong key="q">{s.suggestedQuantity} {s.unit}</strong>])} />
+                rows={p.recommendations.map((s) => [s.designation, s.available, s.consumedInPeriod, <strong key="q">{s.suggestedQuantity} {s.unit}</strong>])} />
             </CardContent></Card>
           </div>
         )}

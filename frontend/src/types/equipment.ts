@@ -23,7 +23,7 @@ export interface EquipmentAssignment {
   endReason: string | null;
   previousId: string | null;
   nextId: string | null;
-  article: { id: string; code: string; designation: string; budget: Budget; unitOfMeasure: { abbreviation: string }; category: { name: string } };
+  article: { id: string; designation: string; budget: Budget; unitOfMeasure: { abbreviation: string }; category: { name: string } };
   exitMovement: { id: string; number: string; movementDate: string };
   returnMovement: { id: string; number: string; movementDate: string } | null;
   beneficiary: { id: string; matricule: string; lastName: string; middleName: string | null; firstName: string } | null;
@@ -53,7 +53,7 @@ export interface MovementEquipment {
   location: string | null;
   assignedAt: string;
   endedAt: string | null;
-  article: { code: string; designation: string };
+  article: { designation: string };
   beneficiary: { matricule: string; lastName: string; firstName: string } | null;
   department: { name: string };
   service: { name: string } | null;

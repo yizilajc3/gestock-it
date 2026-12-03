@@ -96,7 +96,7 @@ export async function auditWhere(q: z.infer<typeof auditQuery>): Promise<Prisma.
 }
 
 export const auditInclude = {
-  article: { select: { id: true, code: true, designation: true } },
+  article: { select: { id: true, designation: true } },
 } satisfies Prisma.AuditLogInclude;
 
 auditRouter.get('/', requirePermission('audit.view'), async (req, res) => {

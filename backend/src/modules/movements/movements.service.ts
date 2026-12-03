@@ -18,10 +18,10 @@ import { assertOpenDate } from '../settings/exercise';
 import { prepareReceipt } from '../purchases/purchases.service';
 
 const userRef = { select: { id: true, firstName: true, lastName: true, email: true } } as const;
-const orgRef = { select: { id: true, code: true, name: true } } as const;
+const orgRef = { select: { id: true, name: true } } as const;
 
 export const movementInclude = {
-  supplier: { select: { id: true, code: true, name: true, contactPerson: true, phone: true } },
+  supplier: { select: { id: true, name: true, contactPerson: true, phone: true } },
   beneficiary: { select: { id: true, matricule: true, lastName: true, middleName: true, firstName: true, jobTitle: true } },
   department: orgRef,
   unit: orgRef,
@@ -34,7 +34,7 @@ export const movementInclude = {
     include: {
       article: {
         select: {
-          id: true, code: true, designation: true, reference: true, nature: true, budget: true,
+          id: true, designation: true, reference: true, nature: true, budget: true,
           unitOfMeasure: { select: { abbreviation: true, name: true } },
         },
       },
@@ -68,14 +68,14 @@ const present = (m: MovementFull) => ({ ...m, totals: totalsOf(m) });
 async function loadArticles(ids: string[], allowInactive = false) {
   const articles = await prisma.article.findMany({
     where: { id: { in: ids } },
-    select: { id: true, code: true, designation: true, status: true, budget: true },
+    select: { id: true, designation: true, status: true, budget: true },
   });
   const byId = new Map(articles.map((a) => [a.id, a]));
   const missing = ids.filter((id) => !byId.has(id));
   if (missing.length) throw AppError.badRequest(`${missing.length} article(s) introuvable(s)`);
   const inactive = allowInactive ? [] : articles.filter((a) => a.status !== 'ACTIF');
   if (inactive.length) {
-    throw AppError.badRequest(`Article(s) désactivé(s) : ${inactive.map((a) => `${a.code} - ${a.designation}`).join(', ')}`);
+    throw AppError.badRequest(`Article(s) désactivé(s) : ${inactive.map((a) => `${a.designation}`).join(', ')}`);
   }
   return byId;
 }
@@ -84,7 +84,7 @@ async function loadArticles(ids: string[], allowInactive = false) {
  * Budget du bon : tous ses articles doivent relever du même budget, et de celui
  * de l'espace de saisie s'il est indiqué. Message clair listant les articles en cause.
  */
-function movementBudget(articles: Map<string, { code: string; designation: string; budget: Budget }>, requested?: Budget): Budget {
+function movementBudget(articles: Map<string, { designation: string; budget: Budget }>, requested?: Budget): Budget {
   const list = [...articles.values()];
   const budget = requested ?? list[0].budget;
   const others = list.filter((a) => a.budget !== budget);
@@ -94,7 +94,7 @@ function movementBudget(articles: Map<string, { code: string; designation: strin
       400,
       mixed
         ? "Un bon ne peut pas mélanger des articles du budget d'investissement et du budget d'exploitation : faites un bon par budget"
-        : `Article(s) hors ${ofBudget(budget).replace('du ', '')} : ${others.map((a) => `${a.code} - ${a.designation}`).join(', ')}. Saisissez-les dans l'espace de leur budget`,
+        : `Article(s) hors ${ofBudget(budget).replace('du ', '')} : ${others.map((a) => `${a.designation}`).join(', ')}. Saisissez-les dans l'espace de leur budget`,
       'BUDGET_MIXTE',
     );
   }
@@ -158,12 +158,12 @@ async function createMovement(
         .filter((l) => l.direction === 'SORTANT' && (stockOf.get(l.articleId) ?? 0) < l.quantity)
         .map((l) => {
           const a = articles.get(l.articleId)!;
-          return { articleId: a.id, code: a.code, designation: a.designation, disponible: stockOf.get(l.articleId) ?? 0, demande: l.quantity };
+          return { articleId: a.id, designation: a.designation, disponible: stockOf.get(l.articleId) ?? 0, demande: l.quantity };
         });
       if (shortages.length) {
         throw new AppError(
           409,
-          `Stock insuffisant : ${shortages.map((s) => `${s.code} (disponible ${s.disponible}, demandé ${s.demande})`).join(' ; ')}`,
+          `Stock insuffisant : ${shortages.map((s) => `${s.designation} (disponible ${s.disponible}, demandé ${s.demande})`).join(' ; ')}`,
           'STOCK_INSUFFISANT',
           { lignes: shortages },
         );
@@ -193,7 +193,7 @@ async function createMovement(
       for (const item of created.items) {
         await writeAudit({
           actor, client, action: label.action, category: 'MOUVEMENT',
-          description: `${label.name} ${created.number} : ${item.direction === 'ENTRANT' ? '+' : '-'}${item.quantity} ${item.article.unitOfMeasure.abbreviation} - ${item.article.code} ${item.article.designation}`,
+          description: `${label.name} ${created.number} : ${item.direction === 'ENTRANT' ? '+' : '-'}${item.quantity} ${item.article.unitOfMeasure.abbreviation} - ${item.article.designation}`,
           entityType: 'StockMovement', entityId: created.id, articleId: item.articleId,
           quantityBefore: item.stockBefore, quantityAfter: item.stockAfter,
           movementRef: created.number, reason: created.reason ?? undefined,
@@ -299,7 +299,7 @@ export async function getMovement(id: string, type?: MovementType) {
     orderBy: [{ article: { designation: 'asc' } }, { inventoryNumber: 'asc' }, { serialNumber: 'asc' }],
     select: {
       id: true, status: true, serialNumber: true, inventoryNumber: true, target: true, location: true, assignedAt: true, endedAt: true,
-      article: { select: { code: true, designation: true } },
+      article: { select: { designation: true } },
       beneficiary: { select: { matricule: true, lastName: true, firstName: true } },
       department: { select: { name: true } },
       service: { select: { name: true } },
@@ -331,8 +331,7 @@ export async function movementWhere(q: Omit<z.infer<typeof listMovementsQuery>, 
           { beneficiary: { lastName: { contains: q.search } } },
           { beneficiary: { matricule: { contains: q.search } } },
           { items: { some: { article: { designation: { contains: q.search } } } } },
-          { items: { some: { article: { code: { contains: q.search } } } } },
-        ]
+          ]
       : undefined,
   };
 }
@@ -365,14 +364,14 @@ export async function cancelMovement(id: string, reason: string, actor: AuthUser
       where: { id },
       data: { status: 'ANNULE', cancelledAt: new Date(), cancelledById: actor.id, cancelReason: reason },
     });
-    const items = await tx.stockMovementItem.findMany({ where: { movementId: id }, include: { article: { select: { code: true, designation: true } } } });
+    const items = await tx.stockMovementItem.findMany({ where: { movementId: id }, include: { article: { select: { designation: true } } } });
     const balances = await tx.stockBalance.findMany({ where: { articleId: { in: items.map((i) => i.articleId) } } });
     for (const item of items) {
       const after = balances.find((b) => b.articleId === item.articleId)!.quantity;
       const delta = item.direction === 'ENTRANT' ? -item.quantity : item.quantity;
       await writeAudit({
         actor, client, action: 'ANNULATION', category: 'MOUVEMENT', reason,
-        description: `Annulation ${m.number} : ${delta > 0 ? '+' : ''}${delta} - ${item.article.code} ${item.article.designation}`,
+        description: `Annulation ${m.number} : ${delta > 0 ? '+' : ''}${delta} - ${item.article.designation}`,
         entityType: 'StockMovement', entityId: id, articleId: item.articleId,
         quantityBefore: after - delta, quantityAfter: after, movementRef: m.number,
       }, tx);

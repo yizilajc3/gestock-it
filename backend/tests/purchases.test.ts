@@ -23,7 +23,7 @@ const article = async (stock = 0, min = 0) =>
   (await request(app).post('/api/articles').set(bearer(sa)).send({
     designation: `Achat ${fx.s} ${Math.random().toString(36).slice(2, 7)}`, categoryId: fx.category.id, unitOfMeasureId: fx.uom.id,
     initialStock: stock, minThreshold: min, criticalThreshold: 0, budget: 'EXPLOITATION', defaultSupplierId: fx.supplier.id,
-  })).body.data as { id: string; code: string };
+  })).body.data as { id: string; designation: string };
 const order = (lines: object[]) => request(app).post('/api/purchase-orders').set(bearer(gesmat)).send({ supplierId: fx.supplier.id, reference: `DA-${fx.s}`, lines });
 const receive = (orderId: string, lines: object[], supplierId = fx.supplier.id) =>
   request(app).post('/api/entries').set(bearer(gesmat)).send({ supplierId, purchaseOrderId: orderId, lines });
@@ -50,7 +50,7 @@ describe('Commandes fournisseurs', () => {
     expect((await receive(o.body.data.id, [{ articleId: a.id, quantity: 5 }])).body.code).toBe('RECEPTION_NON_CONFORME');
     const c = await article();
     expect((await receive(o.body.data.id, [{ articleId: c.id, quantity: 1 }])).status).toBe(400);
-    const other = (await request(app).post('/api/suppliers').set(bearer(sa)).send({ code: `FA${fx.s}`, name: `Autre achat ${fx.s}` })).body.data;
+    const other = (await request(app).post('/api/suppliers').set(bearer(sa)).send({ name: `Autre achat ${fx.s}` })).body.data;
     expect((await receive(o.body.data.id, [{ articleId: a.id, quantity: 1 }], other.id)).status).toBe(400);
 
     // Solde de la livraison : commande reçue

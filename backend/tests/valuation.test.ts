@@ -22,7 +22,7 @@ const article = async (initialStock: number, initialUnitCost?: number) =>
   (await request(app).post('/api/articles').set(bearer(sa)).send({
     designation: `Valeur ${fx.s} ${Math.random().toString(36).slice(2, 7)}`, categoryId: fx.category.id, unitOfMeasureId: fx.uom.id,
     initialStock, initialUnitCost, minThreshold: 0, criticalThreshold: 0, budget: 'EXPLOITATION',
-  })).body.data as { id: string; code: string };
+  })).body.data as { id: string; designation: string };
 const entry = (lines: object[], date?: string) => request(app).post('/api/entries').set(bearer(gesmat)).send({ supplierId: fx.supplier.id, movementDate: date, lines });
 
 describe('Valorisation du stock', () => {
@@ -44,12 +44,12 @@ describe('Valorisation du stock', () => {
     const a = await article(10, 4);
     await entry([{ articleId: a.id, quantity: 30, unitPrice: 6 }]);
     await request(app).post('/api/exits').set(bearer(gesmat)).send({ beneficiaryId: fx.beneficiary.id, reason: 'Dotation', lines: [{ articleId: a.id, quantity: 12 }] });
-    const r = await request(app).get('/api/stock/state').query({ search: a.code, budget: 'EXPLOITATION' }).set(bearer(sa));
+    const r = await request(app).get('/api/stock/state').query({ search: a.designation, budget: 'EXPLOITATION' }).set(bearer(sa));
     expect(r.status).toBe(200);
     expect(r.body.data[0]).toMatchObject({ availableStock: 28, unitCost: 5.5, stockValue: 154 });
     // Un article sans aucun prix n'est pas valorisé
     const b = await article(3);
-    const rb = await request(app).get('/api/stock/state').query({ search: b.code, budget: 'EXPLOITATION' }).set(bearer(sa));
+    const rb = await request(app).get('/api/stock/state').query({ search: b.designation, budget: 'EXPLOITATION' }).set(bearer(sa));
     expect(rb.body.data[0]).toMatchObject({ unitCost: null, stockValue: null });
     const dash = await request(app).get('/api/analytics/dashboard').query({ budget: 'EXPLOITATION' }).set(bearer(sa));
     expect(dash.body.data.kpis.stockValue).toBeGreaterThanOrEqual(154);

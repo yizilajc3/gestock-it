@@ -35,7 +35,7 @@ const exit = (articleId: string, quantity: number) =>
 
 describe('Fiche fournisseur', () => {
   it('liste les articles du fournisseur (habituel ou livré) et ses livraisons, par espace', async () => {
-    const other = (await request(app).post('/api/suppliers').set(bearer(sa)).send({ code: `FO${fx.s}`, name: `Autre ${fx.s}` })).body.data;
+    const other = (await request(app).post('/api/suppliers').set(bearer(sa)).send({ name: `Autre ${fx.s}` })).body.data;
     const habituel = await article('EXPLOITATION', fx.supplier.id); // jamais livré
     const livre = await article('EXPLOITATION'); // livré sans être le fournisseur habituel
     const bi = await article('INVESTISSEMENT', fx.supplier.id);

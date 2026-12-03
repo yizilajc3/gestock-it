@@ -190,7 +190,7 @@ export function ExitFormPage() {
                   const count = Number.isInteger(qty) && qty > 0 ? Math.min(qty, MAX_IDENTIFIED) : 0;
                   return (
                     <div key={l.article.id}>
-                      <div className="mb-2 text-sm font-medium">{l.article.designation} <span className="font-mono text-xs text-muted-foreground">{l.article.code}</span></div>
+                      <div className="mb-2 text-sm font-medium">{l.article.designation}</div>
                       {count === 0 && <p className="text-xs text-muted-foreground">Indiquez la quantité.</p>}
                       <div className="space-y-1.5">
                         {unitIds(l.article.id, count).map((u, k) => (

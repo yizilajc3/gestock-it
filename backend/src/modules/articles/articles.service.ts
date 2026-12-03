@@ -14,11 +14,11 @@ import { assertBudget } from '../access/access';
 const ref = { select: { id: true, name: true } } as const;
 
 export const articleInclude = {
-  category: { select: { id: true, code: true, name: true } },
+  category: { select: { id: true, name: true } },
   brand: ref,
   unitOfMeasure: { select: { id: true, name: true, abbreviation: true } },
-  defaultSupplier: { select: { id: true, code: true, name: true } },
-  storageLocation: { select: { id: true, code: true, name: true } },
+  defaultSupplier: { select: { id: true, name: true } },
+  storageLocation: { select: { id: true, name: true } },
   balance: { select: { quantity: true, totalEntries: true, totalExits: true, totalAdjustments: true, lastMovementAt: true } },
   createdBy: { select: { id: true, firstName: true, lastName: true } },
   updatedBy: { select: { id: true, firstName: true, lastName: true } },
@@ -40,7 +40,7 @@ function present(a: ArticleRow) {
 }
 
 const snapshot = (a: ArticleRow) => ({
-  code: a.code, reference: a.reference, designation: a.designation, description: a.description,
+  reference: a.reference, designation: a.designation, description: a.description,
   category: a.category.name, brand: a.brand?.name ?? null, model: a.model, unitOfMeasure: a.unitOfMeasure.abbreviation,
   nature: a.nature, budget: BUDGET_LABELS[a.budget], initialStock: a.initialStock, minThreshold: a.minThreshold, criticalThreshold: a.criticalThreshold,
   defaultSupplier: a.defaultSupplier?.name ?? null, storageLocation: a.storageLocation?.name ?? null, status: a.status,
@@ -71,17 +71,10 @@ async function assertReferences(d: {
   }
 }
 
-/** Code suivant de la forme ART-0001 (après le plus grand code ART-n existant). */
-async function nextArticleCode(tx: Prisma.TransactionClient) {
-  // Verrou : deux créations simultanées n'obtiennent pas le même code. Le compteur
-  // ART (table document_sequences) est verrouillé jusqu'à la fin de la transaction.
-  await tx.$executeRaw`
-    INSERT INTO document_sequences (\`key\`, last_value, updated_at) VALUES ('ART', 0, UTC_TIMESTAMP(3))
-    ON DUPLICATE KEY UPDATE updated_at = UTC_TIMESTAMP(3)`;
-  const [{ max }] = await tx.$queryRaw<{ max: unknown }[]>`
-    SELECT MAX(CAST(SUBSTRING(code, 5) AS UNSIGNED)) AS max FROM articles WHERE code REGEXP '^ART-[0-9]+$'
-    LOCK IN SHARE MODE`; // lecture verrouillante : voit les derniers codes validés (pas l'instantané REPEATABLE READ)
-  return `ART-${String(Number(max ?? 0) + 1).padStart(4, '0')}`;
+/** Une désignation identifie l'article dans son budget (majuscules et accents ignorés par la base). */
+async function assertDesignationFree(designation: string, budget: Budget, excludeId?: string) {
+  const other = await prisma.article.findFirst({ where: { designation, budget, id: excludeId ? { not: excludeId } : undefined } });
+  if (other) throw AppError.conflict(`Un article « ${other.designation} » existe déjà dans ce budget`);
 }
 
 // ---------------------------------------------------------------------------
@@ -105,7 +98,6 @@ export async function list(q: z.infer<typeof listArticlesQuery>) {
     status: q.status,
     AND: terms.map((t) => ({
       OR: [
-        { code: { contains: t } },
         { designation: { contains: t } },
         { reference: { contains: t } },
         { model: { contains: t } },
@@ -167,7 +159,6 @@ export async function lookup(q: string, limit: number, budget?: Budget) {
       budget,
       AND: terms.map((t) => ({
         OR: [
-          { code: { contains: t } },
           { designation: { contains: t } },
           { reference: { contains: t } },
           { brand: { name: { contains: t } } },
@@ -190,20 +181,18 @@ function defaultBudget(actor: AuthUser, nature: string): Budget {
 export async function create(input: z.infer<typeof createArticleSchema>, actor: AuthUser, client: ClientInfo) {
   await assertReferences(input);
   if (input.budget) assertBudget(actor, input.budget);
-  if (input.code && (await prisma.article.findUnique({ where: { code: input.code } }))) {
-    throw AppError.conflict(`Le code article « ${input.code} » est déjà utilisé`);
-  }
   const category = await prisma.category.findUniqueOrThrow({ where: { id: input.categoryId } });
+  const nature = input.nature ?? category.defaultNature; // consommable / durable proposé par la catégorie
+  // Espace de saisie ; à défaut, un équipement durable relève de l'investissement
+  const budget = input.budget ?? defaultBudget(actor, nature);
+  await assertDesignationFree(input.designation, budget);
 
   const article = await prisma.$transaction(async (tx) => {
-    const code = input.code ?? (await nextArticleCode(tx));
     const created = await tx.article.create({
       data: {
         ...input,
-        code,
-        nature: input.nature ?? category.defaultNature, // consommable / durable proposé par la catégorie
-        // Espace de saisie ; à défaut, un équipement durable relève de l'investissement
-        budget: input.budget ?? defaultBudget(actor, input.nature ?? category.defaultNature),
+        nature,
+        budget,
         brandId: input.brandId ?? null,
         defaultSupplierId: input.defaultSupplierId ?? null,
         storageLocationId: input.storageLocationId ?? null,
@@ -214,7 +203,7 @@ export async function create(input: z.infer<typeof createArticleSchema>, actor: 
     });
     await writeAudit({
       actor, client, action: 'CREATION', category: 'ARTICLE',
-      description: `Création de l'article ${created.code} - ${created.designation} (stock initial : ${created.initialStock})`,
+      description: `Création de l'article ${created.designation} (stock initial : ${created.initialStock})`,
       entityType: 'Article', entityId: created.id, articleId: created.id,
       quantityBefore: 0, quantityAfter: created.initialStock, newData: snapshot(created),
     }, tx);
@@ -235,8 +224,8 @@ export async function update(id: string, input: z.infer<typeof updateArticleSche
   const min = data.minThreshold ?? before.minThreshold;
   const critical = data.criticalThreshold ?? before.criticalThreshold;
   if (critical > min) throw AppError.badRequest('Le seuil critique doit être inférieur ou égal au seuil minimum');
-  if (data.code && data.code !== before.code && (await prisma.article.findUnique({ where: { code: data.code } }))) {
-    throw AppError.conflict(`Le code article « ${data.code} » est déjà utilisé`);
+  if ((data.designation && data.designation !== before.designation) || (data.budget && data.budget !== before.budget)) {
+    await assertDesignationFree(data.designation ?? before.designation, data.budget ?? before.budget, id);
   }
   // Seules les références modifiées sont contrôlées (une ancienne référence désactivée reste acceptée)
   await assertReferences({
@@ -252,8 +241,8 @@ export async function update(id: string, input: z.infer<typeof updateArticleSche
     await writeAudit({
       actor, client, action: 'MODIFICATION', category: 'ARTICLE',
       description: before.budget !== updated.budget
-        ? `Modification de l'article ${updated.code} - ${updated.designation} (reclassé du ${BUDGET_LABELS[before.budget].charAt(0).toLowerCase()}${BUDGET_LABELS[before.budget].slice(1)} au ${BUDGET_LABELS[updated.budget].charAt(0).toLowerCase()}${BUDGET_LABELS[updated.budget].slice(1)})`
-        : `Modification de l'article ${updated.code} - ${updated.designation}`,
+        ? `Modification de l'article ${updated.designation} (reclassé du ${BUDGET_LABELS[before.budget].charAt(0).toLowerCase()}${BUDGET_LABELS[before.budget].slice(1)} au ${BUDGET_LABELS[updated.budget].charAt(0).toLowerCase()}${BUDGET_LABELS[updated.budget].slice(1)})`
+        : `Modification de l'article ${updated.designation}`,
       entityType: 'Article', entityId: id, articleId: id, oldData: snapshot(before), newData: snapshot(updated),
     }, tx);
     return updated;
@@ -272,7 +261,7 @@ export async function setStatus(id: string, status: RecordStatus, reason: string
     await writeAudit({
       actor, client, reason, category: 'ARTICLE',
       action: status === 'ACTIF' ? 'ACTIVATION' : 'DESACTIVATION',
-      description: `${status === 'ACTIF' ? 'Réactivation' : 'Désactivation'} de l'article ${updated.code} - ${updated.designation}`,
+      description: `${status === 'ACTIF' ? 'Réactivation' : 'Désactivation'} de l'article ${updated.designation}`,
       entityType: 'Article', entityId: id, articleId: id, oldData: { status: before.status }, newData: { status },
     }, tx);
     return updated;

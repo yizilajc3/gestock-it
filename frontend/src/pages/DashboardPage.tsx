@@ -18,7 +18,7 @@ import { api, getErrorMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
 type OrgLevel = 'department' | 'unit' | 'service';
-interface OrgRow { id: string; code: string; name: string; quantity: number; movements: number; articles: number; beneficiaries: number }
+interface OrgRow { id: string; name: string; quantity: number; movements: number; articles: number; beneficiaries: number }
 interface DashboardData {
   period: { preset: string; from: string; to: string; label: string; days: number };
   kpis: {
@@ -26,7 +26,7 @@ interface DashboardData {
     entries: { vouchers: number; quantity: number }; exits: { vouchers: number; quantity: number };
   };
   series: { bucket: 'day' | 'week'; points: FlowPoint[] };
-  topArticles: { articleId: string; code: string; designation: string; unit: string; quantity: number; movements: number; beneficiaries: number }[];
+  topArticles: { articleId: string; designation: string; unit: string; quantity: number; movements: number; beneficiaries: number }[];
   consumption: Record<OrgLevel, OrgRow[]>;
   stockByCategory: { categoryId: string; name: string; articles: number; quantity: number; toReorder: number }[];
 }
@@ -167,7 +167,7 @@ export function DashboardPage() {
             empty={!data.topArticles.length}
             table={{
               columns: [{ header: 'Article' }, { header: 'Quantité sortie', align: 'right' }, { header: 'Bons de sortie', align: 'right' }, { header: 'Bénéficiaires', align: 'right' }],
-              rows: data.topArticles.map((a) => [`${a.code} - ${a.designation}`, `${a.quantity} ${a.unit}`, a.movements, a.beneficiaries]),
+              rows: data.topArticles.map((a) => [a.designation, `${a.quantity} ${a.unit}`, a.movements, a.beneficiaries]),
             }}
           >
             <RankBarChart
@@ -235,7 +235,7 @@ export function DashboardPage() {
   );
 }
 
-interface StockRow { articleId: string; code: string; designation: string; unit: string; availableStock: number; minThreshold: number; stockState: string }
+interface StockRow { articleId: string; designation: string; unit: string; availableStock: number; minThreshold: number; stockState: string }
 
 /** Articles sous le seuil minimum, du plus urgent au moins urgent. */
 function ReorderList() {

@@ -85,7 +85,7 @@ export function AlertsPage({ type }: { type: AlertKind }) {
                 className={cn('rounded-md px-3 py-1 text-sm', status === v ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}>{l}</button>
             ))}
           </div>
-          <SearchInput value={search} onChange={setSearch} placeholder="Rechercher un article (code, désignation)..." />
+          <SearchInput value={search} onChange={setSearch} placeholder="Rechercher un article (désignation)..." />
         </div>
         <div className="overflow-x-auto">
           <Table>
@@ -111,7 +111,7 @@ export function AlertsPage({ type }: { type: AlertKind }) {
                       <TableRow key={a.id}>
                         <TableCell className="pl-4">
                           {a.article ? <Link to={`/articles/${a.article.id}`} className="font-medium hover:underline">{a.article.designation}</Link> : a.title}
-                          <div className="font-mono text-xs text-muted-foreground">{a.article?.code}{a.article?.defaultSupplier ? ` · ${a.article.defaultSupplier.name}` : ''}</div>
+                          {a.article?.defaultSupplier && <div className="text-xs text-muted-foreground">{a.article.defaultSupplier.name}</div>}
                         </TableCell>
                         <TableCell className="text-sm">
                           {consumption && p ? (

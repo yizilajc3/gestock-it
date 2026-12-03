@@ -60,7 +60,7 @@ export const reassignSchema = z.object({ ...targetFields, reason, date: when }).
 
 const userRef = { select: { id: true, firstName: true, lastName: true } } as const;
 const include = {
-  article: { select: { id: true, code: true, designation: true, budget: true, unitOfMeasure: { select: { abbreviation: true } }, category: { select: { name: true } } } },
+  article: { select: { id: true, designation: true, budget: true, unitOfMeasure: { select: { abbreviation: true } }, category: { select: { name: true } } } },
   exitMovement: { select: { id: true, number: true, movementDate: true } },
   returnMovement: { select: { id: true, number: true, movementDate: true } },
   beneficiary: { select: { id: true, matricule: true, lastName: true, middleName: true, firstName: true } },
@@ -99,7 +99,7 @@ async function responsibleFor(db: Prisma.TransactionClient, t: ResolvedTarget, r
   return b.id;
 }
 const unitLabel = (a: Pick<Row, 'serialNumber' | 'inventoryNumber' | 'article'>) =>
-  `${a.article.code} ${a.article.designation}${a.inventoryNumber ? ` inv. ${a.inventoryNumber}` : ''}${a.serialNumber ? ` S/N ${a.serialNumber}` : ''}`;
+  `${a.article.designation}${a.inventoryNumber ? ` inv. ${a.inventoryNumber}` : ''}${a.serialNumber ? ` S/N ${a.serialNumber}` : ''}`;
 
 /**
  * Un n° de série (par article) ou un n° d'inventaire ne peut être porté que par une
@@ -140,7 +140,7 @@ export async function createExitAssignments(
   responsibleId?: string | null,
 ) {
   const durables = new Map(
-    (await tx.article.findMany({ where: { id: { in: movement.items.map((i) => i.articleId) }, nature: 'DURABLE' }, select: { id: true, code: true, designation: true } })).map((a) => [a.id, a]),
+    (await tx.article.findMany({ where: { id: { in: movement.items.map((i) => i.articleId) }, nature: 'DURABLE' }, select: { id: true, designation: true } })).map((a) => [a.id, a]),
   );
   for (const line of lines) {
     if (line.equipment.some((e) => e.serialNumber || e.inventoryNumber) && !durables.has(line.articleId)) {
@@ -165,7 +165,7 @@ export async function createExitAssignments(
     });
     await writeAudit({
       actor, client, action: 'CREATION', category: 'AFFECTATION',
-      description: `Affectation de ${item.quantity} équipement(s) ${a.code} ${a.designation} à ${t.label} (${movement.number})`,
+      description: `Affectation de ${item.quantity} équipement(s) ${a.designation} à ${t.label} (${movement.number})`,
       entityType: 'StockMovement', entityId: movement.id, articleId: item.articleId, movementRef: movement.number,
       newData: { destinataire: t.label, identifiants: ids.filter((i) => i.serialNumber || i.inventoryNumber) },
     }, tx);
@@ -211,7 +211,7 @@ export async function listEquipment(q: z.infer<typeof listEquipmentQuery>) {
         ? [{
             OR: [
               { serialNumber: { contains: q.search } }, { inventoryNumber: { contains: q.search } }, { location: { contains: q.search } },
-              { article: { code: { contains: q.search } } }, { article: { designation: { contains: q.search } } },
+              { article: { designation: { contains: q.search } } },
               { beneficiary: { lastName: { contains: q.search } } }, { beneficiary: { firstName: { contains: q.search } } },
               { responsible: { lastName: { contains: q.search } } },
               { beneficiary: { matricule: { contains: q.search } } }, { exitMovement: { number: { contains: q.search } } },
@@ -262,7 +262,7 @@ export async function identifyEquipment(id: string, input: z.infer<typeof identi
     await tx.equipmentAssignment.update({ where: { id }, data: { serialNumber: input.serialNumber, inventoryNumber: input.inventoryNumber, warrantyUntil: input.warrantyUntil, note: input.note } });
     await writeAudit({
       actor, client, action: 'MODIFICATION', category: 'AFFECTATION',
-      description: `Identification de l'équipement ${a.article.code} ${a.article.designation} affecté à ${targetLabel(a)}`,
+      description: `Identification de l'équipement ${a.article.designation} affecté à ${targetLabel(a)}`,
       entityType: 'EquipmentAssignment', entityId: id, articleId: a.articleId, movementRef: a.exitMovement.number,
       oldData: { serialNumber: a.serialNumber, inventoryNumber: a.inventoryNumber, note: a.note },
       newData: { serialNumber: input.serialNumber, inventoryNumber: input.inventoryNumber, note: input.note },

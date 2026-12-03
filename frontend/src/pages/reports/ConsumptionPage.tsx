@@ -16,8 +16,8 @@ import { api, getErrorMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
 type OrgLevel = 'department' | 'unit' | 'service';
-interface TopArticle { articleId: string; code: string; designation: string; unit: string; nature: string; quantity: number; movements: number; beneficiaries: number }
-interface OrgRow { id: string; code: string; name: string; quantity: number; movements: number; articles: number; beneficiaries: number }
+interface TopArticle { articleId: string; designation: string; unit: string; nature: string; quantity: number; movements: number; beneficiaries: number }
+interface OrgRow { id: string; name: string; quantity: number; movements: number; articles: number; beneficiaries: number }
 interface ConsumptionData {
   period: { label: string; from: string; to: string; days: number };
   totals: { quantity: number; movements: number; articles: number; beneficiaries: number };
@@ -28,7 +28,7 @@ interface ConsumptionData {
   evolution15d: { date: string; quantity: number; movements: number }[];
   rising: {
     params: { periodDays: number; increasePercent: number; minQuantity: number };
-    items: { articleId: string; code: string; designation: string; unit: string; currentQuantity: number; previousQuantity: number; movements: number; increasePercent: number | null; available: number; coverageDays: number | null }[];
+    items: { articleId: string; designation: string; unit: string; currentQuantity: number; previousQuantity: number; movements: number; increasePercent: number | null; available: number; coverageDays: number | null }[];
   };
 }
 
@@ -108,7 +108,7 @@ export function ConsumptionPage({ focus = 'articles' }: { focus?: ConsumptionFoc
       empty={!top.length}
       table={{
         columns: [{ header: 'Rang' }, { header: 'Article' }, { header: 'Quantité sortie', align: 'right' }, { header: 'Nombre de sorties', align: 'right' }, { header: 'Bénéficiaires', align: 'right' }],
-        rows: top.map((a, i) => [i + 1, `${a.code} - ${a.designation}`, `${a.quantity} ${a.unit}`, a.movements, a.beneficiaries]),
+        rows: top.map((a, i) => [i + 1, a.designation, `${a.quantity} ${a.unit}`, a.movements, a.beneficiaries]),
       }}
     >
       <RankBarChart
@@ -184,7 +184,7 @@ export function ConsumptionPage({ focus = 'articles' }: { focus?: ConsumptionFoc
               empty={!data.topConsumables.length}
               table={{
                 columns: [{ header: 'Consommable' }, { header: 'Sorties', align: 'right' }, { header: 'Quantité', align: 'right' }],
-                rows: data.topConsumables.map((a) => [`${a.code} - ${a.designation}`, a.movements, `${a.quantity} ${a.unit}`]),
+                rows: data.topConsumables.map((a) => [a.designation, a.movements, `${a.quantity} ${a.unit}`]),
               }}
             >
               <RankBarChart ariaLabel="Consommables par nombre de sorties" unitLabel="Nombre de sorties"
@@ -220,7 +220,6 @@ export function ConsumptionPage({ focus = 'articles' }: { focus?: ConsumptionFoc
                     <TableRow key={r.articleId}>
                       <TableCell className="pl-4">
                         <Link to={`/articles/${r.articleId}`} className="font-medium hover:underline">{r.designation}</Link>
-                        <div className="font-mono text-xs text-muted-foreground">{r.code}</div>
                       </TableCell>
                       <TableCell className="text-right tabular-nums">{r.previousQuantity}</TableCell>
                       <TableCell className="text-right font-semibold tabular-nums">{r.currentQuantity} <span className="text-xs font-normal text-muted-foreground">{r.unit}</span></TableCell>

@@ -25,7 +25,7 @@ export interface AlertLog {
   triggeredAt: string;
   resolvedAt: string | null;
   article: {
-    id: string; code: string; designation: string; minThreshold: number; criticalThreshold: number;
+    id: string; designation: string; minThreshold: number; criticalThreshold: number;
     unitOfMeasure: { abbreviation: string }; balance: { quantity: number } | null; defaultSupplier: { name: string } | null;
   } | null;
 }

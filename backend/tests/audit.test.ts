@@ -41,7 +41,7 @@ describe("Journal d'audit (consultation)", () => {
     expect(res.body.data[0]).toMatchObject({
       userId: gesmatId, userRole: 'GESMAT', action: 'SORTIE_STOCK', category: 'MOUVEMENT',
       articleId: a.id, quantityBefore: 10, quantityAfter: 6, movementRef: m.number, reason: 'Contrôle audit',
-      userAgent: 'Navigateur-Test', article: { code: a.code },
+      userAgent: 'Navigateur-Test', article: { designation: a.designation },
     });
     expect(res.body.data[0].ipAddress).toBeTruthy();
     expect((await get(`articleId=${a.id}`)).body.data.map((l: { action: string }) => l.action).sort()).toEqual(['CREATION', 'SORTIE_STOCK']);
@@ -53,11 +53,12 @@ describe("Journal d'audit (consultation)", () => {
     expect(connexions.body.data.some((l: { action: string }) => l.action === 'CONNEXION')).toBe(true);
 
     const a = await fx.article(5);
-    await request(app).patch(`/api/articles/${a.id}`).set(bearer(gesmat)).send({ designation: 'Nouveau libellé audit' });
+    const renamed = `Nouveau libellé audit ${a.id.slice(0, 8)}`;
+    await request(app).patch(`/api/articles/${a.id}`).set(bearer(gesmat)).send({ designation: renamed });
     const modifs = await get(`view=modifications&articleId=${a.id}`);
     const modif = modifs.body.data.find((l: { action: string }) => l.action === 'MODIFICATION');
-    expect(modif.oldData.designation).not.toBe('Nouveau libellé audit');
-    expect(modif.newData.designation).toBe('Nouveau libellé audit');
+    expect(modif.oldData.designation).not.toBe(renamed);
+    expect(modif.newData.designation).toBe(renamed);
     expect(modifs.body.data.every((l: { action: string }) => !['CONNEXION', 'SORTIE_STOCK'].includes(l.action))).toBe(true);
   });
 

@@ -18,9 +18,9 @@ beforeAll(async () => {
   gesmat = (await loginAs(app, (await createTestUser('GESMAT')).email)).token;
   fx = await stockFixture(app, sa);
   const post = (path: string, body: object) => request(app).post(`/api/${path}`).set(bearer(sa)).send(body).then((r) => r.body.data);
-  dep2 = await post('departments', { code: `D2${fx.s}`, name: `Département 2 ${fx.s}` });
-  const unit2 = await post('units', { code: `U2${fx.s}`, name: `Unité 2 ${fx.s}`, parentId: dep2.id });
-  const serv2 = await post('services', { code: `S2${fx.s}`, name: `Service 2 ${fx.s}`, parentId: unit2.id });
+  dep2 = await post('departments', { name: `Département 2 ${fx.s}` });
+  const unit2 = await post('units', { name: `Unité 2 ${fx.s}`, parentId: dep2.id });
+  const serv2 = await post('services', { name: `Service 2 ${fx.s}`, parentId: unit2.id });
   agent2 = await post('beneficiaries', { matricule: `M2${fx.s}`, lastName: 'MUTOMBO', firstName: 'Paul', departmentId: dep2.id, unitId: unit2.id, serviceId: serv2.id });
 });
 afterAll(() => prisma.$disconnect());

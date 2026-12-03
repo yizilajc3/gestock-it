@@ -26,7 +26,7 @@ const article = async (nature: 'DURABLE' | 'CONSOMMABLE', stock = 20) => {
     initialStock: stock, minThreshold: 0, criticalThreshold: 0, nature, budget: 'INVESTISSEMENT',
   });
   expect(r.status).toBe(201);
-  return r.body.data as { id: string; code: string };
+  return r.body.data as { id: string; designation: string };
 };
 const exit = (body: object, token = gesmat) => request(app).post('/api/exits').set(bearer(token)).send({ reason: 'Dotation en équipement', ...body });
 const assignments = (movementId: string) => prisma.equipmentAssignment.findMany({ where: { exitMovementId: movementId }, orderBy: [{ inventoryNumber: 'asc' }] });

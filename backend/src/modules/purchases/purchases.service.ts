@@ -45,10 +45,10 @@ export const listOrdersQuery = paginationSchema.extend({
 
 const userRef = { select: { id: true, firstName: true, lastName: true } } as const;
 const orderInclude = {
-  supplier: { select: { id: true, code: true, name: true } },
+  supplier: { select: { id: true, name: true } },
   createdBy: userRef,
   closedBy: userRef,
-  lines: { include: { article: { select: { id: true, code: true, designation: true, unitOfMeasure: { select: { abbreviation: true } } } } }, orderBy: { article: { designation: 'asc' } } },
+  lines: { include: { article: { select: { id: true, designation: true, unitOfMeasure: { select: { abbreviation: true } } } } }, orderBy: { article: { designation: 'asc' } } },
 } satisfies Prisma.PurchaseOrderInclude;
 type OrderRow = Prisma.PurchaseOrderGetPayload<{ include: typeof orderInclude }>;
 
@@ -113,13 +113,13 @@ export async function listOrders(q: z.infer<typeof listOrdersQuery>) {
 export async function createOrder(input: z.infer<typeof createOrderSchema>, actor: AuthUser, client: ClientInfo) {
   const supplier = await prisma.supplier.findUnique({ where: { id: input.supplierId } });
   if (!supplier || supplier.status !== 'ACTIF') throw AppError.badRequest('Fournisseur introuvable ou désactivé');
-  const articles = await prisma.article.findMany({ where: { id: { in: input.lines.map((l) => l.articleId) } }, select: { id: true, code: true, status: true, budget: true } });
+  const articles = await prisma.article.findMany({ where: { id: { in: input.lines.map((l) => l.articleId) } }, select: { id: true, designation: true, status: true, budget: true } });
   if (articles.length !== input.lines.length) throw AppError.badRequest('Article introuvable');
   const inactive = articles.filter((a) => a.status !== 'ACTIF');
-  if (inactive.length) throw AppError.badRequest(`Article(s) désactivé(s) : ${inactive.map((a) => a.code).join(', ')}`);
+  if (inactive.length) throw AppError.badRequest(`Article(s) désactivé(s) : ${inactive.map((a) => a.designation).join(', ')}`);
   const budget: Budget = input.budget ?? articles[0].budget;
   const other = articles.filter((a) => a.budget !== budget);
-  if (other.length) throw new AppError(400, `Une commande ne mélange pas les budgets : ${other.map((a) => a.code).join(', ')}`, 'BUDGET_MIXTE');
+  if (other.length) throw new AppError(400, `Une commande ne mélange pas les budgets : ${other.map((a) => a.designation).join(', ')}`, 'BUDGET_MIXTE');
   assertBudget(actor, budget);
 
   const prefix = `BC-${(await budgetCodes())[budget]}`;
@@ -178,7 +178,7 @@ export async function prepareReceipt<L extends { articleId: string; quantity: nu
     const line = o.lines.find((x) => x.articleId === l.articleId);
     if (!line) { problems.push('un article absent de la commande'); return l; }
     const remaining = line.quantity - (received.get(`${orderId}|${l.articleId}`) ?? 0);
-    if (l.quantity > remaining) problems.push(`${line.article.code} : ${l.quantity} reçu(s) pour ${Math.max(0, remaining)} restant(s)`);
+    if (l.quantity > remaining) problems.push(`${line.article.designation} : ${l.quantity} reçu(s) pour ${Math.max(0, remaining)} restant(s)`);
     return { ...l, unitPrice: l.unitPrice ?? (line.unitPrice === null ? null : Number(line.unitPrice)) };
   });
   if (problems.length) throw new AppError(400, `Réception non conforme à la commande ${o.number} : ${problems.join(' ; ')}`, 'RECEPTION_NON_CONFORME');
@@ -196,7 +196,7 @@ export async function replenishment(budget: Budget) {
   const [articles, open, plan, costs] = await Promise.all([
     prisma.article.findMany({
       where: { status: 'ACTIF', budget },
-      select: { id: true, code: true, designation: true, minThreshold: true, criticalThreshold: true, unitOfMeasure: { select: { abbreviation: true } }, defaultSupplier: { select: { id: true, name: true } }, balance: { select: { quantity: true } } },
+      select: { id: true, designation: true, minThreshold: true, criticalThreshold: true, unitOfMeasure: { select: { abbreviation: true } }, defaultSupplier: { select: { id: true, name: true } }, balance: { select: { quantity: true } } },
     }),
     prisma.purchaseOrder.findMany({ where: { status: 'OUVERTE', budget }, include: { lines: true } }),
     allocationIndicator({ year, budget, departmentId: undefined }),
@@ -220,7 +220,7 @@ export async function replenishment(budget: Budget) {
     const reason = available <= a.minThreshold ? (available <= 0 ? 'RUPTURE' : 'SEUIL') : needPlan > available ? 'PLAN' : null;
     if (!reason || suggested <= 0) return [];
     return [{
-      articleId: a.id, code: a.code, designation: a.designation, unit: a.unitOfMeasure.abbreviation,
+      articleId: a.id, designation: a.designation, unit: a.unitOfMeasure.abbreviation,
       available, minThreshold: a.minThreshold, onOrder: pending, planRemaining: needPlan, suggested, reason,
       supplier: a.defaultSupplier, unitCost: costs.get(a.id) ?? null,
     }];

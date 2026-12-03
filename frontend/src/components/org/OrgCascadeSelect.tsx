@@ -76,7 +76,7 @@ export function OrgCascadeSelect({
               {items.map((o) => (
                 <SelectItem key={o.id} value={o.id}>
                   {o.name}
-                  <span className="ml-1 text-xs text-muted-foreground">({o.code}){o.status === 'INACTIF' ? ' - désactivé' : ''}</span>
+                  {o.status === 'INACTIF' && <span className="ml-1 text-xs text-muted-foreground">- désactivé</span>}
                 </SelectItem>
               ))}
               {mode === 'form' && items.length === 0 && !loading && (

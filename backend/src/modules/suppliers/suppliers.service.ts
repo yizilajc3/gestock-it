@@ -43,7 +43,7 @@ export async function supplierOverview(id: string, q: z.infer<typeof supplierOve
       where: concerns(id, q.budget),
       orderBy: { designation: 'asc' },
       select: {
-        id: true, code: true, designation: true, reference: true, budget: true, status: true, defaultSupplierId: true,
+        id: true, designation: true, reference: true, budget: true, status: true, defaultSupplierId: true,
         minThreshold: true, criticalThreshold: true,
         category: { select: { name: true } },
         unitOfMeasure: { select: { abbreviation: true } },
@@ -74,7 +74,7 @@ export async function supplierOverview(id: string, q: z.infer<typeof supplierOve
     const d = byArticle.get(a.id);
     const quantity = a.balance?.quantity ?? 0;
     return {
-      id: a.id, code: a.code, designation: a.designation, reference: a.reference, budget: a.budget, status: a.status,
+      id: a.id, designation: a.designation, reference: a.reference, budget: a.budget, status: a.status,
       category: a.category.name, unit: a.unitOfMeasure.abbreviation,
       isDefaultSupplier: a.defaultSupplierId === id,
       quantity, stockState: stockStateOf(quantity, a.minThreshold, a.criticalThreshold),
@@ -121,7 +121,7 @@ export async function supplierMovements(id: string, q: z.infer<typeof supplierMo
       ...paginate(q.page, q.pageSize),
       select: {
         id: true, direction: true, quantity: true, unitPrice: true, stockBefore: true, stockAfter: true,
-        article: { select: { id: true, code: true, designation: true, unitOfMeasure: { select: { abbreviation: true } } } },
+        article: { select: { id: true, designation: true, unitOfMeasure: { select: { abbreviation: true } } } },
         movement: {
           select: {
             id: true, number: true, type: true, status: true, movementDate: true, reason: true, invoiceNumber: true,

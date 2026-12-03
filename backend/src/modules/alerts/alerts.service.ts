@@ -16,7 +16,7 @@ const LABELS: Record<AlertType, { one: string; many: (n: number) => string; link
   LICENCE_EXPIRATION: { one: 'Licence à renouveler', many: (n) => `${n} licences à renouveler`, link: '/licences?echeance=proche', level: 'AVERTISSEMENT' },
 };
 
-type NewAlert = Prisma.AlertLogGetPayload<{ include: { article: { select: { code: true; designation: true; budget: true } } } }>;
+type NewAlert = Prisma.AlertLogGetPayload<{ include: { article: { select: { designation: true; budget: true } } } }>;
 
 async function rulesByType() {
   const rules = await prisma.alertRule.findMany();
@@ -31,8 +31,8 @@ async function rulesByType() {
 async function broadcast(type: AlertType, rule: AlertRule | undefined, created: NewAlert[], rows: (string | number)[][], headers: string[]) {
   if (!created.length) return;
   const l = LABELS[type];
-  // Alerte d'article : code et désignation ; autre alerte (licence) : son propre titre
-  const subject = (c: NewAlert) => (c.article ? `${c.article.code} ${c.article.designation}` : c.title);
+  // Alerte d'article : sa désignation ; autre alerte (licence) : son propre titre
+  const subject = (c: NewAlert) => (c.article ? `${c.article.designation}` : c.title);
   const title = created.length === 1 ? `${l.one} : ${subject(created[0])}` : l.many(created.length);
   const message = created.length === 1 ? created[0].message : created.map((c) => c.title).slice(0, 5).join(' ; ') + (created.length > 5 ? '…' : '');
 
@@ -74,7 +74,7 @@ async function broadcast(type: AlertType, rule: AlertRule | undefined, created: 
 /** Crée une alerte si aucune alerte identique n'est déjà ouverte (unicité de open_key). */
 async function openAlert(data: Prisma.AlertLogUncheckedCreateInput): Promise<NewAlert | null> {
   try {
-    return await prisma.alertLog.create({ data: { ...data, openKey: data.dedupKey }, include: { article: { select: { code: true, designation: true, budget: true } } } });
+    return await prisma.alertLog.create({ data: { ...data, openKey: data.dedupKey }, include: { article: { select: { designation: true, budget: true } } } });
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return null; // déjà ouverte (anti-doublon)
     throw e;
@@ -100,8 +100,8 @@ async function resolveAlerts(ids: string[]) {
  */
 export async function checkStockAlerts(articleIds?: string[]) {
   const rules = await rulesByType();
-  const rows = await prisma.$queryRaw<{ article_id: string; code: string; designation: string; unit_abbreviation: string; available_quantity: number; min_threshold: number; status: string }[]>`
-    SELECT article_id, code, designation, unit_abbreviation, available_quantity, min_threshold, status
+  const rows = await prisma.$queryRaw<{ article_id: string; designation: string; unit_abbreviation: string; available_quantity: number; min_threshold: number; status: string }[]>`
+    SELECT article_id, designation, unit_abbreviation, available_quantity, min_threshold, status
       FROM v_stock_state
      ${articleIds ? (articleIds.length ? Prisma.sql`WHERE article_id IN (${Prisma.join(articleIds)})` : Prisma.sql`WHERE 1 = 0`) : Prisma.empty}`;
 
@@ -127,10 +127,10 @@ export async function checkStockAlerts(articleIds?: string[]) {
           type,
           articleId: r.article_id,
           dedupKey: `${type}:${r.article_id}`,
-          title: `${r.code} - ${r.designation}`,
+          title: `${r.designation}`,
           message: type === 'RUPTURE'
-            ? `${r.code} - ${r.designation} est en rupture de stock (0 ${r.unit_abbreviation}).`
-            : `${r.code} - ${r.designation} : ${r.available_quantity} ${r.unit_abbreviation} disponible(s), seuil minimum ${r.min_threshold}.`,
+            ? `${r.designation} est en rupture de stock (0 ${r.unit_abbreviation}).`
+            : `${r.designation} : ${r.available_quantity} ${r.unit_abbreviation} disponible(s), seuil minimum ${r.min_threshold}.`,
           quantityAtTrigger: r.available_quantity,
           payload: { minThreshold: r.min_threshold, unit: r.unit_abbreviation },
         });
@@ -143,9 +143,9 @@ export async function checkStockAlerts(articleIds?: string[]) {
   }
   const resolved = await resolveAlerts(toResolve);
 
-  const headers = ['Code', 'Désignation', 'Disponible', 'Seuil minimum'];
+  const headers = ['Désignation', 'Disponible', 'Seuil minimum'];
   const tableRows = (list: NewAlert[]) =>
-    list.map((a) => [a.article?.code ?? '', a.article?.designation ?? '', a.quantityAtTrigger ?? 0, (a.payload as { minThreshold?: number })?.minThreshold ?? '']);
+    list.map((a) => [a.article?.designation ?? '', a.quantityAtTrigger ?? 0, (a.payload as { minThreshold?: number })?.minThreshold ?? '']);
   await broadcast('RUPTURE', rules.get('RUPTURE'), created.RUPTURE, tableRows(created.RUPTURE), headers);
   await broadcast('STOCK_FAIBLE', rules.get('STOCK_FAIBLE'), created.STOCK_FAIBLE, tableRows(created.STOCK_FAIBLE), headers);
 
@@ -188,9 +188,9 @@ export async function checkHighConsumption(now = new Date()) {
       type: 'FORTE_CONSOMMATION',
       articleId: it.articleId,
       dedupKey: `FORTE_CONSOMMATION:${it.articleId}`,
-      title: `${it.code} - ${it.designation}`,
+      title: `${it.designation}`,
       // « quantité sortie » : accord correct quelle que soit l'unité (rouleau, rame, boîte...)
-      message: `${it.code} - ${it.designation} — quantité sortie en ${params.periodDays} jours : ${it.currentQuantity} ${it.unit}, contre ${it.previousQuantity} la période précédente (${evolution}).`,
+      message: `${it.designation} — quantité sortie en ${params.periodDays} jours : ${it.currentQuantity} ${it.unit}, contre ${it.previousQuantity} la période précédente (${evolution}).`,
       quantityAtTrigger: it.available,
       payload: { ...it, periodDays: params.periodDays, from: period.fromDate, to: period.toDate },
     });
@@ -203,9 +203,9 @@ export async function checkHighConsumption(now = new Date()) {
     'FORTE_CONSOMMATION', rule, created,
     created.map((c) => {
       const p = c.payload as { currentQuantity: number; previousQuantity: number; increasePercent: number | null; available: number };
-      return [c.article?.code ?? '', c.article?.designation ?? '', p.previousQuantity, p.currentQuantity, p.increasePercent === null ? 'nouvelle' : `+${p.increasePercent} %`, p.available];
+      return [c.article?.designation ?? '', p.previousQuantity, p.currentQuantity, p.increasePercent === null ? 'nouvelle' : `+${p.increasePercent} %`, p.available];
     }),
-    ['Code', 'Désignation', 'Période précédente', 'Période', 'Évolution', 'Disponible'],
+    ['Désignation', 'Période précédente', 'Période', 'Évolution', 'Disponible'],
   );
   return { opened: created.length, resolved };
 }

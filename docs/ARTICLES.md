@@ -4,14 +4,14 @@
 
 | Référentiel | Champs | Gestion |
 |---|---|---|
-| Catégories | code, nom, description, nature par défaut (consommable / durable) | Super Admin |
+| Catégories | nom, description, nature par défaut (consommable / durable) | Super Admin |
 | Unités de mesure | nom, abréviation | Super Admin |
 | Marques | nom | Super Admin, GESMAT |
-| Fournisseurs | code, raison sociale, contact, téléphone, email, NIF/RCCM, adresse, notes | Super Admin, GESMAT |
-| Emplacements | code, nom, description | Super Admin, GESMAT |
+| Fournisseurs | raison sociale, contact, téléphone, email, NIF/RCCM, adresse, notes | Super Admin, GESMAT |
+| Emplacements | nom, description | Super Admin, GESMAT |
 
 Tous les rôles peuvent les consulter. Règles communes :
-- codes et noms uniques (sans tenir compte de la casse) ;
+- noms uniques (sans tenir compte de la casse) ;
 - suppression uniquement si aucun article (ni entrée, pour un fournisseur) n'y fait référence, sinon désactivation ;
 - un élément désactivé n'est plus proposé dans les formulaires mais reste affiché sur les articles existants ;
 - toutes les écritures sont inscrites au journal d'audit (catégorie `REFERENTIEL`, avant/après).
@@ -25,8 +25,7 @@ côté interface, une seule page configurable
 
 | Champ | Règle |
 |---|---|
-| Code article | unique ; vide = attribué automatiquement (`ART-0001`, `ART-0002`...), sans doublon même en création simultanée |
-| Désignation, référence, description, marque, modèle | désignation obligatoire |
+| Désignation, référence, description, marque, modèle | désignation obligatoire, **unique dans un même budget** (sans tenir compte de la casse ni des accents), y compris en création simultanée |
 | Catégorie, unité de mesure | obligatoires, actives |
 | Nature | consommable ou équipement durable, proposée par la catégorie |
 | Stock initial | ≥ 0, **figé après création** : toute correction passe par une régularisation |
@@ -49,10 +48,10 @@ Même règle dans l'API (`stockStateOf`) et dans la vue `v_stock_state`.
 ### Écrans
 
 - **Articles** : synthèse cliquable par état (filtre aussi accessible par l'URL `?etat=RUPTURE`),
-  recherche (code, désignation, référence, modèle, marque), filtres catégorie / nature / état / statut, tri.
+  recherche (désignation, référence, modèle, marque), filtres catégorie / nature / état / statut, tri.
 - **Fiche article** : identification, calcul détaillé du stock, seuils, 15 derniers mouvements avec
   stock avant → après (les mouvements annulés sont barrés).
-- **Formulaire** : code automatique, nature proposée par la catégorie, stock initial verrouillé en modification.
+- **Formulaire** : désignation unique par budget, nature proposée par la catégorie, stock initial verrouillé en modification.
 
 ### Droits
 

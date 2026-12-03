@@ -164,13 +164,13 @@ describe('Règles de données', () => {
   it('fige le stock initial après création', async () => {
     const a = await ctx.article(10);
     await expectRule(prisma.article.update({ where: { id: a.id }, data: { initialStock: 50 } }), 'STOCK_INITIAL_FIGE');
-    await prisma.article.update({ where: { id: a.id }, data: { designation: 'Nouveau libellé' } }); // autorisé
+    await prisma.article.update({ where: { id: a.id }, data: { designation: `Nouveau libellé ${a.id.slice(0, 8)}` } }); // autorisé
   });
 
   it('refuse un seuil critique supérieur au seuil minimum', async () => {
     await expect(
       prisma.article.create({
-        data: { code: 'ART-SEUIL', designation: 'X', categoryId: ctx.category.id, unitOfMeasureId: ctx.uom.id, minThreshold: 2, criticalThreshold: 5 },
+        data: { designation: `X ${Date.now()}`, categoryId: ctx.category.id, unitOfMeasureId: ctx.uom.id, minThreshold: 2, criticalThreshold: 5 },
       }),
     ).rejects.toThrow(/articles_critical_threshold_chk/);
   });
@@ -188,7 +188,7 @@ describe('Règles de données', () => {
   });
 
   it('garantit la cohérence Département > Unité > Service', async () => {
-    const other = await prisma.department.create({ data: { code: `DEP-A-${Date.now()}`, name: `Autre département ${Date.now()}` } });
+    const other = await prisma.department.create({ data: { name: `Autre département ${Date.now()}` } });
     await expectRule(
       prisma.beneficiary.create({
         data: {
@@ -201,7 +201,7 @@ describe('Règles de données', () => {
   });
 
   it("empêche de déplacer une unité déjà utilisée", async () => {
-    const other = await prisma.department.create({ data: { code: `DEP-D-${Date.now()}`, name: `Département destination ${Date.now()}` } });
+    const other = await prisma.department.create({ data: { name: `Département destination ${Date.now()}` } });
     await expectRule(
       prisma.unit.update({ where: { id: ctx.unit.id }, data: { departmentId: other.id } }),
       'HIERARCHIE_UTILISEE',

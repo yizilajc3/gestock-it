@@ -24,11 +24,11 @@ import type { Article } from '@/types/stock';
 import { BudgetPill, Figure, fmtInt, useExerciseYears } from './common';
 
 interface Line {
-  id: string; year: number; observation: string | null; articleId: string; code: string; designation: string; unit: string;
+  id: string; year: number; observation: string | null; articleId: string; designation: string; unit: string;
   articleActive: boolean; departmentId: string; department: string; planned: number; done: number; vouchers: number;
   remaining: number; excess: number; rate: number | null;
 }
-interface OutLine { articleId: string; code: string; designation: string; unit: string; departmentId: string; department: string; done: number; vouchers: number }
+interface OutLine { articleId: string; designation: string; unit: string; departmentId: string; department: string; done: number; vouchers: number }
 interface Summary { planned: number; done: number; covered: number; remaining: number; outOfPlan: number; lines: number; linesCompleted: number; rate: number | null }
 interface Indicator {
   year: number;
@@ -188,8 +188,7 @@ export function AllocationsPage() {
                         {d.items.map((l) => (
                           <TableRow key={l.id}>
                             <TableCell className="pl-4">
-                              <Link to={`/situations/fiche-stock/${l.articleId}`} className="font-mono text-xs text-muted-foreground hover:underline">{l.code}</Link>{' '}
-                              <span className="font-medium">{l.designation}</span>
+                              <Link to={`/situations/fiche-stock/${l.articleId}`} className="font-medium hover:underline">{l.designation}</Link>
                               {!l.articleActive && <span className="ml-1 text-xs text-muted-foreground">(désactivé)</span>}
                             </TableCell>
                             <TableCell className="text-right tabular-nums">{fmtInt(l.planned)} <span className="text-xs text-muted-foreground">{l.unit}</span></TableCell>
@@ -207,7 +206,7 @@ export function AllocationsPage() {
                                     <Button asChild variant="outline" size="sm" className="h-8">
                                       <Link
                                         to={`/sorties/nouvelle?article=${l.articleId}&departement=${l.departmentId}&quantite=${l.remaining}&exercice=${l.year}`}
-                                        aria-label={`Affecter ${l.code} à ${l.department}`}
+                                        aria-label={`Affecter ${l.designation} à ${l.department}`}
                                       >
                                         <PackageCheck /> Affecter
                                       </Link>
@@ -215,8 +214,8 @@ export function AllocationsPage() {
                                   </Can>
                                 )}
                                 <Can permission="allocations.manage">
-                                  <Button variant="ghost" size="icon" className="size-8" aria-label={`Modifier ${l.code}`} onClick={() => setEditing(l)}><Pencil /></Button>
-                                  <Button variant="ghost" size="icon" className="size-8 text-destructive" aria-label={`Retirer ${l.code}`} onClick={() => setRemoving(l)}><Trash2 /></Button>
+                                  <Button variant="ghost" size="icon" className="size-8" aria-label={`Modifier ${l.designation}`} onClick={() => setEditing(l)}><Pencil /></Button>
+                                  <Button variant="ghost" size="icon" className="size-8 text-destructive" aria-label={`Retirer ${l.designation}`} onClick={() => setRemoving(l)}><Trash2 /></Button>
                                 </Can>
                               </div>
                             </TableCell>
@@ -224,7 +223,7 @@ export function AllocationsPage() {
                         ))}
                         {d.outOfPlanItems.map((o) => (
                           <TableRow key={`hors-${o.articleId}`} className="text-muted-foreground">
-                            <TableCell className="pl-4"><span className="font-mono text-xs">{o.code}</span> {o.designation} <span className="ml-1 rounded bg-muted px-1.5 py-0.5 text-[11px]">hors plan</span></TableCell>
+                            <TableCell className="pl-4">{o.designation} <span className="ml-1 rounded bg-muted px-1.5 py-0.5 text-[11px]">hors plan</span></TableCell>
                             <TableCell className="text-right">—</TableCell>
                             <TableCell className="text-right tabular-nums">{fmtInt(o.done)} <span className="text-xs">{o.unit}</span></TableCell>
                             <TableCell colSpan={4} className="text-xs">{o.vouchers} bon(s) de sortie sans ligne prévue</TableCell>
@@ -246,7 +245,7 @@ export function AllocationsPage() {
         open={!!removing}
         onOpenChange={(o) => !o && setRemoving(null)}
         title="Retirer cette ligne du plan ?"
-        description={removing && <>{removing.code} {removing.designation} ne sera plus prévu pour {removing.department} en {removing.year}. Les sorties déjà faites restent, comptées hors plan. Le retrait est tracé dans l'audit.</>}
+        description={removing && <>{removing.designation} ne sera plus prévu pour {removing.department} en {removing.year}. Les sorties déjà faites restent, comptées hors plan. Le retrait est tracé dans l'audit.</>}
         confirmLabel="Retirer"
         destructive
         onConfirm={async () => {
@@ -300,7 +299,7 @@ function AddDialog({ open, onOpenChange, year, departments, defaultDepartment, o
     setSaving(true);
     try {
       await api.post('/allocations', { year, departmentId, articleId: article.id, quantity: Number(quantity), observation });
-      toast.success(`${article.code} prévu pour ${departments.find((d) => d.id === departmentId)?.name}`);
+      toast.success(`${article.designation} prévu pour ${departments.find((d) => d.id === departmentId)?.name}`);
       onSaved();
       if (again) { setArticle(null); setQuantity(''); setObservation(''); } else onOpenChange(false);
     } catch (e) {
@@ -327,11 +326,11 @@ function AddDialog({ open, onOpenChange, year, departments, defaultDepartment, o
           <FormField id="alloc-article" label="Article" required>
             {article ? (
               <div className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm">
-                <span><span className="font-mono text-xs text-muted-foreground">{article.code}</span> {article.designation}</span>
+                <span>{article.designation}</span>
                 <Button variant="ghost" size="icon" className="size-7" aria-label="Changer d'article" onClick={() => setArticle(null)}><X /></Button>
               </div>
             ) : (
-              <ArticlePicker onSelect={setArticle} placeholder="Rechercher un article (code, désignation, marque)..." />
+              <ArticlePicker onSelect={setArticle} placeholder="Rechercher un article (désignation, marque)..." />
             )}
           </FormField>
           <div className="grid gap-4 sm:grid-cols-[180px_minmax(0,1fr)]">
@@ -380,7 +379,7 @@ function EditDialog({ line, onOpenChange, onSaved }: { line: Line | null; onOpen
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Modifier le prévu</DialogTitle>
-          <DialogDescription>{line && `${line.code} ${line.designation} pour ${line.department}, exercice ${line.year}. Déjà fait : ${line.done} ${line.unit}.`}</DialogDescription>
+          <DialogDescription>{line && `${line.designation} pour ${line.department}, exercice ${line.year}. Déjà fait : ${line.done} ${line.unit}.`}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 sm:grid-cols-[140px_minmax(0,1fr)]">
           <FormField id="edit-qty" label="Quantité prévue" required>

@@ -17,18 +17,17 @@ export const STOCK_STATE_LABELS: Record<StockState, string> = {
 };
 
 export interface ReferentialOptions {
-  categories: { id: string; code: string; name: string; defaultNature: ArticleNature }[];
+  categories: { id: string; name: string; defaultNature: ArticleNature }[];
   brands: { id: string; name: string }[];
   unitsOfMeasure: { id: string; name: string; abbreviation: string }[];
-  suppliers: { id: string; code: string; name: string }[];
-  storageLocations: { id: string; code: string; name: string }[];
+  suppliers: { id: string; name: string }[];
+  storageLocations: { id: string; name: string }[];
 }
 
 interface Ref { id: string; name: string }
 
 export interface Article {
   id: string;
-  code: string;
   reference: string | null;
   designation: string;
   description: string | null;
@@ -49,11 +48,11 @@ export interface Article {
   unitOfMeasureId: string;
   defaultSupplierId: string | null;
   storageLocationId: string | null;
-  category: Ref & { code: string };
+  category: Ref;
   brand: Ref | null;
   unitOfMeasure: Ref & { abbreviation: string };
-  defaultSupplier: (Ref & { code: string }) | null;
-  storageLocation: (Ref & { code: string }) | null;
+  defaultSupplier: Ref | null;
+  storageLocation: Ref | null;
   balance: { quantity: number; totalEntries: number; totalExits: number; totalAdjustments: number; lastMovementAt: string | null } | null;
   createdBy: { id: string; firstName: string; lastName: string } | null;
   updatedBy: { id: string; firstName: string; lastName: string } | null;

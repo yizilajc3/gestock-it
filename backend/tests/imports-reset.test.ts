@@ -33,23 +33,23 @@ const send = (kind: string, file: Buffer, simulate: boolean, token = gesmat) =>
   request(app).post(`/api/imports/${kind}${simulate ? '?simulation=1' : ''}`).set(bearer(token)).attach('file', file, 'import.xlsx');
 
 describe('Import en masse', () => {
-  it('fournit un modèle Excel avec les codes valables', async () => {
+  it('fournit un modèle Excel avec les valeurs acceptées', async () => {
     const res = await request(app).get('/api/imports/articles/template').set(bearer(gesmat)).buffer(true)
       .parse((r, cb) => { const chunks: Buffer[] = []; r.on('data', (c: Buffer) => chunks.push(c)); r.on('end', () => cb(null, Buffer.concat(chunks))); });
     expect(res.status).toBe(200);
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(res.body);
-    expect(wb.worksheets.map((w) => w.name)).toEqual(['Articles', 'Aide', 'Codes valables']);
-    expect(wb.worksheets[0].getRow(1).getCell(2).value).toBe('Désignation *');
+    expect(wb.worksheets.map((w) => w.name)).toEqual(['Articles', 'Aide', 'Valeurs valables']);
+    expect(wb.worksheets[0].getRow(1).getCell(1).value).toBe('Désignation *');
     expect((await request(app).get('/api/imports/inconnu/template').set(bearer(gesmat))).status).toBe(404);
   });
 
   it('simule, refuse en bloc un fichier avec erreurs, puis importe les articles', async () => {
-    const headers = ['Désignation *', 'Catégorie *', 'Unité *', 'Seuil minimum *', 'Seuil critique *', 'Stock initial', 'Coût unitaire initial', 'Code'];
-    const code = `IMP${fx.s}`;
+    const headers = ['Désignation *', 'Catégorie *', 'Unité *', 'Seuil minimum *', 'Seuil critique *', 'Stock initial', 'Coût unitaire initial'];
+    const first = `Import ${fx.s} A`;
     const bad = await workbook(headers, [
-      [`Import ${fx.s} A`, fx.category.code, fx.uom.abbreviation, 5, 2, 10, '3,5', code],
-      [`Import ${fx.s} B`, 'CATEGORIE-INCONNUE', fx.uom.abbreviation, 1, 3, 0, '', code],
+      [first, fx.category.name, fx.uom.abbreviation, 5, 2, 10, '3,5'],
+      [first.toUpperCase(), 'CATEGORIE-INCONNUE', fx.uom.abbreviation, 1, 0, 0, ''],
     ]);
     const sim = await send('articles', bad, true);
     expect(sim.status).toBe(200);
@@ -62,25 +62,27 @@ describe('Import en masse', () => {
     expect(await prisma.article.count({ where: { designation: { startsWith: `Import ${fx.s}` } } })).toBe(0);
 
     const good = await workbook(headers, [
-      [`Import ${fx.s} A`, fx.category.name, fx.uom.abbreviation, 5, 2, 10, '3,5', code],
-      [`Import ${fx.s} B`, fx.category.code, fx.uom.name, 1, 0, '', '', ''],
+      [first, fx.category.name, fx.uom.abbreviation, 5, 2, 10, '3,5'],
+      [`Import ${fx.s} B`, fx.category.name, fx.uom.name, 1, 0, '', ''],
     ]);
     const res = await send('articles', good, false);
     expect(res.status).toBe(201);
     expect(res.body.data).toMatchObject({ simulated: false, created: 2 });
-    const a = await prisma.article.findUniqueOrThrow({ where: { code } });
+    const a = await prisma.article.findFirstOrThrow({ where: { designation: first } });
     expect(a.initialStock).toBe(10);
     expect(Number(a.initialUnitCost)).toBe(3.5);
-    // Réimport : le code est désormais pris
-    expect((await send('articles', good, true)).body.data.rows[0].errors.join()).toMatch(/déjà utilisé/);
+    // Réimport : les désignations sont désormais prises
+    expect((await send('articles', good, true)).body.data.rows[0].errors.join()).toMatch(/existe déjà/);
   });
 
-  it('importe des bénéficiaires depuis le code du service', async () => {
-    const headers = ['Matricule *', 'Nom *', 'Prénom *', 'Fonction', 'Service *'];
+  it('importe des bénéficiaires depuis le département, l’unité et le service', async () => {
+    const headers = ['Matricule *', 'Nom *', 'Prénom *', 'Fonction', 'Département *', 'Unité *', 'Service *'];
     const file = await workbook(headers, [
-      [`IM1${fx.s}`, 'mbuyi', 'paul', 'Comptable', fx.service.code],
-      [`IM2${fx.s}`, 'tshala', 'anne', '', fx.service.code],
+      [`IM1${fx.s}`, 'mbuyi', 'paul', 'Comptable', fx.dep.name, fx.unit.name, fx.service.name],
+      [`IM2${fx.s}`, 'tshala', 'anne', '', fx.dep.name.toUpperCase(), fx.unit.name, fx.service.name],
     ]);
+    const wrong = await send('beneficiaries', await workbook(headers, [[`IM3${fx.s}`, 'a', 'b', '', fx.dep.name, 'Unité inconnue', fx.service.name]]), true);
+    expect(wrong.body.data.rows[0].errors.join()).toMatch(/introuvable ou inactif dans l'unité « Unité inconnue »/);
     const res = await send('beneficiaries', file, false);
     expect(res.status).toBe(201);
     expect(res.body.data.created).toBe(2);

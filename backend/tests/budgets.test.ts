@@ -26,7 +26,7 @@ const article = async (budget: Budget | undefined, initialStock = 10, extra: obj
     initialStock, minThreshold: 2, criticalThreshold: 1, budget, ...extra,
   });
   expect(r.status).toBe(201);
-  return r.body.data as { id: string; code: string; budget: Budget };
+  return r.body.data as { id: string; designation: string; budget: Budget };
 };
 const entry = (lines: { articleId: string; quantity: number; unitPrice?: number }[], budget?: Budget, date?: string) =>
   request(app).post('/api/entries').set(bearer(gesmat)).send({ supplierId: fx.supplier.id, budget, movementDate: date, lines });
@@ -63,7 +63,7 @@ describe('Budgets BI / BE', () => {
     const wrongSpace = await exit([{ articleId: be.id, quantity: 1 }], 'INVESTISSEMENT');
     expect(wrongSpace.status).toBe(400);
     expect(wrongSpace.body.code).toBe('BUDGET_MIXTE');
-    expect(wrongSpace.body.message).toContain(be.code);
+    expect(wrongSpace.body.message).toContain(be.designation);
     expect(await fx.stock(be.id)).toBe(10); // rien n'a bougé
   });
 

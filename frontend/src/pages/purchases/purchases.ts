@@ -10,7 +10,7 @@ export interface PurchaseOrderLine {
   received: number;
   remaining: number;
   amount: number | null;
-  article: { id: string; code: string; designation: string; unitOfMeasure: { abbreviation: string } };
+  article: { id: string; designation: string; unitOfMeasure: { abbreviation: string } };
 }
 
 export interface PurchaseOrder {
@@ -25,7 +25,7 @@ export interface PurchaseOrder {
   state: OrderState;
   closedAt: string | null;
   closedReason: string | null;
-  supplier: { id: string; code: string; name: string };
+  supplier: { id: string; name: string };
   createdBy: UserRef;
   closedBy: UserRef | null;
   lines: PurchaseOrderLine[];

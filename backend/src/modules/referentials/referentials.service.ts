@@ -142,11 +142,11 @@ export async function remove(key: ReferentialKey, id: string, actor: AuthUser, c
 export async function options() {
   const active = { where: { status: 'ACTIF' as const }, orderBy: { name: 'asc' as const } };
   const [categories, brands, unitsOfMeasure, suppliers, storageLocations] = await Promise.all([
-    prisma.category.findMany({ ...active, select: { id: true, code: true, name: true, defaultNature: true } }),
+    prisma.category.findMany({ ...active, select: { id: true, name: true, defaultNature: true } }),
     prisma.brand.findMany({ ...active, select: { id: true, name: true } }),
     prisma.unitOfMeasure.findMany({ ...active, select: { id: true, name: true, abbreviation: true } }),
-    prisma.supplier.findMany({ ...active, select: { id: true, code: true, name: true } }),
-    prisma.storageLocation.findMany({ ...active, select: { id: true, code: true, name: true } }),
+    prisma.supplier.findMany({ ...active, select: { id: true, name: true } }),
+    prisma.storageLocation.findMany({ ...active, select: { id: true, name: true } }),
   ]);
   return { categories, brands, unitsOfMeasure, suppliers, storageLocations };
 }

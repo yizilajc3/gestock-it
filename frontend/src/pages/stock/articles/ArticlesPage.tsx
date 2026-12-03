@@ -56,7 +56,7 @@ export function ArticlesPage() {
   const setSupplier = (v: string) => setParams((p) => { if (v === ALL) p.delete('fournisseur'); else p.set('fournisseur', v); return p; }, { replace: true });
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const [sort, setSort] = useState<'designation' | 'code' | 'quantity'>('designation');
+  const [sort, setSort] = useState<'designation' | 'quantity'>('designation');
   const debounced = useDebounce(search);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Article | null>(null);
@@ -193,7 +193,6 @@ export function ArticlesPage() {
             <SelectTrigger className="w-44" aria-label="Trier"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="designation">Tri : désignation</SelectItem>
-              <SelectItem value="code">Tri : code</SelectItem>
               <SelectItem value="quantity">Tri : stock croissant</SelectItem>
             </SelectContent>
           </Select>
@@ -203,8 +202,7 @@ export function ArticlesPage() {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="pl-4">Code</TableHead>
-                <TableHead>Article</TableHead>
+                <TableHead className="pl-4">Article</TableHead>
                 <TableHead>Catégorie</TableHead>
                 <TableHead>Fournisseur</TableHead>
                 <TableHead className="text-right">Disponible</TableHead>
@@ -217,7 +215,7 @@ export function ArticlesPage() {
             <TableBody>
               {loading && !result
                 ? Array.from({ length: 8 }, (_, i) => (
-                    <TableRow key={i}><TableCell colSpan={9} className="pl-4"><Skeleton className="h-8 w-full" /></TableCell></TableRow>
+                    <TableRow key={i}><TableCell colSpan={8} className="pl-4"><Skeleton className="h-8 w-full" /></TableCell></TableRow>
                   ))
                 : result?.data.map((a) => (
                     <TableRow
@@ -225,8 +223,7 @@ export function ArticlesPage() {
                       className={cn('cursor-pointer', a.status === 'INACTIF' && 'opacity-60')}
                       onClick={() => navigate(`/articles/${a.id}`)}
                     >
-                      <TableCell className="pl-4 font-mono text-xs font-medium">{a.code}</TableCell>
-                      <TableCell>
+                      <TableCell className="pl-4">
                         <Link to={`/articles/${a.id}`} className="font-medium hover:underline" onClick={(e) => e.stopPropagation()}>{a.designation}</Link>
                         <div className="text-xs text-muted-foreground">
                           {[a.brand?.name, a.model, a.reference].filter(Boolean).join(' · ') || '—'}
@@ -273,7 +270,7 @@ export function ArticlesPage() {
                     </TableRow>
                   ))}
               {result && result.data.length === 0 && (
-                <TableRow><TableCell colSpan={9} className="py-10 text-center text-muted-foreground">Aucun article ne correspond aux critères</TableCell></TableRow>
+                <TableRow><TableCell colSpan={8} className="py-10 text-center text-muted-foreground">Aucun article ne correspond aux critères</TableCell></TableRow>
               )}
             </TableBody>
           </Table>
@@ -291,7 +288,7 @@ export function ArticlesPage() {
       <ConfirmDialog
         open={!!confirm}
         onOpenChange={(o) => !o && setConfirm(null)}
-        title={confirm?.status === 'ACTIF' ? `Désactiver l'article ${confirm?.code} ?` : `Réactiver l'article ${confirm?.code} ?`}
+        title={confirm?.status === 'ACTIF' ? `Désactiver l'article ${confirm?.designation} ?` : `Réactiver l'article ${confirm?.designation} ?`}
         description={
           confirm?.status === 'ACTIF'
             ? "Il ne sera plus proposé pour les entrées et les sorties. Son historique et son stock sont conservés."

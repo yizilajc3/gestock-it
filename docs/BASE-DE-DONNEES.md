@@ -54,7 +54,7 @@ elles ne sont donc jamais supprimées par une migration ultérieure.
 | Domaine | Tables |
 |---|---|
 | Sécurité | `users`, `roles`, `permissions`, `role_permissions`, `user_sessions` |
-| Organisation | `departments` → `directions` → `units` → `services`, `beneficiaries` |
+| Organisation | `departments` → `units` → `services`, `beneficiaries` |
 | Référentiels | `categories`, `brands`, `units_of_measure`, `suppliers`, `storage_locations` |
 | Stock | `articles`, `stock_balances`, `stock_movements`, `stock_movement_items`, `attachments`, `document_sequences` |
 | Alertes | `alert_rules`, `alert_logs`, `notifications` |
@@ -67,7 +67,7 @@ elles ne sont donc jamais supprimées par une migration ultérieure.
 - **Mouvement = en-tête + lignes.** `stock_movements` porte le type (`ENTREE`, `SORTIE`,
   `REGULARISATION`), le numéro de bon, le fournisseur ou le bénéficiaire ; `stock_movement_items`
   porte article, quantité (toujours > 0) et sens (`ENTRANT` / `SORTANT`).
-- **Rattachement figé.** Une sortie enregistre le département, la direction, l'unité et le service
+- **Rattachement figé.** Une sortie enregistre le département, l'unité et le service
   du bénéficiaire *au moment de la sortie* : les statistiques restent justes si l'agent change de service.
 - **Consommable / durable** : `articles.nature`, proposée par défaut par la catégorie.
 - **Anti-doublon des alertes** : `alert_logs.open_key` vaut la clé de l'alerte tant qu'elle est
@@ -95,8 +95,8 @@ avec le code et le message.
 | Sortie : bénéficiaire, rattachement complet et motif obligatoires | CHECK | |
 | Régularisation : justification obligatoire | CHECK | |
 | Seuil critique ≤ seuil minimum | CHECK | |
-| Hiérarchie Département > Direction > Unité > Service cohérente | triggers bénéficiaires et sorties | `HIERARCHIE_INVALIDE` |
-| Un élément utilisé ne change pas de parent | triggers directions / unités / services | `HIERARCHIE_UTILISEE` |
+| Hiérarchie Département > Unité > Service cohérente | triggers bénéficiaires et sorties | `HIERARCHIE_INVALIDE` |
+| Un élément utilisé ne change pas de parent | triggers unités / services | `HIERARCHIE_UTILISEE` |
 | Journal d'audit en lecture seule (UPDATE, DELETE) | triggers | `AUDIT_IMMUABLE` |
 | Journal d'audit : vidage (TRUNCATE) impossible | clé étrangère de la table de garde `audit_logs_truncate_guard` (MariaDB n'a pas de trigger sur TRUNCATE) | erreur 1701 |
 | Numéros de bon uniques et sans trou, même en parallèle | `gestock_next_document_number('BS', date)` → `BS-2026-00001` | |
@@ -149,7 +149,7 @@ Variables lues dans `backend/.env` : `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD`,
 `SUPERADMIN_FIRST_NAME`, `SUPERADMIN_LAST_NAME`, `DEMO_PASSWORD`. Le Super Admin devra changer son
 mot de passe à la première connexion ; un compte existant n'est jamais modifié.
 
-Données de démonstration : 3 départements, 5 directions, 6 unités, 11 services, 12 bénéficiaires,
+Données de démonstration : 3 départements, 6 unités, 11 services, 12 bénéficiaires,
 les 5 catégories initiales, 14 articles, 3 fournisseurs, comptes `gesmat@gestock.local` et
 `admin@gestock.local`, environ 64 mouvements sur 45 jours, dont une régularisation d'inventaire,
 une sortie annulée, un article en rupture, un en stock critique et un en stock faible. Le

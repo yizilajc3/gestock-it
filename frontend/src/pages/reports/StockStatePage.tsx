@@ -25,7 +25,7 @@ import { STOCK_STATE_LABELS, type StockState } from '@/types/stock';
 const money = (n: number | null | undefined) => (n === null || n === undefined ? '—' : n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
 export interface StockStateRow {
-  articleId: string; code: string; designation: string; nature: string; status: string; categoryName: string; unit: string;
+  articleId: string; designation: string; nature: string; status: string; categoryName: string; unit: string;
   initialStock: number; openingStock: number; totalEntries: number; totalExits: number; totalAdjustments: number;
   availableStock: number; carryOverLeft: number; periodRemainder: number; minThreshold: number; criticalThreshold: number; stockState: StockState;
   unitCost: number | null; stockValue: number | null;
@@ -77,7 +77,7 @@ export function StockStatePage() {
   const biYear = !free && budget === 'INVESTISSEMENT';
   const openingLabel = !withPeriod ? 'Stock initial' : biYear ? 'Reliquat antérieur' : !free ? `Report au 01/01/${year}` : 'Stock début';
   const closingLabel = free ? 'Disponible' : `Stock au 31/12/${year}`;
-  const cols = biYear ? 15 : 13;
+  const cols = biYear ? 14 : 12;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -156,7 +156,7 @@ export function StockStatePage() {
       <Card className="gap-0 overflow-hidden py-0 print:border-0 print:shadow-none">
         <div className="space-y-2 border-b p-3 print:hidden">
           <div className="flex flex-wrap gap-2">
-            <SearchInput value={search} onChange={setSearch} placeholder="Rechercher un article (code, désignation, référence)..." />
+            <SearchInput value={search} onChange={setSearch} placeholder="Rechercher un article (désignation, référence)..." />
             <Select value={category} onValueChange={setCategory}>
               <SelectTrigger className="w-56" aria-label="Catégorie"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -217,8 +217,7 @@ export function StockStatePage() {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="pl-4">Code</TableHead>
-                <TableHead>Désignation</TableHead>
+                <TableHead className="pl-4">Désignation</TableHead>
                 <TableHead>Catégorie</TableHead>
                 <TableHead>Unité</TableHead>
                 <TableHead className="text-right">{openingLabel}</TableHead>
@@ -239,10 +238,9 @@ export function StockStatePage() {
                 ? Array.from({ length: 10 }, (_, i) => <TableRow key={i}><TableCell colSpan={cols} className="pl-4"><Skeleton className="h-6 w-full" /></TableCell></TableRow>)
                 : result?.data.map((r) => (
                     <TableRow key={r.articleId} className={cn(r.status === 'INACTIF' && 'opacity-60')}>
-                      <TableCell className="pl-4 font-mono text-xs">
-                        <Link to={`/situations/fiche-stock/${r.articleId}`} className="hover:underline" title="Fiche de stock">{r.code}</Link>
+                      <TableCell className="pl-4 font-medium">
+                        <Link to={`/situations/fiche-stock/${r.articleId}`} className="hover:underline" title="Fiche de stock">{r.designation}</Link>
                       </TableCell>
-                      <TableCell className="font-medium">{r.designation}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{r.categoryName}</TableCell>
                       <TableCell className="text-sm">{r.unit}</TableCell>
                       <TableCell className="text-right tabular-nums">{withPeriod ? r.openingStock : r.initialStock}</TableCell>
@@ -265,7 +263,7 @@ export function StockStatePage() {
             {t && result!.data.length > 0 && (
               <TableFooter>
                 <TableRow className="font-semibold">
-                  <TableCell className="pl-4" colSpan={4}>Total ({result!.meta.total} articles)</TableCell>
+                  <TableCell className="pl-4" colSpan={3}>Total ({result!.meta.total} articles)</TableCell>
                   <TableCell className="text-right tabular-nums">{withPeriod ? t.openingStock : t.initialStock}</TableCell>
                   <TableCell className="text-right text-success tabular-nums">+{t.totalEntries}</TableCell>
                   <TableCell className="text-right text-destructive tabular-nums">−{t.totalExits}</TableCell>

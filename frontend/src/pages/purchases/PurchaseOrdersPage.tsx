@@ -121,7 +121,7 @@ export function PurchaseOrdersPage() {
   );
 }
 
-export interface DraftLine { article: Pick<Article, 'id' | 'code' | 'designation'> & { unit?: string }; quantity: string; unitPrice: string }
+export interface DraftLine { article: Pick<Article, 'id' | 'designation'> & { unit?: string }; quantity: string; unitPrice: string }
 
 /** Nouvelle commande : fournisseur, articles, quantités et prix (pré-remplie depuis le réapprovisionnement). */
 export function OrderFormDialog({ open, onOpenChange, onSaved, initial }: {
@@ -176,17 +176,17 @@ export function OrderFormDialog({ open, onOpenChange, onSaved, initial }: {
             <FormField id="po-ref" label="Référence"><Input id="po-ref" value={reference} maxLength={100} onChange={(e) => setReference(e.target.value)} placeholder="Ex. demande d'achat DA-12" /></FormField>
             <FormField id="po-date" label="Livraison prévue"><Input id="po-date" type="date" value={expectedDate} onChange={(e) => setExpectedDate(e.target.value)} /></FormField>
           </div>
-          <ArticlePicker excludeIds={lines.map((l) => l.article.id)} onSelect={(a) => setLines((ls) => [...ls, { article: { id: a.id, code: a.code, designation: a.designation, unit: a.unitOfMeasure?.abbreviation }, quantity: '1', unitPrice: '' }])} />
+          <ArticlePicker excludeIds={lines.map((l) => l.article.id)} onSelect={(a) => setLines((ls) => [...ls, { article: { id: a.id, designation: a.designation, unit: a.unitOfMeasure?.abbreviation }, quantity: '1', unitPrice: '' }])} />
           {lines.length > 0 && (
             <Table>
               <TableHeader><TableRow><TableHead>Article</TableHead><TableHead className="w-28">Quantité</TableHead><TableHead className="w-32">Prix unitaire</TableHead><TableHead className="w-10" /></TableRow></TableHeader>
               <TableBody>
                 {lines.map((l, k) => (
                   <TableRow key={l.article.id}>
-                    <TableCell className="text-sm"><span className="font-mono text-xs text-muted-foreground">{l.article.code}</span> {l.article.designation}</TableCell>
-                    <TableCell><Input aria-label={`Quantité ${l.article.code}`} inputMode="numeric" value={l.quantity} onChange={(e) => setLines((ls) => ls.map((x, i) => (i === k ? { ...x, quantity: e.target.value } : x)))} /></TableCell>
-                    <TableCell><Input aria-label={`Prix ${l.article.code}`} inputMode="decimal" value={l.unitPrice} placeholder="0,00" onChange={(e) => setLines((ls) => ls.map((x, i) => (i === k ? { ...x, unitPrice: e.target.value } : x)))} /></TableCell>
-                    <TableCell><Button variant="ghost" size="icon" className="size-8" aria-label={`Retirer ${l.article.code}`} onClick={() => setLines((ls) => ls.filter((_, i) => i !== k))}><Trash2 /></Button></TableCell>
+                    <TableCell className="text-sm">{l.article.designation}</TableCell>
+                    <TableCell><Input aria-label={`Quantité ${l.article.designation}`} inputMode="numeric" value={l.quantity} onChange={(e) => setLines((ls) => ls.map((x, i) => (i === k ? { ...x, quantity: e.target.value } : x)))} /></TableCell>
+                    <TableCell><Input aria-label={`Prix ${l.article.designation}`} inputMode="decimal" value={l.unitPrice} placeholder="0,00" onChange={(e) => setLines((ls) => ls.map((x, i) => (i === k ? { ...x, unitPrice: e.target.value } : x)))} /></TableCell>
+                    <TableCell><Button variant="ghost" size="icon" className="size-8" aria-label={`Retirer ${l.article.designation}`} onClick={() => setLines((ls) => ls.filter((_, i) => i !== k))}><Trash2 /></Button></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

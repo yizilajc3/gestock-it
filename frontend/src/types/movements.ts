@@ -7,7 +7,7 @@ export type MovementStatus = 'VALIDE' | 'ANNULE';
 export type StockDirection = 'ENTRANT' | 'SORTANT';
 
 interface UserRef { id: string; firstName: string; lastName: string; email: string }
-interface OrgRef { id: string; code: string; name: string }
+interface OrgRef { id: string; name: string }
 
 export interface MovementItem {
   id: string;
@@ -19,7 +19,7 @@ export interface MovementItem {
   stockAfter: number;
   observation: string | null;
   article: {
-    id: string; code: string; designation: string; reference: string | null; nature: ArticleNature;
+    id: string; designation: string; reference: string | null; nature: ArticleNature;
     unitOfMeasure: { abbreviation: string; name: string };
   };
 }
@@ -38,7 +38,7 @@ export interface Movement {
   createdAt: string;
   cancelledAt: string | null;
   cancelReason: string | null;
-  supplier: { id: string; code: string; name: string; contactPerson: string | null; phone: string | null } | null;
+  supplier: { id: string; name: string; contactPerson: string | null; phone: string | null } | null;
   beneficiary: { id: string; matricule: string; lastName: string; middleName: string | null; firstName: string; jobTitle: string | null } | null;
   department: OrgRef | null;
   unit: OrgRef | null;

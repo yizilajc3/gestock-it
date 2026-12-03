@@ -20,7 +20,7 @@ export interface License {
   expiryDate: string | null;
   cost: number | null;
   supplierId: string | null;
-  supplier: { id: string; code: string; name: string } | null;
+  supplier: { id: string; name: string } | null;
   contractRef: string | null;
   notes: string | null;
   status: 'ACTIF' | 'INACTIF';
@@ -47,7 +47,7 @@ export interface LicenseAssignment {
   beneficiary: { id: string; matricule: string; lastName: string; middleName: string | null; firstName: string; service: { name: string } } | null;
   department: { id: string; name: string } | null;
   service: { id: string; name: string } | null;
-  equipment: { id: string; inventoryNumber: string | null; serialNumber: string | null; status: string; article: { code: string; designation: string } } | null;
+  equipment: { id: string; inventoryNumber: string | null; serialNumber: string | null; status: string; article: { designation: string } } | null;
   assignedBy: UserRef;
   releasedBy: UserRef | null;
 }

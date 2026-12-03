@@ -88,7 +88,7 @@ export const releaseSchema = z.object({ reason: z.string().trim().min(3, 'Indiqu
 
 const userRef = { select: { id: true, firstName: true, lastName: true } } as const;
 const licenseInclude = {
-  supplier: { select: { id: true, code: true, name: true } },
+  supplier: { select: { id: true, name: true } },
   assignments: { where: { releasedAt: null }, select: { seats: true } },
   createdBy: userRef,
   updatedBy: userRef,
@@ -195,7 +195,7 @@ export async function getLicense(id: string) {
         beneficiary: { select: { id: true, matricule: true, lastName: true, middleName: true, firstName: true, service: { select: { name: true } } } },
         department: { select: { id: true, name: true } },
         service: { select: { id: true, name: true } },
-        equipment: { select: { id: true, inventoryNumber: true, serialNumber: true, status: true, article: { select: { code: true, designation: true } } } },
+        equipment: { select: { id: true, inventoryNumber: true, serialNumber: true, status: true, article: { select: { designation: true } } } },
         assignedBy: userRef,
         releasedBy: userRef,
       },
