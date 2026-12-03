@@ -231,6 +231,7 @@ model User {
   budgetEnvelopes       BudgetEnvelope[]      @relation("BudgetEnvelopeUpdatedBy")
   createdPurchaseOrders PurchaseOrder[]       @relation("PurchaseOrderCreatedBy")
   closedPurchaseOrders  PurchaseOrder[]       @relation("PurchaseOrderClosedBy")
+  passwordResets        PasswordResetToken[]
 
   @@index([roleId])
   @@index([status])
@@ -941,6 +942,22 @@ model PurchaseOrderLine {
   @@unique([orderId, articleId])
   @@index([articleId])
   @@map("purchase_order_lines")
+}
+
+/// Lien « mot de passe oublié » : jeton à usage unique (seule son empreinte est stockée), 30 minutes.
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Char(36)
+  userId    String    @map("user_id") @db.Char(36)
+  tokenHash String    @unique @map("token_hash") @db.VarChar(128)
+  expiresAt DateTime  @map("expires_at") @db.DateTime(3)
+  usedAt    DateTime? @map("used_at") @db.DateTime(3)
+  ipAddress String?   @map("ip_address") @db.VarChar(64)
+  createdAt DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
 }
 
 /// Pièces justificatives (factures, bons de livraison...)

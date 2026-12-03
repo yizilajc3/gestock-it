@@ -42,6 +42,7 @@ import { BudgetPage } from '@/pages/situations/BudgetPage';
 import { PurchaseOrdersPage } from '@/pages/purchases/PurchaseOrdersPage';
 import { PurchaseOrderDetailPage } from '@/pages/purchases/PurchaseOrderDetailPage';
 import { ReplenishmentPage } from '@/pages/purchases/ReplenishmentPage';
+import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/auth/PasswordResetPages';
 
 /** Écrans déjà livrés ; les autres modules du menu affichent une page d'attente. */
 const IMPLEMENTED: Record<string, ReactElement> = {
@@ -94,6 +95,8 @@ export default function App() {
   return (
     <Routes>
       <Route path="/connexion" element={<LoginPage />} />
+      <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
+      <Route path="/reinitialiser-mot-de-passe" element={<ResetPasswordPage />} />
 
       <Route element={<RequireAuth />}>
         <Route path="/changer-mot-de-passe" element={<ChangePasswordPage />} />

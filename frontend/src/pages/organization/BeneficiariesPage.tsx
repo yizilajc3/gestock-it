@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Mail, MoreHorizontal, Pencil, Phone, Plus, Power, PowerOff, RefreshCw, Trash2 } from 'lucide-react';
+import { Mail, MoreHorizontal, Pencil, Phone, Plus, Power, PowerOff, RefreshCw, Trash2, FileUp } from 'lucide-react';
 import { toast } from 'sonner';
 import { Can } from '@/components/auth/RouteGuards';
 import { ConfirmDialog } from '@/components/data/ConfirmDialog';
@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils';
 import type { Paginated } from '@/types/auth';
 import { EMPTY_SELECTION, fullName, type Beneficiary, type OrgSelection } from '@/types/organization';
 import { BeneficiaryFormDialog } from './BeneficiaryFormDialog';
+import { ImportDialog } from '@/components/ImportDialog';
 
 const ALL = 'TOUS';
 type Confirm = { kind: 'status' | 'delete'; item: Beneficiary } | null;
@@ -39,6 +40,7 @@ export function BeneficiariesPage() {
   const [editing, setEditing] = useState<Beneficiary | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
 
+  const [importing, setImporting] = useState(false);
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -86,6 +88,7 @@ export function BeneficiariesPage() {
 
   return (
     <>
+      <ImportDialog kind="beneficiaries" open={importing} onOpenChange={setImporting} onImported={() => void load()} />
       <PageHeader
         title="Bénéficiaires"
         description="Agents destinataires des sorties de stock, rattachés à un service."
@@ -95,6 +98,7 @@ export function BeneficiariesPage() {
               <RefreshCw className={cn(loading && 'animate-spin')} /> Actualiser
             </Button>
             <Can permission="beneficiaries.manage">
+              <Button variant="outline" onClick={() => setImporting(true)}><FileUp /> Importer</Button>
               <Button onClick={() => { setEditing(null); setFormOpen(true); }}><Plus /> Nouveau bénéficiaire</Button>
             </Can>
           </>

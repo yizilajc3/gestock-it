@@ -77,7 +77,7 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   return config;
 });
 
-const NO_RETRY = ['/auth/login', '/auth/refresh', '/auth/logout'];
+const NO_RETRY = ['/auth/login', '/auth/refresh', '/auth/logout', '/auth/forgot-password', '/auth/reset-password'];
 
 api.interceptors.response.use(
   (response) => response,

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Eye, MoreHorizontal, Pencil, Plus, Power, PowerOff, RefreshCw } from 'lucide-react';
+import { Eye, FileUp, MoreHorizontal, Pencil, Plus, Power, PowerOff, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { Can } from '@/components/auth/RouteGuards';
 import { ConfirmDialog } from '@/components/data/ConfirmDialog';
@@ -24,6 +24,8 @@ import { cn } from '@/lib/utils';
 import type { Paginated } from '@/types/auth';
 import { NATURE_LABELS, STOCK_STATE_LABELS, type Article, type StockState } from '@/types/stock';
 import { ArticleFormDialog } from './ArticleFormDialog';
+import { ImportDialog } from '@/components/ImportDialog';
+import { useCurrentBudget } from '@/contexts/BudgetContext';
 
 const ALL = 'TOUS';
 const STATES: StockState[] = ['RUPTURE', 'CRITIQUE', 'FAIBLE', 'NORMAL'];
@@ -41,6 +43,8 @@ export function ArticlesPage() {
   const [result, setResult] = useState<Paginated<Article> | null>(null);
   const [summary, setSummary] = useState<Record<StockState, number> | null>(null);
   const [loading, setLoading] = useState(true);
+  const [importing, setImporting] = useState(false);
+  const currentBudget = useCurrentBudget();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState(ALL);
   const [nature, setNature] = useState(ALL);
@@ -104,6 +108,7 @@ export function ArticlesPage() {
 
   return (
     <>
+      <ImportDialog kind="articles" open={importing} onOpenChange={setImporting} budget={currentBudget} onImported={() => void load()} />
       <PageHeader
         title="Articles"
         description="Consommables et équipements durables, avec leur stock disponible calculé."
@@ -113,6 +118,7 @@ export function ArticlesPage() {
               <RefreshCw className={cn(loading && 'animate-spin')} /> Actualiser
             </Button>
             <Can permission="articles.create">
+              <Button variant="outline" onClick={() => setImporting(true)}><FileUp /> Importer</Button>
               <Button onClick={() => { setEditing(null); setFormOpen(true); }}><Plus /> Nouvel article</Button>
             </Can>
           </>

@@ -6,6 +6,7 @@ import { clientInfo, currentUser } from '../../utils/request';
 import { changePasswordSchema, loginSchema } from './auth.schemas';
 import * as auth from './auth.service';
 import { verifyAccessToken } from '../../utils/tokens';
+import { forgotSchema, requestReset, resetPassword, resetSchema } from './password-reset';
 
 export const REFRESH_COOKIE = 'gestock_rt';
 
@@ -35,6 +36,19 @@ const loginLimiter = rateLimit({
 });
 
 export const authRouter = Router();
+
+/** Mot de passe oublié : réponse identique que le compte existe ou non. */
+authRouter.post('/forgot-password', loginLimiter, async (req, res) => {
+  const { email } = forgotSchema.parse(req.body);
+  await requestReset(email, clientInfo(req));
+  res.json({ success: true, message: "Si un compte actif correspond à cette adresse, un lien de réinitialisation vient d'y être envoyé (valable 30 minutes)." });
+});
+
+authRouter.post('/reset-password', loginLimiter, async (req, res) => {
+  const { token, newPassword } = resetSchema.parse(req.body);
+  await resetPassword(token, newPassword, clientInfo(req));
+  res.json({ success: true, message: 'Mot de passe modifié : connectez-vous avec le nouveau mot de passe.' });
+});
 
 authRouter.post('/login', loginLimiter, async (req, res) => {
   const { email, password } = loginSchema.parse(req.body);

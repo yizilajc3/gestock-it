@@ -28,6 +28,7 @@ import { usersRouter } from '../modules/users/users.routes';
 import { healthRouter } from './health.routes';
 import { budgetsRouter } from '../modules/budgets/budgets.routes';
 import { purchasesRouter } from '../modules/purchases/purchases.routes';
+import { importsRouter } from '../modules/imports/imports.routes';
 
 /**
  * Routeur principal de l'API (/api).
@@ -68,6 +69,7 @@ protectedRouter.use('/situations', situationsRouter);
 protectedRouter.use('/allocations', allocationsRouter);
 protectedRouter.use('/budget-envelopes', budgetsRouter);
 protectedRouter.use('/purchase-orders', purchasesRouter);
+protectedRouter.use('/imports', importsRouter);
 protectedRouter.use('/licenses', licensesRouter);
 protectedRouter.use('/analytics', analyticsRouter);
 protectedRouter.use('/alerts', alertsRouter);

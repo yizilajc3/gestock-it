@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, Loader2, LogIn } from 'lucide-react';
 import { toast } from 'sonner';
 import { AuthShell } from '@/components/auth/AuthShell';
@@ -65,8 +65,8 @@ export function LoginPage() {
         <Button type="submit" className="w-full" disabled={isSubmitting}>
           {isSubmitting ? <Loader2 className="animate-spin" /> : <LogIn />} Se connecter
         </Button>
-        <p className="text-center text-xs text-muted-foreground">
-          Mot de passe oublié ? Contactez un Super Administrateur pour le réinitialiser.
+        <p className="text-center text-sm">
+          <Link to="/mot-de-passe-oublie" className="text-primary hover:underline">Mot de passe oublié ?</Link>
         </p>
       </form>
     </AuthShell>

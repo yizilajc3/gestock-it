@@ -25,6 +25,7 @@ const concrete = (path: string) =>
 /** Routes d'écriture légitimes pour tout utilisateur connecté (ses propres données). */
 const SELF_SERVICE = [
   'POST /api/auth/login', 'POST /api/auth/refresh', 'POST /api/auth/logout', 'POST /api/auth/change-password',
+  'POST /api/auth/forgot-password', 'POST /api/auth/reset-password',
   'POST /api/notifications/read-all', 'PATCH /api/notifications/00000000-0000-4000-8000-000000000000/read',
 ];
 
@@ -66,7 +67,7 @@ async function discoverWriteRoutes(app: Express): Promise<RouteInfo[]> {
     'auth', 'users', 'roles', 'organization', 'departments', 'directions', 'units', 'services', 'beneficiaries',
     'referentials', 'categories', 'brands', 'units-of-measure', 'suppliers', 'storage-locations', 'articles',
     'attachments', 'entries', 'exits', 'adjustments', 'movements', 'stock', 'analytics', 'alerts', 'notifications',
-    'settings', 'audit', 'reports', 'situations', 'allocations', 'licenses', 'equipment', 'budget-envelopes', 'purchase-orders',
+    'settings', 'audit', 'reports', 'situations', 'allocations', 'licenses', 'equipment', 'budget-envelopes', 'purchase-orders', 'imports',
   ];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const apiLayer = (app as any).router.stack.find((l: any) => l.handle?.stack?.some((s: any) => s.handle?.stack));
