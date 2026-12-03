@@ -15,6 +15,8 @@ export const SETTING_DEFAULTS = {
   'stock.defaultCriticalThreshold': 2,
   'security.sessionTimeoutMinutes': 30,
   'app.timezone': 'Africa/Kinshasa',
+  /** Dernier exercice clos (0 : aucun) ; géré à part, par le Super Administrateur */
+  'stock.closedThroughYear': 0,
 } as const;
 
 export type SettingKey = keyof typeof SETTING_DEFAULTS;

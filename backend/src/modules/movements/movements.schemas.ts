@@ -66,6 +66,8 @@ export const exitSchema = z
     ...targetFields,
     reason: z.string().trim().min(3, 'Le motif de sortie est requis').max(500),
     observation: optionalText(2000, "L'observation"),
+    /** Décharge signée, demande, bon de commande… */
+    attachmentIds: z.array(z.uuid()).max(10, '10 pièces justificatives maximum').default([]),
     lines: z
       .array(z.object({ ...lineBase, equipment: z.array(equipmentIdSchema).max(500).default([]) }))
       .min(1, 'Ajoutez au moins un article')
@@ -108,3 +110,6 @@ export const listMovementsQuery = paginationSchema.extend({
   createdById: optionalUuid,
   order: z.enum(['asc', 'desc']).default('desc'),
 });
+
+/** Pièces ajoutées après coup à un bon validé (ex. décharge signée par le bénéficiaire). */
+export const attachSchema = z.object({ attachmentIds: z.array(z.uuid()).min(1, 'Ajoutez au moins une pièce').max(10) });

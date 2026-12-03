@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BellRing, Loader2, Play, Save } from 'lucide-react';
+import { BellRing, Loader2, Lock, Play, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { FormField } from '@/components/form/FormField';
 import { PageHeader } from '@/components/PageHeader';
@@ -134,6 +134,69 @@ function RuleCard({ rule, onSaved }: { rule: AlertRule; onSaved: (r: AlertRule) 
 }
 
 /** Paramètres généraux et règles d'alerte (Super Administrateur). */
+/**
+ * Clôture des exercices : un exercice clos est figé (aucun bon daté de cette année,
+ * aucune annulation de ses bons, plan d'affectation verrouillé). Réouverture possible.
+ */
+function ExerciseCard() {
+  const [data, setData] = useState<{ closedThroughYear: number; currentYear: number } | null>(null);
+  const [target, setTarget] = useState('');
+  const [reason, setReason] = useState('');
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    api.get<{ data: { closedThroughYear: number; currentYear: number } }>('/settings/exercise')
+      .then((r) => { setData(r.data.data); setTarget(String(r.data.data.closedThroughYear || r.data.data.currentYear - 1)); })
+      .catch((e) => toast.error(getErrorMessage(e)));
+  }, []);
+  async function save() {
+    setSaving(true);
+    try {
+      const { data: r } = await api.put<{ data: { closedThroughYear: number; currentYear: number } }>('/settings/exercise', { closedThroughYear: Number(target), reason });
+      setData(r.data);
+      setReason('');
+      toast.success(r.data.closedThroughYear ? `Exercices clos jusqu'à ${r.data.closedThroughYear}` : 'Tous les exercices sont ouverts');
+    } catch (e) {
+      toast.error(getErrorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  }
+  if (!data) return <Skeleton className="mb-6 h-40" />;
+  const years = Array.from({ length: 8 }, (_, i) => data.currentYear - 1 - i);
+  return (
+    <Card className="mb-6">
+      <CardHeader>
+        <CardTitle className="flex flex-wrap items-center gap-2"><Lock className="size-4" /> Clôture des exercices</CardTitle>
+        <CardDescription>
+          {data.closedThroughYear
+            ? <>Exercices clos jusqu'à <strong className="text-foreground">{data.closedThroughYear}</strong> inclus : aucun bon daté de ces années, aucune annulation de leurs bons, plan d'affectation verrouillé.</>
+            : <>Aucun exercice n'est clos : un bon peut encore être daté d'une année passée.</>}
+          {' '}L'exercice en cours ({data.currentYear}) se clôt après le 31 décembre.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-wrap items-end gap-3">
+        <FormField id="closed-year" label="Clore jusqu'à l'exercice">
+          <Select value={target} onValueChange={setTarget}>
+            <SelectTrigger id="closed-year" className="w-48"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="0">Aucun (tout rouvrir)</SelectItem>
+              {years.map((y) => <SelectItem key={y} value={String(y)}>{y} inclus</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </FormField>
+        <div className="min-w-64 flex-1">
+          <FormField id="closed-reason" label="Motif">
+            <Input id="closed-reason" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} placeholder="Ex. clôture annuelle validée par la direction" />
+          </FormField>
+        </div>
+        <Button onClick={() => void save()} disabled={saving || reason.trim().length < 5 || Number(target) === data.closedThroughYear}>
+          {saving ? <Loader2 className="animate-spin" /> : <Lock />} Enregistrer
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
 export function SettingsPage() {
   const [general, setGeneral] = useState<General | null>(null);
   const [rules, setRules] = useState<AlertRule[] | null>(null);
@@ -201,6 +264,8 @@ export function SettingsPage() {
           </CardContent>
         </Card>
       )}
+
+      <ExerciseCard />
 
       <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold"><BellRing className="size-5" /> Règles d'alerte</h2>
       <div className="grid gap-4 xl:grid-cols-2">

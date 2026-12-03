@@ -5,7 +5,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import { env } from '../../config/env';
 import { prisma } from '../../config/prisma';
-import { requirePermission } from '../../middlewares/authorize';
+import { requireAnyPermission, requirePermission } from '../../middlewares/authorize';
 import { AppError } from '../../utils/AppError';
 import { currentUser } from '../../utils/request';
 import { idParam } from '../../utils/schemas';
@@ -35,7 +35,7 @@ function cleanName(name: string) {
 export const attachmentsRouter = Router();
 
 /** Téléversement d'une pièce justificative (facture, bon de livraison...), rattachée ensuite à un bon. */
-attachmentsRouter.post('/', requirePermission('entries.create'), (req, res, next) => {
+attachmentsRouter.post('/', requireAnyPermission('entries.create', 'exits.create', 'adjustments.create'), (req, res, next) => {
   upload.single('file')(req, res, (err: unknown) => {
     if (err instanceof multer.MulterError) {
       return next(

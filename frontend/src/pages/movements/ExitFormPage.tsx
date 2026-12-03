@@ -19,6 +19,7 @@ import { parseQty } from '@/lib/lines';
 import type { Movement } from '@/types/movements';
 import type { Article } from '@/types/stock';
 import { localDateTimeValue, toApiDate } from './dates';
+import { AttachmentUploader, type UploadedFile } from '@/components/stock/AttachmentUploader';
 
 const REASONS = [
   'Consommation courante du service',
@@ -55,6 +56,7 @@ export function ExitFormPage() {
   const [observation, setObservation] = useState('');
   const [lines, setLines] = useState<EditableLine[]>([]);
   const [ids, setIds] = useState<Record<string, UnitIds[]>>({});
+  const [files, setFiles] = useState<UploadedFile[]>([]);
   const [errors, setErrors] = useState<{ target?: string; reason?: string; lines?: string; date?: string }>({});
   const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -124,6 +126,7 @@ export function ExitFormPage() {
         ...targetPayload(target),
         reason: reason.trim(),
         observation,
+        attachmentIds: files.map((f) => f.id),
         lines: apiLines,
       });
       toast.success(`Bon de sortie ${data.data.number} validé : stock mis à jour`, {
@@ -228,6 +231,11 @@ export function ExitFormPage() {
               <FormField id="observation" label="Observation">
                 <textarea id="observation" rows={3} maxLength={2000} value={observation} onChange={(e) => setObservation(e.target.value)} className={textareaClass} />
               </FormField>
+              <div className="space-y-1.5">
+                <div className="text-sm font-medium">Pièces justificatives</div>
+                <AttachmentUploader files={files} onChange={setFiles} />
+                <p className="text-xs text-muted-foreground">Décharge signée par le bénéficiaire, demande… La décharge peut aussi être jointe après la remise, depuis la fiche du bon.</p>
+              </div>
               <p className="text-xs text-muted-foreground">Gestionnaire responsable : <strong className="text-foreground">{user?.firstName} {user?.lastName}</strong></p>
             </CardContent>
           </Card>

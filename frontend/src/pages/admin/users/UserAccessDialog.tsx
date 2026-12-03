@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Info, Loader2, RotateCcw, ShieldCheck } from 'lucide-react';
+import { Eye, Info, Loader2, RotateCcw, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,9 @@ interface Access {
   budgets: Budget[];
   catalog: { code: string; module: string; description: string; reserved: boolean }[];
 }
+
+/** Pilotage en lecture seule, sans la gestion courante : une dizaine d'entrées de menu. */
+const DIRECTOR_PROFILE = ['dashboard.view', 'alerts.view', 'notifications.view', 'stock.view', 'statistics.view', 'reports.view', 'reports.export', 'licenses.view'];
 
 interface Props {
   user: ManagedUser | null;
@@ -183,12 +186,21 @@ export function UserAccessDialog({ user, onClose, onSaved }: Props) {
         )}
 
         <DialogFooter className="sm:justify-between">
-          <Button
-            variant="ghost" disabled={!data || readOnly}
-            onClick={() => { if (data) { setChecked(new Set(data.rolePermissions)); setBudgets(new Set(BUDGETS)); } }}
-          >
-            <RotateCcw /> Rétablir les droits du rôle
-          </Button>
+          <div className="flex flex-wrap gap-1">
+            <Button
+              variant="ghost" disabled={!data || readOnly}
+              onClick={() => { if (data) { setChecked(new Set(data.rolePermissions)); setBudgets(new Set(BUDGETS)); } }}
+            >
+              <RotateCcw /> Rétablir les droits du rôle
+            </Button>
+            <Button
+              variant="ghost" disabled={!data || readOnly}
+              title="Tableau de bord, alertes, situations, affectations, consommations, rapports, licences et équipements, en lecture seule"
+              onClick={() => data && setChecked(new Set(DIRECTOR_PROFILE.filter((c) => data.catalog.some((p) => p.code === c))))}
+            >
+              <Eye /> Profil Direction (consultation)
+            </Button>
+          </div>
           <div className="flex gap-2">
             <Button variant="outline" onClick={onClose}>Annuler</Button>
             <Button onClick={() => void save()} disabled={!data || readOnly || saving || !budgets.size}>{saving && <Loader2 className="animate-spin" />} Enregistrer</Button>

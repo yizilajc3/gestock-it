@@ -11,6 +11,7 @@ import { writeAudit } from '../audit/audit.service';
 import { createReturnEntry } from '../movements/movements.service';
 import { checkTarget, orgName, resolveTarget, targetFields, TARGETS, type ResolvedTarget } from '../movements/targets';
 import { assertBudget } from '../access/access';
+import { assertOpenDate } from '../settings/exercise';
 
 /**
  * Suivi nominatif des équipements durables : chaque unité sortie devient une affectation
@@ -245,6 +246,7 @@ export async function returnEquipment(id: string, input: z.infer<typeof returnSc
   if (a.status !== 'AFFECTE') throw AppError.conflict('Cette affectation est déjà close');
   const at = input.date ?? new Date();
   if (at < a.assignedAt) throw AppError.badRequest("La date de restitution précède la date d'affectation");
+  if (input.outcome === 'REBUT') await assertOpenDate(at, 'une mise au rebut datée de cet exercice');
 
   if (input.outcome === 'STOCK') {
     // Le bon de retour et la clôture de l'affectation sont créés dans la même transaction
@@ -277,6 +279,7 @@ export async function returnEquipment(id: string, input: z.infer<typeof returnSc
 export async function reassignEquipment(id: string, input: z.infer<typeof reassignSchema>, actor: AuthUser, client: ClientInfo) {
   const t = await resolveTarget(input);
   const at = input.date ?? new Date();
+  await assertOpenDate(at, 'une réaffectation datée de cet exercice');
   const created = await prisma.$transaction(async (tx) => {
     const a = await lockOpen(tx, id);
     assertBudget(actor, a.article.budget);

@@ -13,11 +13,12 @@ export interface NotificationInput {
 }
 
 /**
- * Notifie tous les utilisateurs actifs disposant d'une permission (par défaut : alerts.view),
+ * Notifie tous les utilisateurs actifs disposant d'une permission (par défaut :
+ * notifications.view, que le Super Administrateur retire à qui ne doit pas les recevoir),
  * exceptions par utilisateur comprises. Avec `budgets`, seuls ceux qui ont accès à l'un
  * de ces budgets sont notifiés (un Super Administrateur a toujours accès aux deux).
  */
-export async function notifyUsersWith(input: NotificationInput & { budgets?: Budget[] }, permission: PermissionCode = 'alerts.view', db: Prisma.TransactionClient = prisma) {
+export async function notifyUsersWith(input: NotificationInput & { budgets?: Budget[] }, permission: PermissionCode = 'notifications.view', db: Prisma.TransactionClient = prisma) {
   const hasPermission: Prisma.UserWhereInput = {
     OR: [
       { role: { code: 'SUPER_ADMIN' } },

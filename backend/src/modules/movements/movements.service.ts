@@ -14,6 +14,7 @@ import { budgetCodes, ofBudget } from '../../utils/budget';
 import { createExitAssignments, onMovementCancel } from '../equipment/equipment.service';
 import { resolveTarget } from './targets';
 import { assertBudget } from '../access/access';
+import { assertOpenDate } from '../settings/exercise';
 
 const userRef = { select: { id: true, firstName: true, lastName: true, email: true } } as const;
 const orgRef = { select: { id: true, code: true, name: true } } as const;
@@ -137,6 +138,7 @@ async function createMovement(
   const articles = await loadArticles(lines.map((l) => l.articleId), options.allowInactiveArticles);
   const budget = movementBudget(articles, header.budget ?? undefined);
   assertBudget(actor, budget);
+  await assertOpenDate(header.movementDate ?? new Date(), 'un nouveau bon daté de cet exercice');
   const label = LABELS[type];
   // Série propre à chaque budget : BS-BI-2026-00001, BS-BE-2026-00001
   const prefix = `${await getSetting(label.prefix)}-${(await budgetCodes())[budget]}`;
@@ -236,7 +238,7 @@ export async function createExit(input: z.infer<typeof exitSchema>, actor: AuthU
       beneficiaryId: t.beneficiaryId, departmentId: t.departmentId, directionId: t.directionId, unitId: t.unitId, serviceId: t.serviceId, location: t.location,
     },
     input.lines.map((l) => ({ articleId: l.articleId, quantity: l.quantity, observation: l.observation, direction: 'SORTANT' as const })),
-    [],
+    input.attachmentIds,
     actor,
     client,
     // Équipements durables : une affectation nominative par unité sortie
@@ -343,6 +345,7 @@ export async function listMovements(q: z.infer<typeof listMovementsQuery>) {
 export async function cancelMovement(id: string, reason: string, actor: AuthUser, client: ClientInfo) {
   const m = await getMovement(id);
   assertBudget(actor, m.budget);
+  await assertOpenDate(new Date(m.movementDate), `l'annulation de ${m.number}`);
   if (m.status === 'ANNULE') throw AppError.conflict(`${LABELS[m.type].the.charAt(0).toUpperCase() + LABELS[m.type].the.slice(1)} ${m.number} est déjà annulé(e)`);
 
   await prisma.$transaction(async (tx) => {
@@ -366,5 +369,24 @@ export async function cancelMovement(id: string, reason: string, actor: AuthUser
     }
   });
   await afterMovement(m.items.map((i) => i.articleId));
+  return getMovement(id);
+}
+
+/**
+ * Pièces justificatives ajoutées à un bon validé (décharge signée au moment de la remise,
+ * facture reçue plus tard…). Le bon lui-même ne change pas ; l'ajout est tracé.
+ */
+export async function attachToMovement(id: string, attachmentIds: string[], actor: AuthUser, client: ClientInfo) {
+  const m = await getMovement(id);
+  assertBudget(actor, m.budget);
+  if (m.status !== 'VALIDE') throw AppError.conflict(`${m.number} est annulé : on ne lui ajoute plus de pièce`);
+  await prisma.$transaction(async (tx) => {
+    await linkAttachments(tx, attachmentIds, id, actor.id);
+    await writeAudit({
+      actor, client, action: 'MODIFICATION', category: 'MOUVEMENT',
+      description: `Ajout de ${attachmentIds.length} pièce(s) justificative(s) au bon ${m.number}`,
+      entityType: 'StockMovement', entityId: id, movementRef: m.number,
+    }, tx);
+  });
   return getMovement(id);
 }

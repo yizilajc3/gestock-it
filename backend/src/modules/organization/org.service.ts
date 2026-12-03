@@ -8,6 +8,7 @@ import type { ClientInfo } from '../../utils/request';
 import { writeAudit } from '../audit/audit.service';
 import { ORG_LEVELS, type OrgLevel, type OrgLevelKey } from './org.levels';
 import type { createOrgSchema, listOrgQuery, updateOrgSchema } from './org.schemas';
+import { assertNothingHeld } from '../equipment/holdings';
 
 /** Ligne commune aux 4 tables de la hiérarchie. */
 interface OrgRow {
@@ -189,6 +190,12 @@ export async function setStatus(key: OrgLevelKey, id: string, status: RecordStat
     if (parent?.status !== 'ACTIF') {
       throw AppError.conflict(`Réactivez d'abord ${ORG_LEVELS[level.parent.level].the} « ${parent?.name} »`);
     }
+  }
+
+  if (status === 'INACTIF') {
+    // Départ d'une structure : ses équipements et licences doivent avoir été restitués ou réattribués
+    const field = ({ department: 'departmentId', direction: 'directionId', unit: 'unitId', service: 'serviceId' } as const)[key as 'department' | 'direction' | 'unit' | 'service'];
+    if (field) await assertNothingHeld({ [field]: id }, `${level.the} « ${before.name} »`);
   }
 
   return prisma.$transaction(async (tx) => {

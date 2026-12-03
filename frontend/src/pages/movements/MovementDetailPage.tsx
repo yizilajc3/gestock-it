@@ -20,6 +20,8 @@ import { fmtDateTime, fmtMoney, MOVEMENT_META, type Movement } from '@/types/mov
 import { fullName } from '@/types/organization';
 import { destinationLabel, STATUS_META } from '@/types/equipment';
 import { MovementTypeBadge } from './MovementsListPage';
+import { AttachmentUploader, type UploadedFile } from '@/components/stock/AttachmentUploader';
+import { useAuth } from '@/contexts/AuthContext';
 
 function Info({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -32,6 +34,7 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
 
 /** Détail d'un mouvement : en-tête, lignes avec stock avant/après, pièces, annulation tracée. */
 export function MovementDetailPage() {
+  const { can } = useAuth();
   const { id } = useParams();
   const [m, setM] = useState<Movement | null>(null);
   const [notFound, setNotFound] = useState(false);
@@ -150,6 +153,9 @@ export function MovementDetailPage() {
             <Info label="Enregistré le">{fmtDateTime(m.createdAt)}</Info>
             {m.observation && <div className="sm:col-span-2 lg:col-span-4"><Info label="Observation">{m.observation}</Info></div>}
           </dl>
+          {m.status === 'VALIDE' && can(MOVEMENT_META[m.type].createPermission) && (
+            <LateAttachments endpoint={`${MOVEMENT_META[m.type].endpoint}/${m.id}/attachments`} exit={m.type === 'SORTIE'} onDone={(next) => setM(next)} />
+          )}
           {m.attachments.length > 0 && (
             <div className="mt-4 border-t pt-3">
               <div className="mb-2 flex items-center gap-1.5 text-xs text-muted-foreground"><Paperclip className="size-3.5" /> Pièces justificatives</div>
@@ -268,5 +274,31 @@ export function MovementDetailPage() {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+/** Pièces ajoutées à un bon validé : décharge signée au moment de la remise, facture reçue plus tard… */
+function LateAttachments({ endpoint, exit, onDone }: { endpoint: string; exit: boolean; onDone: (m: Movement) => void }) {
+  const [files, setFiles] = useState<UploadedFile[]>([]);
+  const [saving, setSaving] = useState(false);
+  async function save() {
+    setSaving(true);
+    try {
+      const { data } = await api.post<{ data: Movement }>(endpoint, { attachmentIds: files.map((f) => f.id) });
+      toast.success(`${files.length} pièce(s) jointe(s) au bon`);
+      setFiles([]);
+      onDone(data.data);
+    } catch (e) {
+      toast.error(getErrorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <div className="mt-4 space-y-2 border-t pt-3">
+      <div className="text-xs text-muted-foreground">{exit ? 'Joindre la décharge signée par le bénéficiaire (PDF ou photo), ou une autre pièce' : 'Joindre une pièce justificative'}</div>
+      <AttachmentUploader files={files} onChange={setFiles} />
+      {files.length > 0 && <Button size="sm" onClick={() => void save()} disabled={saving}>{saving && <Loader2 className="animate-spin" />} Enregistrer {files.length} pièce(s)</Button>}
+    </div>
   );
 }

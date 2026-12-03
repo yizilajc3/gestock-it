@@ -58,7 +58,9 @@ const generalSchema = z
     path: ['documents.operatingCode'],
   });
 
-const KEYS = Object.keys(SETTING_DEFAULTS) as SettingKey[];
+// Paramètres généraux du formulaire (la clôture des exercices a ses propres routes)
+type GeneralKey = Exclude<SettingKey, 'stock.closedThroughYear'>;
+const KEYS = (Object.keys(SETTING_DEFAULTS) as SettingKey[]).filter((k): k is GeneralKey => k !== 'stock.closedThroughYear');
 
 /** Lecture des paramètres : ouverte à tous (nom de l'organisation, seuils proposés...) ; modification réservée. */
 settingsRouter.get('/general', async (_req, res) => {
@@ -69,7 +71,7 @@ settingsRouter.put('/general', requirePermission('settings.manage'), async (req,
   const input = generalSchema.parse(req.body);
   const actor = currentUser(req);
   const before = await getSettings(KEYS);
-  const changed = (Object.keys(input) as SettingKey[]).filter((k) => JSON.stringify(input[k]) !== JSON.stringify(before[k]));
+  const changed = (Object.keys(input) as GeneralKey[]).filter((k) => JSON.stringify(input[k]) !== JSON.stringify(before[k]));
   if (changed.length) {
     await prisma.$transaction(async (tx) => {
       for (const key of changed) {
@@ -228,4 +230,41 @@ settingsRouter.post('/alert-rules/:type/run', requirePermission('alerts.configur
     description: `Exécution manuelle de la règle ${type}`, newData: JSON.parse(JSON.stringify(outcome)) as Prisma.InputJsonValue,
   });
   res.json({ success: true, data: outcome });
+});
+
+// ---------------------------------------------------------------------------
+// Clôture des exercices : un exercice clos est figé (bons, annulations, plan)
+// ---------------------------------------------------------------------------
+settingsRouter.get('/exercise', async (_req, res) => {
+  const tz = String(await getSettings(['app.timezone']).then((x) => x['app.timezone']));
+  const currentYear = Number(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric' }).format(new Date()));
+  res.json({ success: true, data: { closedThroughYear: Number((await getSettings(['stock.closedThroughYear']))['stock.closedThroughYear']) || 0, currentYear } });
+});
+
+settingsRouter.put('/exercise', requirePermission('settings.manage'), async (req, res) => {
+  const tz = String((await getSettings(['app.timezone']))['app.timezone']);
+  const currentYear = Number(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric' }).format(new Date()));
+  const { closedThroughYear, reason } = z.object({
+    closedThroughYear: z.coerce.number().int().min(0).max(currentYear - 1, `L'exercice en cours (${currentYear}) ne peut pas être clos avant le 31 décembre`),
+    reason: z.string().trim().min(5, 'Indiquez le motif (5 caractères au moins)').max(500),
+  }).parse(req.body);
+  const before = Number((await getSettings(['stock.closedThroughYear']))['stock.closedThroughYear']) || 0;
+  if (closedThroughYear !== before) {
+    const actor = currentUser(req);
+    await prisma.$transaction(async (tx) => {
+      await tx.systemSetting.upsert({
+        where: { key: 'stock.closedThroughYear' },
+        update: { value: closedThroughYear, updatedById: actor.id },
+        create: { key: 'stock.closedThroughYear', value: closedThroughYear, updatedById: actor.id },
+      });
+      await writeAudit({
+        actor, client: clientInfo(req), action: 'MODIFICATION_PARAMETRES', category: 'PARAMETRE', reason,
+        description: closedThroughYear > before
+          ? `Clôture des exercices jusqu'à ${closedThroughYear}`
+          : closedThroughYear === 0 ? 'Réouverture de tous les exercices' : `Réouverture des exercices après ${closedThroughYear}`,
+        oldData: { closedThroughYear: before }, newData: { closedThroughYear },
+      }, tx);
+    });
+  }
+  res.json({ success: true, data: { closedThroughYear, currentYear } });
 });

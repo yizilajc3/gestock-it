@@ -7,6 +7,7 @@ import { pageMeta, paginate } from '../../utils/pagination';
 import type { ClientInfo } from '../../utils/request';
 import { writeAudit } from '../audit/audit.service';
 import type { createBeneficiarySchema, listBeneficiariesQuery, updateBeneficiarySchema } from './beneficiaries.schemas';
+import { assertNothingHeld } from '../equipment/holdings';
 
 const orgRef = { select: { id: true, code: true, name: true } } as const;
 
@@ -171,6 +172,7 @@ export async function setStatus(id: string, status: RecordStatus, reason: string
   const before = await getFull(id);
   if (before.status === status) return before;
   if (status === 'ACTIF') await assertHierarchy(before); // rattachement encore actif ?
+  if (status === 'INACTIF') await assertNothingHeld({ beneficiaryId: id }, `${fullName(before)} (${before.matricule})`);
 
   return prisma.$transaction(async (tx) => {
     const after = await tx.beneficiary.update({ where: { id }, data: { status }, include: beneficiaryInclude });

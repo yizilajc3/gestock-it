@@ -4,7 +4,7 @@ import type { PermissionCode } from '../../config/permissions';
 import { requirePermission } from '../../middlewares/authorize';
 import { clientInfo, currentUser } from '../../utils/request';
 import { idParam } from '../../utils/schemas';
-import { adjustmentSchema, cancelSchema, entrySchema, exitSchema, listMovementsQuery } from './movements.schemas';
+import { adjustmentSchema, attachSchema, cancelSchema, entrySchema, exitSchema, listMovementsQuery } from './movements.schemas';
 import * as movements from './movements.service';
 import { renderVoucherPdf } from './voucher.pdf';
 import { assertBudget } from '../access/access';
@@ -42,6 +42,12 @@ function movementRouter(type: MovementType, createPermission: PermissionCode, cr
 
   r.post('/', requirePermission(createPermission), async (req, res) => {
     res.status(201).json({ success: true, data: await create(req.body, req) });
+  });
+
+  r.post('/:id/attachments', requirePermission(createPermission), async (req, res) => {
+    const { id } = idParam.parse(req.params);
+    await movements.getMovement(id, type);
+    res.json({ success: true, data: await movements.attachToMovement(id, attachSchema.parse(req.body).attachmentIds, currentUser(req), clientInfo(req)) });
   });
 
   r.post('/:id/cancel', requirePermission('movements.cancel'), async (req, res) => {
