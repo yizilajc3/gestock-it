@@ -187,23 +187,23 @@ describe('Règles de données', () => {
     ).rejects.toThrow(/stock_movements_regularisation_chk/);
   });
 
-  it('garantit la cohérence Département > Direction > Unité > Service', async () => {
+  it('garantit la cohérence Département > Unité > Service', async () => {
     const other = await prisma.department.create({ data: { code: `DEP-A-${Date.now()}`, name: `Autre département ${Date.now()}` } });
     await expectRule(
       prisma.beneficiary.create({
         data: {
           matricule: `M-INC-${Date.now()}`, lastName: 'X', firstName: 'Y',
-          departmentId: other.id, directionId: ctx.direction.id, unitId: ctx.unit.id, serviceId: ctx.service.id,
+          departmentId: other.id, unitId: ctx.unit.id, serviceId: ctx.service.id,
         },
       }),
       'HIERARCHIE_INVALIDE',
     );
   });
 
-  it("empêche de déplacer une direction déjà utilisée", async () => {
+  it("empêche de déplacer une unité déjà utilisée", async () => {
     const other = await prisma.department.create({ data: { code: `DEP-D-${Date.now()}`, name: `Département destination ${Date.now()}` } });
     await expectRule(
-      prisma.direction.update({ where: { id: ctx.direction.id }, data: { departmentId: other.id } }),
+      prisma.unit.update({ where: { id: ctx.unit.id }, data: { departmentId: other.id } }),
       'HIERARCHIE_UTILISEE',
     );
   });

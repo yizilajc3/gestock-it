@@ -368,7 +368,7 @@ exportRoute('/situations/exits', ['stock.view'], async (req, res) => {
       rows: s.byArticle,
       totals: { code: 'TOTAL', designation: `${t.articles} article(s)`, quantity: t.quantity, vouchers: t.vouchers, beneficiaries: t.beneficiaries },
     },
-    { name: 'Par direction', title: 'Situation des sorties par direction', subtitle, columns: orgColumns('Direction'), rows: s.byDirection, totals: { name: 'TOTAL', quantity: t.quantity, vouchers: t.vouchers } },
+    { name: 'Par département', title: 'Situation des sorties par département', subtitle, columns: orgColumns('Département'), rows: s.byDepartment, totals: { name: 'TOTAL', quantity: t.quantity, vouchers: t.vouchers } },
     { name: 'Par service', title: 'Situation des sorties par service', subtitle, columns: orgColumns('Service'), rows: s.byService, totals: { name: 'TOTAL', quantity: t.quantity, vouchers: t.vouchers } },
     {
       name: 'Par bénéficiaire', title: 'Situation des sorties par bénéficiaire', subtitle,
@@ -385,7 +385,7 @@ exportRoute('/situations/exits', ['stock.view'], async (req, res) => {
       columns: [
         { header: 'Date', key: 'date', width: 15, type: 'datetime' }, { header: 'N° de bon', key: 'number', width: 17 },
         { header: 'Bénéficiaire', key: 'beneficiary', width: 26 }, { header: 'Matricule', key: 'matricule', width: 11 },
-        { header: 'Direction', key: 'direction', width: 22 }, { header: 'Service', key: 'service', width: 22 },
+        { header: 'Département', key: 'department', width: 22 }, { header: 'Service', key: 'service', width: 22 },
         { header: 'Code', key: 'code', width: 11 }, { header: 'Article', key: 'designation', width: 28 },
         { header: 'Quantité', key: 'quantity', width: 9, type: 'int' }, { header: 'Unité', key: 'unit', width: 7 },
         { header: 'Motif', key: 'reason', width: 26 },
@@ -418,7 +418,7 @@ exportRoute('/situations/article/:id', ['stock.view'], async (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
-// Indicateur des affectations : prévu / fait par direction
+// Indicateur des affectations : prévu / fait par département
 // ---------------------------------------------------------------------------
 exportRoute('/allocations', ['stock.view'], async (req, res) => {
   const q = allocationQuery.parse(req.query);
@@ -429,31 +429,31 @@ exportRoute('/allocations', ['stock.view'], async (req, res) => {
   const t = s.totals;
   await send(req, res, [
     {
-      name: 'Par direction', title: `Affectations prévues et faites - exercice ${q.year}`, subtitle: sub,
+      name: 'Par département', title: `Affectations prévues et faites - exercice ${q.year}`, subtitle: sub,
       columns: [
-        { header: 'Direction', key: 'name', width: 32 }, { header: 'Département', key: 'department', width: 24 },
+        { header: 'Département', key: 'name', width: 36 },
         { header: 'Prévu', key: 'planned', width: 9, type: 'int' }, { header: 'Fait', key: 'done', width: 9, type: 'int' },
         { header: 'Reste à affecter', key: 'remaining', width: 14, type: 'int' }, { header: 'Réalisation', key: 'rate', width: 12, align: 'right' },
         { header: 'Hors plan', key: 'outOfPlan', width: 10, type: 'int' },
       ],
-      rows: s.byDirection.map((d) => ({ ...d, rate: pct(d.rate) })),
+      rows: s.byDepartment.map((d) => ({ ...d, rate: pct(d.rate) })),
       totals: { name: 'TOTAL', planned: t.planned, done: t.done, remaining: t.remaining, rate: pct(t.rate), outOfPlan: t.outOfPlan },
     },
     {
       name: 'Détail', title: 'Détail du plan d’affectation', subtitle: sub,
       columns: [
-        { header: 'Direction', key: 'direction', width: 28 }, { header: 'Code', key: 'code', width: 11 },
+        { header: 'Département', key: 'department', width: 28 }, { header: 'Code', key: 'code', width: 11 },
         { header: 'Article', key: 'designation', width: 32 }, { header: 'Unité', key: 'unit', width: 7 },
         { header: 'Prévu', key: 'planned', width: 9, type: 'int' }, { header: 'Fait', key: 'done', width: 9, type: 'int' },
         { header: 'Reste', key: 'remaining', width: 9, type: 'int' }, { header: 'Dépassement', key: 'excess', width: 12, type: 'int' },
         { header: 'Réalisation', key: 'rate', width: 12, align: 'right' }, { header: 'Observation', key: 'observation', width: 24 },
       ],
-      rows: s.byDirection.flatMap((d) => d.items.map((l) => ({ ...l, rate: pct(l.rate), observation: l.observation ?? '' }))),
+      rows: s.byDepartment.flatMap((d) => d.items.map((l) => ({ ...l, rate: pct(l.rate), observation: l.observation ?? '' }))),
     },
     {
       name: 'Hors plan', title: 'Sorties hors plan d’affectation', subtitle: sub,
       columns: [
-        { header: 'Direction', key: 'direction', width: 30 }, { header: 'Code', key: 'code', width: 11 },
+        { header: 'Département', key: 'department', width: 30 }, { header: 'Code', key: 'code', width: 11 },
         { header: 'Article', key: 'designation', width: 34 }, { header: 'Unité', key: 'unit', width: 7 },
         { header: 'Quantité sortie', key: 'done', width: 14, type: 'int' }, { header: 'Bons', key: 'vouchers', width: 8, type: 'int' },
       ],
@@ -474,12 +474,12 @@ exportRoute('/licenses', ['licenses.view'], async (req, res) => {
     include: {
       license: { select: { code: true, software: true } },
       beneficiary: { select: { matricule: true, lastName: true, firstName: true } },
-      direction: { select: { name: true } }, service: { select: { name: true } },
+      department: { select: { name: true } }, service: { select: { name: true } },
     },
     orderBy: [{ license: { software: 'asc' } }, { assignedAt: 'asc' }],
   });
   const ECHEANCE: Record<string, string> = { PERPETUELLE: 'Perpétuelle', EN_COURS: 'En cours', PROCHE: 'À renouveler', EXPIREE: 'Expirée' };
-  const TARGET: Record<string, string> = { AGENT: 'Agent', DIRECTION: 'Direction', SERVICE: 'Service', POSTE: 'Poste' };
+  const TARGET: Record<string, string> = { AGENT: 'Agent', DEPARTEMENT: 'Département', SERVICE: 'Service', POSTE: 'Poste' };
   const filters = [
     q.budget && BUDGET_LABELS[q.budget],
     q.echeance === 'proche' ? `à renouveler (${result.summary.daysBefore} jours)` : q.echeance === 'expiree' ? 'expirées' : null,
@@ -514,7 +514,7 @@ exportRoute('/licenses', ['licenses.view'], async (req, res) => {
       ],
       rows: assignments.map((a) => ({
         license: `${a.license.code} - ${a.license.software}`, kind: TARGET[a.target],
-        to: a.beneficiary ? `${a.beneficiary.lastName} ${a.beneficiary.firstName} (${a.beneficiary.matricule})` : a.direction?.name ?? a.service?.name ?? a.device ?? '',
+        to: a.beneficiary ? `${a.beneficiary.lastName} ${a.beneficiary.firstName} (${a.beneficiary.matricule})` : a.department?.name ?? a.service?.name ?? a.device ?? '',
         seats: a.seats, assignedAt: a.assignedAt, note: a.note ?? '',
       })),
     },

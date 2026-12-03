@@ -70,10 +70,10 @@ describe('Licences : registre et clé chiffrée', () => {
 });
 
 describe('Licences : attributions', () => {
-  it('attribue à un agent, une direction, un service et un poste, sans dépasser le nombre de postes', async () => {
+  it('attribue à un agent, un département, un service et un poste, sans dépasser le nombre de postes', async () => {
     const lic = (await create({ seats: 4 })).body.data;
     expect((await assign(lic.id, { target: 'AGENT', beneficiaryId: fx.beneficiary.id })).status).toBe(201);
-    expect((await assign(lic.id, { target: 'DIRECTION', directionId: fx.dir.id })).status).toBe(201);
+    expect((await assign(lic.id, { target: 'DEPARTEMENT', departmentId: fx.dep.id })).status).toBe(201);
     expect((await assign(lic.id, { target: 'SERVICE', serviceId: fx.service.id })).status).toBe(201);
     const full = await assign(lic.id, { target: 'POSTE', device: 'PC-COMPTA-02', seats: 2 });
     expect(full.status).toBe(409);

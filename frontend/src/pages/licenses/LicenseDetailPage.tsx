@@ -265,7 +265,7 @@ function AssignDialog({ open, onOpenChange, license, onSaved }: { open: boolean;
   const { tree } = useOrgTree();
   const [target, setTarget] = useState<LicenseTarget>('AGENT');
   const [beneficiary, setBeneficiary] = useState<BeneficiaryLookup | null>(null);
-  const [directionId, setDirectionId] = useState('');
+  const [departmentId, setDepartmentId] = useState('');
   const [serviceId, setServiceId] = useState('');
   const [device, setDevice] = useState('');
   const [equipment, setEquipment] = useState<PickedEquipment | null>(null);
@@ -275,24 +275,24 @@ function AssignDialog({ open, onOpenChange, license, onSaved }: { open: boolean;
 
   useEffect(() => {
     if (!open) return;
-    setTarget('AGENT'); setBeneficiary(null); setDirectionId(''); setServiceId(''); setDevice(''); setEquipment(null); setSeats('1'); setNote('');
+    setTarget('AGENT'); setBeneficiary(null); setDepartmentId(''); setServiceId(''); setDevice(''); setEquipment(null); setSeats('1'); setNote('');
   }, [open]);
 
-  const directions = useMemo(() => (tree ?? []).flatMap((d) => d.directions.map((x) => ({ id: x.id, name: x.name, parent: d.name }))).sort((a, b) => a.name.localeCompare(b.name, 'fr')), [tree]);
+  const departments = useMemo(() => (tree ?? []).map((d) => ({ id: d.id, name: d.name })).sort((a, b) => a.name.localeCompare(b.name, 'fr')), [tree]);
   const services = useMemo(
-    () => (tree ?? []).flatMap((d) => d.directions.flatMap((x) => x.units.flatMap((u) => u.services.map((s) => ({ id: s.id, name: s.name, parent: x.name }))))).sort((a, b) => a.name.localeCompare(b.name, 'fr')),
+    () => (tree ?? []).flatMap((d) => d.units.flatMap((u) => u.services.map((s) => ({ id: s.id, name: s.name, parent: d.name })))).sort((a, b) => a.name.localeCompare(b.name, 'fr')),
     [tree],
   );
 
   async function save() {
-    const missing = target === 'AGENT' ? !beneficiary : target === 'DIRECTION' ? !directionId : target === 'SERVICE' ? !serviceId : !device.trim() && !equipment;
+    const missing = target === 'AGENT' ? !beneficiary : target === 'DEPARTEMENT' ? !departmentId : target === 'SERVICE' ? !serviceId : !device.trim() && !equipment;
     if (missing) { toast.error("Choisissez à qui attribuer la licence"); return; }
     setSaving(true);
     try {
       await api.post(`/licenses/${license.id}/assignments`, {
         target, seats: Number(seats), note,
         beneficiaryId: target === 'AGENT' ? beneficiary!.id : undefined,
-        directionId: target === 'DIRECTION' ? directionId : undefined,
+        departmentId: target === 'DEPARTEMENT' ? departmentId : undefined,
         serviceId: target === 'SERVICE' ? serviceId : undefined,
         device: target === 'POSTE' ? device || undefined : undefined,
         equipmentId: target === 'POSTE' ? equipment?.id : undefined,
@@ -328,11 +328,11 @@ function AssignDialog({ open, onOpenChange, license, onSaved }: { open: boolean;
               <BeneficiaryPicker value={beneficiary} onChange={setBeneficiary} />
             </FormField>
           )}
-          {target === 'DIRECTION' && (
-            <FormField id="as-dir" label="Direction" required>
-              <Select value={directionId} onValueChange={setDirectionId}>
+          {target === 'DEPARTEMENT' && (
+            <FormField id="as-dir" label="Département" required>
+              <Select value={departmentId} onValueChange={setDepartmentId}>
                 <SelectTrigger id="as-dir" className="w-full"><SelectValue placeholder="Choisir" /></SelectTrigger>
-                <SelectContent>{directions.map((d) => <SelectItem key={d.id} value={d.id}>{d.name} <span className="text-muted-foreground">({d.parent})</span></SelectItem>)}</SelectContent>
+                <SelectContent>{departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent>
               </Select>
             </FormField>
           )}

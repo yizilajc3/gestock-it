@@ -11,13 +11,12 @@ export async function createContext(prisma: PrismaClient) {
     data: { email: `gesmat-${s}@test.local`, firstName: 'Test', lastName: 'GESMAT', passwordHash: 'x', roleId: role.id },
   });
   const department = await prisma.department.create({ data: { code: `DEP-${s}`, name: `Département ${s}` } });
-  const direction = await prisma.direction.create({ data: { code: `DIR-${s}`, name: `Direction ${s}`, departmentId: department.id } });
-  const unit = await prisma.unit.create({ data: { code: `UNI-${s}`, name: `Unité ${s}`, directionId: direction.id } });
+  const unit = await prisma.unit.create({ data: { code: `UNI-${s}`, name: `Unité ${s}`, departmentId: department.id } });
   const service = await prisma.service.create({ data: { code: `SRV-${s}`, name: `Service ${s}`, unitId: unit.id } });
   const beneficiary = await prisma.beneficiary.create({
     data: {
       matricule: `M-${s}`, lastName: 'NOM', firstName: 'Prénom',
-      departmentId: department.id, directionId: direction.id, unitId: unit.id, serviceId: service.id,
+      departmentId: department.id, unitId: unit.id, serviceId: service.id,
     },
   });
   const category = await prisma.category.create({ data: { code: `CAT-${s}`, name: `Catégorie ${s}` } });
@@ -45,7 +44,7 @@ export async function createContext(prisma: PrismaClient) {
       data: {
         number: n, type, budget: 'EXPLOITATION', movementDate: new Date(), createdById: user.id,
         beneficiaryId: exit ? beneficiary.id : undefined,
-        departmentId: exit ? department.id : undefined, directionId: exit ? direction.id : undefined,
+        departmentId: exit ? department.id : undefined,
         unitId: exit ? unit.id : undefined, serviceId: exit ? service.id : undefined,
         reason: type === 'ENTREE' ? undefined : 'Motif de test',
         items: {
@@ -66,5 +65,5 @@ export async function createContext(prisma: PrismaClient) {
     return (await prisma.stockBalance.findUniqueOrThrow({ where: { articleId } })).quantity;
   }
 
-  return { user, department, direction, unit, service, beneficiary, category, uom, article, movement, balance };
+  return { user, department, unit, service, beneficiary, category, uom, article, movement, balance };
 }

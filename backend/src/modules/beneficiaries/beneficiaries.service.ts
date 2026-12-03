@@ -13,7 +13,6 @@ const orgRef = { select: { id: true, code: true, name: true } } as const;
 
 const beneficiaryInclude = {
   department: orgRef,
-  direction: orgRef,
   unit: orgRef,
   service: orgRef,
   _count: { select: { movements: true } },
@@ -24,32 +23,30 @@ type BeneficiaryFull = Prisma.BeneficiaryGetPayload<{ include: typeof beneficiar
 const snapshot = (b: BeneficiaryFull) => ({
   matricule: b.matricule, lastName: b.lastName, middleName: b.middleName, firstName: b.firstName,
   jobTitle: b.jobTitle, email: b.email, phone: b.phone, status: b.status,
-  department: b.department.name, direction: b.direction.name, unit: b.unit.name, service: b.service.name,
+  department: b.department.name, unit: b.unit.name, service: b.service.name,
 });
 
 const fullName = (b: { lastName: string; middleName: string | null; firstName: string }) =>
   [b.lastName, b.middleName, b.firstName].filter(Boolean).join(' ');
 
 /**
- * Vérifie la chaîne Département > Direction > Unité > Service AVANT écriture,
+ * Vérifie la chaîne Département > Unité > Service AVANT écriture,
  * pour renvoyer un message précis (la base le garantit aussi par trigger).
  */
-async function assertHierarchy(ids: { departmentId: string; directionId: string; unitId: string; serviceId: string }) {
+async function assertHierarchy(ids: { departmentId: string; unitId: string; serviceId: string }) {
   const service = await prisma.service.findUnique({
     where: { id: ids.serviceId },
-    include: { unit: { include: { direction: { include: { department: true } } } } },
+    include: { unit: { include: { department: true } } },
   });
   if (!service) throw AppError.badRequest('Service introuvable');
   const unit = service.unit;
-  const direction = unit.direction;
-  const department = direction.department;
+  const department = unit.department;
 
   if (unit.id !== ids.unitId) throw AppError.badRequest("Le service choisi n'appartient pas à l'unité choisie");
-  if (direction.id !== ids.directionId) throw AppError.badRequest("L'unité choisie n'appartient pas à la direction choisie");
-  if (department.id !== ids.departmentId) throw AppError.badRequest("La direction choisie n'appartient pas au département choisi");
+  if (department.id !== ids.departmentId) throw AppError.badRequest("L'unité choisie n'appartient pas au département choisi");
 
   const inactive = [
-    [department, 'le département'], [direction, 'la direction'], [unit, "l'unité"], [service, 'le service'],
+    [department, 'le département'], [unit, "l'unité"], [service, 'le service'],
   ].find(([e]) => (e as { status: RecordStatus }).status !== 'ACTIF');
   if (inactive) {
     const [e, label] = inactive as [{ name: string }, string];
@@ -77,7 +74,6 @@ export async function list(q: z.infer<typeof listBeneficiariesQuery>) {
   const where: Prisma.BeneficiaryWhereInput = {
     status: q.status,
     departmentId: q.departmentId,
-    directionId: q.directionId,
     unitId: q.unitId,
     serviceId: q.serviceId,
     // Chaque mot doit apparaître dans au moins un champ (« mbuyi patrick » fonctionne)
@@ -119,7 +115,7 @@ export async function lookup(q: string, limit: number) {
         ],
       })),
     },
-    include: { department: orgRef, direction: orgRef, unit: orgRef, service: orgRef },
+    include: { department: orgRef, unit: orgRef, service: orgRef },
     orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
     take: limit,
   });
@@ -144,11 +140,10 @@ export async function update(id: string, input: z.infer<typeof updateBeneficiary
   const before = await getFull(id);
   if (input.matricule && input.matricule !== before.matricule) await assertMatriculeFree(input.matricule, id);
 
-  const orgChanged = ['departmentId', 'directionId', 'unitId', 'serviceId'].some((k) => k in input);
+  const orgChanged = ['departmentId', 'unitId', 'serviceId'].some((k) => k in input);
   if (orgChanged) {
     await assertHierarchy({
       departmentId: input.departmentId ?? before.departmentId,
-      directionId: input.directionId ?? before.directionId,
       unitId: input.unitId ?? before.unitId,
       serviceId: input.serviceId ?? before.serviceId,
     });

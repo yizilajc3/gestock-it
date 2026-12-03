@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, DatabaseBackup, Package, Tags, Award, Ruler, Truck, Warehouse,
   ArrowDownToLine, ArrowUpFromLine, History, FileInput, FileOutput, SlidersHorizontal,
-  Building2, Landmark, Boxes, Network, Users,
+  Building2, Boxes, Network, Users,
   ClipboardList, TrendingUp, PieChart, BarChart3, FileClock, CalendarRange,
   TriangleAlert, PackageX, Flame, Bell,
   PackagePlus, PackageMinus, BookOpenText, Target, KeyRound, Laptop, Wallet, ShoppingCart, PackageSearch,
@@ -49,7 +49,7 @@ export const navigation: NavSection[] = [
     title: 'Mouvements',
     items: [
       { label: 'Entrées de stock', path: '/entrees', icon: ArrowDownToLine, phase: 6, permission: 'movements.view', description: 'Enregistrement des réceptions.' },
-      { label: 'Sorties de stock', path: '/sorties', icon: ArrowUpFromLine, phase: 7, permission: 'movements.view', description: 'Sorties vers un agent, une direction, un service ou un lieu.' },
+      { label: 'Sorties de stock', path: '/sorties', icon: ArrowUpFromLine, phase: 7, permission: 'movements.view', description: 'Sorties vers un agent, un département, un service ou un lieu.' },
       { label: 'Commandes fournisseurs', path: '/commandes', icon: ShoppingCart, phase: 20, permission: 'movements.view', description: 'Commandes passées aux fournisseurs et leurs réceptions.' },
       { label: 'Réapprovisionnement', path: '/reapprovisionnement', icon: PackageSearch, phase: 20, permission: 'movements.view', description: 'Articles à commander (seuils, plan, commandes en cours).' },
       { label: 'Équipements affectés', path: '/equipements', icon: Laptop, phase: 18, permission: 'stock.view', description: 'Suivi des équipements durables : affectation, restitution, rebut, réaffectation.' },
@@ -64,9 +64,9 @@ export const navigation: NavSection[] = [
     items: [
       { label: 'Situation du stock', path: '/situations/stock', icon: ClipboardList, phase: 16, permission: 'stock.view', description: 'Stock d’ouverture, entrées, sorties, régularisations et stock de clôture.' },
       { label: 'Situation des entrées', path: '/situations/entrees', icon: PackagePlus, phase: 16, permission: 'stock.view', description: 'Réceptions par article et par fournisseur, avec montants.' },
-      { label: 'Situation des sorties', path: '/situations/sorties', icon: PackageMinus, phase: 16, permission: 'stock.view', description: 'Sorties par article, direction, service et bénéficiaire.' },
+      { label: 'Situation des sorties', path: '/situations/sorties', icon: PackageMinus, phase: 16, permission: 'stock.view', description: 'Sorties par article, département, service et bénéficiaire.' },
       { label: 'Budget : dotation / dépenses', path: '/situations/budget', icon: Wallet, phase: 19, permission: 'stock.view', description: 'Dotation de l’exercice et acquisitions valorisées.' },
-      { label: 'Affectations : prévu / fait', path: '/situations/affectations', icon: Target, phase: 17, permission: 'stock.view', description: 'Plan d’affectation par direction et taux de réalisation.' },
+      { label: 'Affectations : prévu / fait', path: '/situations/affectations', icon: Target, phase: 17, permission: 'stock.view', description: 'Plan d’affectation par département et taux de réalisation.' },
       { label: 'Fiche de stock', path: '/situations/fiche-stock', icon: BookOpenText, phase: 16, permission: 'stock.view', description: 'Chronologie d’un article avec solde progressif.' },
     ],
   },
@@ -80,8 +80,7 @@ export const navigation: NavSection[] = [
     title: 'Organisation',
     items: [
       { label: 'Départements', path: '/departements', icon: Building2, phase: 4, permission: 'organization.view', description: 'Départements de l’organisation.' },
-      { label: 'Directions', path: '/directions', icon: Landmark, phase: 4, permission: 'organization.view', description: 'Directions rattachées aux départements.' },
-      { label: 'Unités', path: '/unites', icon: Boxes, phase: 4, permission: 'organization.view', description: 'Unités rattachées aux directions.' },
+      { label: 'Unités', path: '/unites', icon: Boxes, phase: 4, permission: 'organization.view', description: 'Unités rattachées aux départements.' },
       { label: 'Services', path: '/services', icon: Network, phase: 4, permission: 'organization.view', description: 'Services rattachés aux unités.' },
       { label: 'Bénéficiaires', path: '/beneficiaires', icon: Users, phase: 4, permission: 'beneficiaries.view', description: 'Agents bénéficiaires des sorties.' },
     ],
@@ -160,7 +159,7 @@ export const TAB_GROUPS = {
   structure: {
     label: 'Structure', icon: Network,
     tabs: [
-      { path: '/departements', label: 'Départements' }, { path: '/directions', label: 'Directions' },
+      { path: '/departements', label: 'Départements' },
       { path: '/unites', label: 'Unités' }, { path: '/services', label: 'Services' },
     ],
   },

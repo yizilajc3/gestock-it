@@ -199,7 +199,7 @@ export async function replenishment(budget: Budget) {
       select: { id: true, code: true, designation: true, minThreshold: true, criticalThreshold: true, unitOfMeasure: { select: { abbreviation: true } }, defaultSupplier: { select: { id: true, name: true } }, balance: { select: { quantity: true } } },
     }),
     prisma.purchaseOrder.findMany({ where: { status: 'OUVERTE', budget }, include: { lines: true } }),
-    allocationIndicator({ year, budget, directionId: undefined }),
+    allocationIndicator({ year, budget, departmentId: undefined }),
     unitCosts({ budget }),
   ]);
   const received = await receivedBy(open.map((o) => o.id));
@@ -209,7 +209,7 @@ export async function replenishment(budget: Budget) {
     onOrder.set(l.articleId, (onOrder.get(l.articleId) ?? 0) + rest);
   }
   const planRemaining = new Map<string, number>();
-  for (const d of plan.byDirection) for (const l of d.items) planRemaining.set(l.articleId, (planRemaining.get(l.articleId) ?? 0) + l.remaining);
+  for (const d of plan.byDepartment) for (const l of d.items) planRemaining.set(l.articleId, (planRemaining.get(l.articleId) ?? 0) + l.remaining);
 
   return articles.flatMap((a) => {
     const available = a.balance?.quantity ?? 0;

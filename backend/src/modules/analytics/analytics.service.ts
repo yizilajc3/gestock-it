@@ -14,7 +14,7 @@ const viewBudget = (p: Pick<Period, 'budget'>) => (p.budget ? Prisma.sql`AND bud
 /** Sorties validées de la période (base de toutes les statistiques de consommation). */
 const exitsCte = (p: Period) => Prisma.sql`
   exits AS (
-    SELECT m.id AS movement_id, m.movement_date, m.beneficiary_id, m.department_id, m.direction_id, m.unit_id, m.service_id,
+    SELECT m.id AS movement_id, m.movement_date, m.beneficiary_id, m.department_id, m.unit_id, m.service_id,
            i.article_id, i.quantity
       FROM stock_movements m
       JOIN stock_movement_items i ON i.movement_id = m.id
@@ -23,10 +23,9 @@ const exitsCte = (p: Period) => Prisma.sql`
        ${inBudget(p)}
   )`;
 
-export type OrgLevel = 'department' | 'direction' | 'unit' | 'service';
+export type OrgLevel = 'department' | 'unit' | 'service';
 const ORG_TABLE: Record<OrgLevel, { table: Prisma.Sql; column: Prisma.Sql }> = {
   department: { table: Prisma.sql`departments`, column: Prisma.sql`department_id` },
-  direction: { table: Prisma.sql`directions`, column: Prisma.sql`direction_id` },
   unit: { table: Prisma.sql`units`, column: Prisma.sql`unit_id` },
   service: { table: Prisma.sql`services`, column: Prisma.sql`service_id` },
 };
@@ -157,8 +156,8 @@ export async function stockByCategory(p: Pick<Period, 'budget'> = {}) {
 
 /** Tout le tableau de bord en un appel. */
 export async function dashboard(p: Period) {
-  const [k, series, top, byDepartment, byDirection, byUnit, byService, byCategory] = await Promise.all([
-    kpis(p), flowSeries(p), topArticles(p), consumptionByOrg(p, 'department'), consumptionByOrg(p, 'direction'),
+  const [k, series, top, byDepartment, byUnit, byService, byCategory] = await Promise.all([
+    kpis(p), flowSeries(p), topArticles(p), consumptionByOrg(p, 'department'),
     consumptionByOrg(p, 'unit'), consumptionByOrg(p, 'service'), stockByCategory(p),
   ]);
   return {
@@ -166,7 +165,7 @@ export async function dashboard(p: Period) {
     kpis: k,
     series,
     topArticles: top,
-    consumption: { department: byDepartment, direction: byDirection, unit: byUnit, service: byService },
+    consumption: { department: byDepartment, unit: byUnit, service: byService },
     stockByCategory: byCategory,
   };
 }
@@ -260,7 +259,7 @@ export async function risingParams(): Promise<RisingParams & { periodDays: numbe
 /** Analyse complète des consommations de la période. */
 export async function consumption(p: Period, last15: Period) {
   const params = await risingParams();
-  const [[totals], byQuantity, byMovements, consumables, departments, directions, units, services, beneficiaries, evolution, rising] = await Promise.all([
+  const [[totals], byQuantity, byMovements, consumables, departments, units, services, beneficiaries, evolution, rising] = await Promise.all([
     prisma.$queryRaw<Record<string, unknown>[]>`
       WITH ${exitsCte(p)}
       SELECT COALESCE(SUM(quantity), 0) AS quantity, count(DISTINCT movement_id) AS movements,
@@ -270,7 +269,6 @@ export async function consumption(p: Period, last15: Period) {
     topArticles(p, { limit: 10, by: 'movements' }),
     topArticles(p, { limit: 10, by: 'movements', nature: 'CONSOMMABLE' }),
     consumptionByOrg(p, 'department', 20),
-    consumptionByOrg(p, 'direction', 20),
     consumptionByOrg(p, 'unit', 20),
     consumptionByOrg(p, 'service', 20),
     topBeneficiaries(p, 10),
@@ -282,7 +280,7 @@ export async function consumption(p: Period, last15: Period) {
     totals: { quantity: num(totals.quantity), movements: num(totals.movements), articles: num(totals.articles), beneficiaries: num(totals.beneficiaries) },
     topArticles: { byQuantity, byMovements },
     topConsumables: consumables,
-    byOrg: { department: departments, direction: directions, unit: units, service: services },
+    byOrg: { department: departments, unit: units, service: services },
     topBeneficiaries: beneficiaries,
     evolution15d: evolution.points.map((pt) => ({ date: pt.date, quantity: pt.exits, movements: pt.exitVouchers })),
     rising: { params, items: rising },

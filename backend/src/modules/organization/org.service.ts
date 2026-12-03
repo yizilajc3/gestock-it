@@ -10,7 +10,7 @@ import { ORG_LEVELS, type OrgLevel, type OrgLevelKey } from './org.levels';
 import type { createOrgSchema, listOrgQuery, updateOrgSchema } from './org.schemas';
 import { assertNothingHeld } from '../equipment/holdings';
 
-/** Ligne commune aux 4 tables de la hiérarchie. */
+/** Ligne commune aux 3 tables de la hiérarchie. */
 interface OrgRow {
   id: string;
   code: string;
@@ -18,14 +18,13 @@ interface OrgRow {
   description: string | null;
   status: RecordStatus;
   departmentId?: string;
-  directionId?: string;
   unitId?: string;
   _count?: Record<string, number>;
 }
 
 /**
- * Accès générique aux délégués Prisma department / direction / unit / service.
- * Les 4 tables partagent les mêmes colonnes (code, name, description, status) :
+ * Accès générique aux délégués Prisma department / unit / service.
+ * Les 3 tables partagent les mêmes colonnes (code, name, description, status) :
  * le typage est volontairement relâché ici et uniquement ici.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -194,7 +193,7 @@ export async function setStatus(key: OrgLevelKey, id: string, status: RecordStat
 
   if (status === 'INACTIF') {
     // Départ d'une structure : ses équipements et licences doivent avoir été restitués ou réattribués
-    const field = ({ department: 'departmentId', direction: 'directionId', unit: 'unitId', service: 'serviceId' } as const)[key as 'department' | 'direction' | 'unit' | 'service'];
+    const field = ({ department: 'departmentId', unit: 'unitId', service: 'serviceId' } as const)[key];
     if (field) await assertNothingHeld({ [field]: id }, `${level.the} « ${before.name} »`);
   }
 
@@ -245,15 +244,9 @@ export async function tree(activeOnly: boolean) {
     ...base,
     select: {
       ...base.select,
-      directions: {
+      units: {
         where: { status }, orderBy: base.orderBy,
-        select: {
-          ...base.select,
-          units: {
-            where: { status }, orderBy: base.orderBy,
-            select: { ...base.select, services: { where: { status }, orderBy: base.orderBy, select: base.select } },
-          },
-        },
+        select: { ...base.select, services: { where: { status }, orderBy: base.orderBy, select: base.select } },
       },
     },
   });

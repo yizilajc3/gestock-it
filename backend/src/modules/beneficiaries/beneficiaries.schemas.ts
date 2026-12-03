@@ -29,7 +29,6 @@ const phone = z
 
 const org = {
   departmentId: z.uuid('Département requis'),
-  directionId: z.uuid('Direction requise'),
   unitId: z.uuid('Unité requise'),
   serviceId: z.uuid('Service requis'),
 };
@@ -51,7 +50,6 @@ export const listBeneficiariesQuery = paginationSchema.extend({
   search: searchParam,
   status: z.enum(['ACTIF', 'INACTIF']).optional(),
   departmentId: optionalUuid,
-  directionId: optionalUuid,
   unitId: optionalUuid,
   serviceId: optionalUuid,
   sort: z.enum(['lastName', 'matricule', 'createdAt']).default('lastName'),

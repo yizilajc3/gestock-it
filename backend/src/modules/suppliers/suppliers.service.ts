@@ -128,7 +128,7 @@ export async function supplierMovements(id: string, q: z.infer<typeof supplierMo
             supplier: { select: { id: true, name: true } },
             beneficiary: { select: { lastName: true, firstName: true, matricule: true } },
             service: { select: { name: true } },
-            direction: { select: { name: true } },
+            department: { select: { name: true } },
           },
         },
       },

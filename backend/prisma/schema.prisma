@@ -58,7 +58,7 @@ enum LicenseType {
 /// Bénéficiaire d'une attribution de licence
 enum LicenseTarget {
   AGENT
-  DIRECTION
+  DEPARTEMENT
   SERVICE
   POSTE
 }
@@ -265,7 +265,7 @@ model UserSession {
 }
 
 // ----------------------------------------------------------
-// Structure organisationnelle : DÉPARTEMENT → DIRECTION → UNITÉ → SERVICE
+// Structure organisationnelle : DÉPARTEMENT → UNITÉ → SERVICE
 // ----------------------------------------------------------
 
 model Department {
@@ -277,15 +277,17 @@ model Department {
   createdAt   DateTime     @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt   DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
 
-  directions           Direction[]
+  units                Unit[]
   beneficiaries        Beneficiary[]
   movements            StockMovement[]
   equipmentAssignments EquipmentAssignment[]
+  allocationPlans      AllocationPlan[]
+  licenseAssignments   LicenseAssignment[]
 
   @@map("departments")
 }
 
-model Direction {
+model Unit {
   id           String       @id @default(uuid()) @db.Char(36)
   departmentId String       @map("department_id") @db.Char(36)
   code         String       @unique @db.VarChar(30)
@@ -296,37 +298,13 @@ model Direction {
   updatedAt    DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
 
   department           Department            @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  units                Unit[]
-  beneficiaries        Beneficiary[]
-  movements            StockMovement[]
-  equipmentAssignments EquipmentAssignment[]
-  allocationPlans      AllocationPlan[]
-
-  licenseAssignments LicenseAssignment[]
-
-  @@unique([departmentId, name])
-  @@index([departmentId])
-  @@map("directions")
-}
-
-model Unit {
-  id          String       @id @default(uuid()) @db.Char(36)
-  directionId String       @map("direction_id") @db.Char(36)
-  code        String       @unique @db.VarChar(30)
-  name        String       @db.VarChar(150)
-  description String?      @db.Text
-  status      RecordStatus @default(ACTIF)
-  createdAt   DateTime     @default(now()) @map("created_at") @db.DateTime(3)
-  updatedAt   DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
-
-  direction            Direction             @relation(fields: [directionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   services             Service[]
   beneficiaries        Beneficiary[]
   movements            StockMovement[]
   equipmentAssignments EquipmentAssignment[]
 
-  @@unique([directionId, name])
-  @@index([directionId])
+  @@unique([departmentId, name])
+  @@index([departmentId])
   @@map("units")
 }
 
@@ -352,7 +330,7 @@ model Service {
   @@map("services")
 }
 
-/// Agent bénéficiaire des sorties. La cohérence Département/Direction/Unité/Service
+/// Agent bénéficiaire des sorties. La cohérence Département/Unité/Service
 /// est garantie par un trigger de la base.
 model Beneficiary {
   id           String       @id @default(uuid()) @db.Char(36)
@@ -364,7 +342,6 @@ model Beneficiary {
   email        String?      @db.VarChar(255)
   phone        String?      @db.VarChar(30)
   departmentId String       @map("department_id") @db.Char(36)
-  directionId  String       @map("direction_id") @db.Char(36)
   unitId       String       @map("unit_id") @db.Char(36)
   serviceId    String       @map("service_id") @db.Char(36)
   status       RecordStatus @default(ACTIF)
@@ -372,7 +349,6 @@ model Beneficiary {
   updatedAt    DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
 
   department           Department            @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  direction            Direction             @relation(fields: [directionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   unit                 Unit                  @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   service              Service               @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   movements            StockMovement[]
@@ -382,7 +358,6 @@ model Beneficiary {
   licenseAssignments LicenseAssignment[]
 
   @@index([departmentId])
-  @@index([directionId])
   @@index([unitId])
   @@index([serviceId])
   @@index([lastName, firstName])
@@ -566,7 +541,6 @@ model StockMovement {
   // --- Sortie : bénéficiaire et rattachement figé au moment de la sortie ---
   beneficiaryId   String?        @map("beneficiary_id") @db.Char(36)
   departmentId    String?        @map("department_id") @db.Char(36)
-  directionId     String?        @map("direction_id") @db.Char(36)
   unitId          String?        @map("unit_id") @db.Char(36)
   serviceId       String?        @map("service_id") @db.Char(36)
   /// Sortie vers un bureau ou un lieu (salle, site) : libellé du lieu
@@ -585,7 +559,6 @@ model StockMovement {
   purchaseOrder PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   beneficiary   Beneficiary?   @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   department    Department?    @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  direction     Direction?     @relation(fields: [directionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   unit          Unit?          @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   service       Service?       @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   createdBy     User           @relation("MovementCreatedBy", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -603,7 +576,6 @@ model StockMovement {
   @@index([purchaseOrderId])
   @@index([beneficiaryId])
   @@index([departmentId])
-  @@index([directionId])
   @@index([unitId])
   @@index([serviceId])
   @@index([createdById])
@@ -633,30 +605,30 @@ model StockMovementItem {
   @@map("stock_movement_items")
 }
 
-/// Plan d'affectation : quantité d'un article prévue pour une direction sur un exercice
-/// (année civile). Le « fait » se calcule depuis les sorties validées vers cette direction.
+/// Plan d'affectation : quantité d'un article prévue pour un département sur un exercice
+/// (année civile). Le « fait » se calcule depuis les sorties validées vers ce département.
 model AllocationPlan {
-  id          String   @id @default(uuid()) @db.Char(36)
-  year        Int
-  articleId   String   @map("article_id") @db.Char(36)
-  directionId String   @map("direction_id") @db.Char(36)
+  id           String   @id @default(uuid()) @db.Char(36)
+  year         Int
+  articleId    String   @map("article_id") @db.Char(36)
+  departmentId String   @map("department_id") @db.Char(36)
   /// Quantité prévue, strictement positive (contrainte CHECK)
-  quantity    Int
-  observation String?  @db.Text
-  createdById String?  @map("created_by_id") @db.Char(36)
-  updatedById String?  @map("updated_by_id") @db.Char(36)
-  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(3)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+  quantity     Int
+  observation  String?  @db.Text
+  createdById  String?  @map("created_by_id") @db.Char(36)
+  updatedById  String?  @map("updated_by_id") @db.Char(36)
+  createdAt    DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.DateTime(3)
 
-  article   Article   @relation(fields: [articleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  direction Direction @relation(fields: [directionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  createdBy User?     @relation("AllocationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: Restrict)
-  updatedBy User?     @relation("AllocationUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  article    Article    @relation(fields: [articleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy  User?      @relation("AllocationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  updatedBy  User?      @relation("AllocationUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: Restrict)
 
-  @@unique([year, articleId, directionId])
-  @@index([year, directionId])
+  @@unique([year, articleId, departmentId])
+  @@index([year, departmentId])
   @@index([articleId])
-  @@index([directionId])
+  @@index([departmentId])
   @@map("allocation_plans")
 }
 
@@ -701,14 +673,14 @@ model SoftwareLicense {
   @@map("software_licenses")
 }
 
-/// Attribution d'une licence à un agent, une direction, un service ou un poste.
+/// Attribution d'une licence à un agent, un département, un service ou un poste.
 /// Une attribution n'est jamais supprimée : elle est libérée (historique conservé).
 model LicenseAssignment {
   id            String        @id @default(uuid()) @db.Char(36)
   licenseId     String        @map("license_id") @db.Char(36)
   target        LicenseTarget
   beneficiaryId String?       @map("beneficiary_id") @db.Char(36)
-  directionId   String?       @map("direction_id") @db.Char(36)
+  departmentId  String?       @map("department_id") @db.Char(36)
   serviceId     String?       @map("service_id") @db.Char(36)
   /// Poste informatique : nom ou numéro de série
   device        String?       @db.VarChar(100)
@@ -726,7 +698,7 @@ model LicenseAssignment {
   license     SoftwareLicense      @relation(fields: [licenseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   equipment   EquipmentAssignment? @relation(fields: [equipmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   beneficiary Beneficiary?         @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  direction   Direction?           @relation(fields: [directionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  department  Department?          @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   service     Service?             @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   assignedBy  User                 @relation("LicenseAssignedBy", fields: [assignedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
   releasedBy  User?                @relation("LicenseReleasedBy", fields: [releasedById], references: [id], onDelete: SetNull, onUpdate: Restrict)
@@ -734,14 +706,14 @@ model LicenseAssignment {
   @@index([licenseId, releasedAt])
   @@index([equipmentId])
   @@index([beneficiaryId])
-  @@index([directionId])
+  @@index([departmentId])
   @@index([serviceId])
   @@map("license_assignments")
 }
 
 enum AssignmentTarget {
   AGENT
-  DIRECTION
+  DEPARTEMENT
   SERVICE
   LIEU
 }
@@ -768,7 +740,7 @@ enum AssignmentStatus {
 
 /// Affectation nominative d'une unité d'équipement durable : une ligne par unité sortie.
 /// Une réaffectation clôt la ligne (REAFFECTE) et en ouvre une nouvelle liée par previousId.
-/// Lignes jamais supprimées (trigger) ; toute affectation relève d'une direction.
+/// Lignes jamais supprimées (trigger) ; toute affectation relève d'un département.
 model EquipmentAssignment {
   id               String              @id @default(uuid()) @db.Char(36)
   articleId        String              @map("article_id") @db.Char(36)
@@ -779,11 +751,10 @@ model EquipmentAssignment {
   target           AssignmentTarget
   beneficiaryId    String?             @map("beneficiary_id") @db.Char(36)
   departmentId     String              @map("department_id") @db.Char(36)
-  directionId      String              @map("direction_id") @db.Char(36)
   unitId           String?             @map("unit_id") @db.Char(36)
   serviceId        String?             @map("service_id") @db.Char(36)
   location         String?             @db.VarChar(150)
-  /// Agent responsable de l'équipement quand il est affecté à une direction, un service ou un lieu
+  /// Agent responsable de l'équipement quand il est affecté à un département, un service ou un lieu
   responsibleId    String?             @map("responsible_id") @db.Char(36)
   /// Fin de garantie de l'unité (facultatif)
   warrantyUntil    DateTime?           @map("warranty_until") @db.Date
@@ -809,7 +780,6 @@ model EquipmentAssignment {
   responsible        Beneficiary?         @relation("EquipmentResponsible", fields: [responsibleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   licenseAssignments LicenseAssignment[]
   department         Department           @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  direction          Direction            @relation(fields: [directionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   unit               Unit?                @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   service            Service?             @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   assignedBy         User                 @relation("EquipmentAssignedBy", fields: [assignedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -824,7 +794,6 @@ model EquipmentAssignment {
   @@index([beneficiaryId])
   @@index([responsibleId])
   @@index([departmentId])
-  @@index([directionId])
   @@index([unitId])
   @@index([serviceId])
   @@index([serialNumber])

@@ -31,31 +31,31 @@ const article = async (nature: 'DURABLE' | 'CONSOMMABLE', stock = 20) => {
 const exit = (body: object, token = gesmat) => request(app).post('/api/exits').set(bearer(token)).send({ reason: 'Dotation en équipement', ...body });
 const assignments = (movementId: string) => prisma.equipmentAssignment.findMany({ where: { exitMovementId: movementId }, orderBy: [{ inventoryNumber: 'asc' }] });
 
-describe('Sorties : destinataire agent, direction, service ou lieu', () => {
-  it('rattache chaque sortie à une direction, sans agent pour une direction, un service ou un lieu', async () => {
+describe('Sorties : destinataire agent, département, service ou lieu', () => {
+  it('rattache chaque sortie à un département, sans agent pour un département, un service ou un lieu', async () => {
     const a = await article('CONSOMMABLE');
     const lines = [{ articleId: a.id, quantity: 1 }];
 
-    const dir = await exit({ target: 'DIRECTION', directionId: fx.dir.id, lines });
+    const dir = await exit({ target: 'DEPARTEMENT', departmentId: fx.dep.id, lines });
     expect(dir.status).toBe(201);
-    expect(dir.body.data).toMatchObject({ beneficiary: null, direction: { id: fx.dir.id }, department: { id: fx.dep.id }, service: null, location: null });
+    expect(dir.body.data).toMatchObject({ beneficiary: null, department: { id: fx.dep.id }, service: null, location: null });
 
     const svc = await exit({ target: 'SERVICE', serviceId: fx.service.id, lines });
-    expect(svc.body.data).toMatchObject({ beneficiary: null, service: { id: fx.service.id }, unit: { id: fx.unit.id }, direction: { id: fx.dir.id } });
+    expect(svc.body.data).toMatchObject({ beneficiary: null, service: { id: fx.service.id }, unit: { id: fx.unit.id }, department: { id: fx.dep.id } });
 
-    const lieu = await exit({ target: 'LIEU', location: 'Salle de réunion 2', directionId: fx.dir.id, lines });
-    expect(lieu.body.data).toMatchObject({ beneficiary: null, location: 'Salle de réunion 2', direction: { id: fx.dir.id } });
+    const lieu = await exit({ target: 'LIEU', location: 'Salle de réunion 2', departmentId: fx.dep.id, lines });
+    expect(lieu.body.data).toMatchObject({ beneficiary: null, location: 'Salle de réunion 2', department: { id: fx.dep.id } });
 
     const agent = await exit({ beneficiaryId: fx.beneficiary.id, lines }); // destinataire par défaut : un agent
     expect(agent.body.data).toMatchObject({ beneficiary: { id: fx.beneficiary.id }, service: { id: fx.service.id } });
 
     // Destinataire incomplet
-    expect((await exit({ target: 'DIRECTION', lines })).status).toBe(400);
+    expect((await exit({ target: 'DEPARTEMENT', lines })).status).toBe(400);
     expect((await exit({ target: 'LIEU', location: 'Hall', lines })).status).toBe(400);
     expect((await exit({ target: 'AGENT', lines })).status).toBe(400);
     // Un consommable n'est pas suivi nominativement
     expect(await prisma.equipmentAssignment.count({ where: { articleId: a.id } })).toBe(0);
-    const bad = await exit({ target: 'DIRECTION', directionId: fx.dir.id, lines: [{ articleId: a.id, quantity: 1, equipment: [{ serialNumber: 'X1' }] }] });
+    const bad = await exit({ target: 'DEPARTEMENT', departmentId: fx.dep.id, lines: [{ articleId: a.id, quantity: 1, equipment: [{ serialNumber: 'X1' }] }] });
     expect(bad.status).toBe(400);
   });
 });
@@ -71,12 +71,12 @@ describe('Équipements durables : suivi nominatif', () => {
     expect(r.status).toBe(201);
     const rows = await assignments(r.body.data.id);
     expect(rows).toHaveLength(3);
-    expect(rows.every((x) => x.status === 'AFFECTE' && x.target === 'LIEU' && x.location === 'Bureau 104' && x.directionId === fx.dir.id)).toBe(true);
+    expect(rows.every((x) => x.status === 'AFFECTE' && x.target === 'LIEU' && x.location === 'Bureau 104' && x.departmentId === fx.dep.id)).toBe(true);
     expect(rows.filter((x) => x.inventoryNumber).map((x) => x.inventoryNumber)).toEqual([inv, `${inv}-B`]);
     expect(r.body.data.equipment).toHaveLength(3);
 
     // Même n° d'inventaire déjà en service : refusé
-    const dup = await exit({ target: 'DIRECTION', directionId: fx.dir.id, responsibleId: fx.beneficiary.id, lines: [{ articleId: pc.id, quantity: 1, equipment: [{ inventoryNumber: inv }] }] });
+    const dup = await exit({ target: 'DEPARTEMENT', departmentId: fx.dep.id, responsibleId: fx.beneficiary.id, lines: [{ articleId: pc.id, quantity: 1, equipment: [{ inventoryNumber: inv }] }] });
     expect(dup.status).toBe(409);
     // Identification complétée plus tard
     const blank = rows.find((x) => !x.inventoryNumber)!;
@@ -94,7 +94,7 @@ describe('Équipements durables : suivi nominatif', () => {
   it('restitue en stock (bon de retour déduit du fait), met au rebut, réaffecte avec historique', async () => {
     const pc = await article('DURABLE', 10);
     const year = new Date().getFullYear();
-    await request(app).post('/api/allocations').set(bearer(gesmat)).send({ year, articleId: pc.id, directionId: fx.dir.id, quantity: 4 });
+    await request(app).post('/api/allocations').set(bearer(gesmat)).send({ year, articleId: pc.id, departmentId: fx.dep.id, quantity: 4 });
     const r = await exit({ beneficiaryId: fx.beneficiary.id, lines: [{ articleId: pc.id, quantity: 3 }] });
     const [a, b, c] = await assignments(r.body.data.id);
     expect(await fx.stock(pc.id)).toBe(7);
@@ -105,27 +105,27 @@ describe('Équipements durables : suivi nominatif', () => {
     expect(back.body.data).toMatchObject({ status: 'RESTITUE', returnMovement: { number: expect.any(String) } });
     expect(await fx.stock(pc.id)).toBe(8);
     const entry = await prisma.stockMovement.findUniqueOrThrow({ where: { id: back.body.data.returnMovement.id } });
-    expect(entry).toMatchObject({ type: 'ENTREE', supplierId: null, directionId: fx.dir.id, budget: 'INVESTISSEMENT' });
+    expect(entry).toMatchObject({ type: 'ENTREE', supplierId: null, departmentId: fx.dep.id, budget: 'INVESTISSEMENT' });
     // Le bon de retour ne s'annule pas ; l'affectation close ne se rouvre pas
     expect((await request(app).post(`/api/entries/${entry.id}/cancel`).set(bearer(gesmat)).send({ reason: 'Annulation du retour pour test' })).status).toBe(409);
     expect((await request(app).post(`/api/equipment/${a.id}/return`).set(bearer(gesmat)).send({ outcome: 'REBUT', reason: 'Deuxième clôture' })).status).toBe(409);
 
     // Fait du plan : 3 sorties - 1 retour
-    const ind = await request(app).get('/api/allocations').query({ year, directionId: fx.dir.id, budget: 'INVESTISSEMENT' }).set(bearer(admin));
-    expect(ind.body.data.byDirection[0].items.find((l: { articleId: string }) => l.articleId === pc.id)).toMatchObject({ planned: 4, done: 2, remaining: 2 });
+    const ind = await request(app).get('/api/allocations').query({ year, departmentId: fx.dep.id, budget: 'INVESTISSEMENT' }).set(bearer(admin));
+    expect(ind.body.data.byDepartment[0].items.find((l: { articleId: string }) => l.articleId === pc.id)).toMatchObject({ planned: 4, done: 2, remaining: 2 });
 
     // Rebut : pas de retour en stock
     const scrap = await request(app).post(`/api/equipment/${b.id}/return`).set(bearer(gesmat)).send({ outcome: 'REBUT', reason: 'Écran cassé, irréparable' });
     expect(scrap.body.data.status).toBe('REBUT');
     expect(await fx.stock(pc.id)).toBe(8);
 
-    // Réaffectation vers une direction : nouvelle ligne liée, historique complet
-    const re = await request(app).post(`/api/equipment/${c.id}/reassign`).set(bearer(gesmat)).send({ target: 'DIRECTION', directionId: fx.dir.id, responsibleId: fx.beneficiary.id, reason: 'Poste partagé de la direction' });
+    // Réaffectation vers un département : nouvelle ligne liée, historique complet
+    const re = await request(app).post(`/api/equipment/${c.id}/reassign`).set(bearer(gesmat)).send({ target: 'DEPARTEMENT', departmentId: fx.dep.id, responsibleId: fx.beneficiary.id, reason: 'Poste partagé du département' });
     expect(re.status).toBe(201);
-    expect(re.body.data).toMatchObject({ status: 'AFFECTE', target: 'DIRECTION', previousId: c.id });
+    expect(re.body.data).toMatchObject({ status: 'AFFECTE', target: 'DEPARTEMENT', previousId: c.id });
     expect(re.body.data.history.map((h: { status: string }) => h.status)).toEqual(['REAFFECTE', 'AFFECTE']);
     expect(await fx.stock(pc.id)).toBe(8);
-    expect((await request(app).post(`/api/equipment/${re.body.data.id}/reassign`).set(bearer(gesmat)).send({ target: 'DIRECTION', directionId: fx.dir.id, responsibleId: fx.beneficiary.id, reason: 'Même destinataire' })).status).toBe(400);
+    expect((await request(app).post(`/api/equipment/${re.body.data.id}/reassign`).set(bearer(gesmat)).send({ target: 'DEPARTEMENT', departmentId: fx.dep.id, responsibleId: fx.beneficiary.id, reason: 'Même destinataire' })).status).toBe(400);
 
     // Le bon de sortie ne s'annule plus : des équipements ont déjà changé de situation
     const late = await request(app).post(`/api/exits/${r.body.data.id}/cancel`).set(bearer(gesmat)).send({ reason: 'Annulation tardive du bon' });

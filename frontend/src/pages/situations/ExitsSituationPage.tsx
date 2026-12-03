@@ -19,35 +19,35 @@ interface OrgRow { id: string; name: string; quantity: number; vouchers: number;
 interface ExitsSituation {
   totals: { vouchers: number; lines: number; articles: number; beneficiaries: number; quantity: number };
   byArticle: { articleId: string; code: string; designation: string; category: string; unit: string; quantity: number; vouchers: number; beneficiaries: number }[];
-  byDirection: OrgRow[];
+  byDepartment: OrgRow[];
   byService: OrgRow[];
   byBeneficiary: { beneficiaryId: string; matricule: string; name: string; service: string; quantity: number; vouchers: number; articles: number }[];
-  lines: { movementId: string; number: string; date: string; beneficiary: string; matricule: string; direction: string; service: string; articleId: string; code: string; designation: string; unit: string; quantity: number; reason: string }[];
+  lines: { movementId: string; number: string; date: string; beneficiary: string; matricule: string; department: string; service: string; articleId: string; code: string; designation: string; unit: string; quantity: number; reason: string }[];
   truncated: boolean;
 }
 
-type View = 'articles' | 'directions' | 'services' | 'beneficiaries' | 'detail';
+type View = 'articles' | 'departments' | 'services' | 'beneficiaries' | 'detail';
 const ALL = 'TOUS';
 
-/** Situation des sorties de l'espace : par article, direction, service, bénéficiaire et en détail. */
+/** Situation des sorties de l'espace : par article, département, service, bénéficiaire et en détail. */
 export function ExitsSituationPage() {
   const options = useReferentialOptions();
   const { tree } = useOrgTree(false);
   const [{ from, to }, setPeriod] = useState(currentExercise);
   const [category, setCategory] = useState(ALL);
-  const [direction, setDirection] = useState(ALL);
+  const [department, setDepartment] = useState(ALL);
   const [view, setView] = useState<View>('articles');
   const [data, setData] = useState<ExitsSituation | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const directions = useMemo(
-    () => (tree ?? []).flatMap((d) => d.directions.map((x) => ({ id: x.id, name: x.name, department: d.name }))).sort((a, b) => a.name.localeCompare(b.name, 'fr')),
+  const departments = useMemo(
+    () => (tree ?? []).map((d) => ({ id: d.id, name: d.name })).sort((a, b) => a.name.localeCompare(b.name, 'fr')),
     [tree],
   );
   const params = {
     from: from || undefined, to: to || undefined,
     categoryId: category === ALL ? undefined : category,
-    directionId: direction === ALL ? undefined : direction,
+    departmentId: department === ALL ? undefined : department,
   };
 
   const load = useCallback(async () => {
@@ -61,7 +61,7 @@ export function ExitsSituationPage() {
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [from, to, category, direction]);
+  }, [from, to, category, department]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -106,7 +106,7 @@ export function ExitsSituationPage() {
     <>
       <PageHeader
         title="Situation des sorties"
-        description={`Sorties validées ${period}, par article, direction, service et bénéficiaire. Bons annulés exclus.`}
+        description={`Sorties validées ${period}, par article, département, service et bénéficiaire. Bons annulés exclus.`}
         actions={
           <div className="flex gap-2 print:hidden">
             <Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={cn(loading && 'animate-spin')} /> Actualiser</Button>
@@ -138,11 +138,11 @@ export function ExitsSituationPage() {
                 {options?.categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
               </SelectContent>
             </Select>
-            <Select value={direction} onValueChange={setDirection}>
-              <SelectTrigger className="w-72" aria-label="Direction"><SelectValue /></SelectTrigger>
+            <Select value={department} onValueChange={setDepartment}>
+              <SelectTrigger className="w-72" aria-label="Département"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL}>Toutes les directions</SelectItem>
-                {directions.map((d) => <SelectItem key={d.id} value={d.id}>{d.name} <span className="text-muted-foreground">({d.department})</span></SelectItem>)}
+                <SelectItem value={ALL}>Tous les départements</SelectItem>
+                {departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
@@ -154,7 +154,7 @@ export function ExitsSituationPage() {
           onChange={setView}
           tabs={[
             { value: 'articles', label: 'Par article', count: data?.byArticle.length },
-            { value: 'directions', label: 'Par direction', count: data?.byDirection.length },
+            { value: 'departments', label: 'Par département', count: data?.byDepartment.length },
             { value: 'services', label: 'Par service', count: data?.byService.length },
             { value: 'beneficiaries', label: 'Par bénéficiaire', count: data?.byBeneficiary.length },
             { value: 'detail', label: 'Détail des sorties', count: data?.lines.length },
@@ -198,8 +198,8 @@ export function ExitsSituationPage() {
                 </TableFooter>
               )}
             </Table>
-          ) : data && view === 'directions' ? (
-            orgTable(data.byDirection, 'Direction')
+          ) : data && view === 'departments' ? (
+            orgTable(data.byDepartment, 'Département')
           ) : data && view === 'services' ? (
             orgTable(data.byService, 'Service')
           ) : data && view === 'beneficiaries' ? (

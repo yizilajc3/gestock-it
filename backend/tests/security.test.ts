@@ -44,7 +44,7 @@ describe('Contrôle d’accès exhaustif', () => {
   });
 
   it('le GESMAT est refusé sur les routes d’administration (utilisateurs, paramètres, organisation)', async () => {
-    const writes = (await discoverWriteRoutes(app)).filter((r) => /\/api\/(users|settings|departments|directions|units|services|categories|units-of-measure)/.test(r.path));
+    const writes = (await discoverWriteRoutes(app)).filter((r) => /\/api\/(users|settings|departments|units|services|categories|units-of-measure)/.test(r.path));
     expect(writes.length).toBeGreaterThan(15);
     for (const r of writes) {
       const res = await request(app)[r.method.toLowerCase() as 'post'](concrete(r.path)).set(bearer(gesmat)).send({});
@@ -64,7 +64,7 @@ describe('Contrôle d’accès exhaustif', () => {
 async function discoverWriteRoutes(app: Express): Promise<RouteInfo[]> {
   // (async conservé pour pouvoir sonder dynamiquement de nouveaux préfixes)
   const prefixes = [
-    'auth', 'users', 'roles', 'organization', 'departments', 'directions', 'units', 'services', 'beneficiaries',
+    'auth', 'users', 'roles', 'organization', 'departments', 'units', 'services', 'beneficiaries',
     'referentials', 'categories', 'brands', 'units-of-measure', 'suppliers', 'storage-locations', 'articles',
     'attachments', 'entries', 'exits', 'adjustments', 'movements', 'stock', 'analytics', 'alerts', 'notifications',
     'settings', 'audit', 'reports', 'situations', 'allocations', 'licenses', 'equipment', 'budget-envelopes', 'purchase-orders', 'imports', 'backups',

@@ -39,19 +39,19 @@ type UnitIds = { serialNumber: string; inventoryNumber: string };
 
 /**
  * Saisie d'un bon de sortie, validé directement par le GESMAT, vers un agent, une
- * direction, un service ou un lieu. Chaque unité d'équipement durable devient une
+ * département, un service ou un lieu. Chaque unité d'équipement durable devient une
  * affectation suivie (n° de série et d'inventaire facultatifs, complétables plus tard).
- * Depuis le plan d'affectation : ?article=…&direction=…&quantite=…&exercice=…
+ * Depuis le plan d'affectation : ?article=…&departement=…&quantite=…&exercice=…
  */
 export function ExitFormPage() {
   const budget = useCurrentBudget();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { user } = useAuth();
-  const planDirection = params.get('direction') ?? undefined;
+  const planDepartment = params.get('departement') ?? undefined;
   const planYear = params.get('exercice');
   const [date, setDate] = useState(localDateTimeValue(new Date()));
-  const [target, setTarget] = useState<TargetValue>(emptyTarget(planDirection ? 'DIRECTION' : 'AGENT', planDirection ?? ''));
+  const [target, setTarget] = useState<TargetValue>(emptyTarget(planDepartment ? 'DEPARTEMENT' : 'AGENT', planDepartment ?? ''));
   const [reason, setReason] = useState(planYear ? `Plan d'affectation ${planYear}` : '');
   const [observation, setObservation] = useState('');
   const [lines, setLines] = useState<EditableLine[]>([]);
@@ -214,7 +214,7 @@ export function ExitFormPage() {
           <Card>
             <CardHeader><CardTitle>Destinataire</CardTitle></CardHeader>
             <CardContent>
-              <TargetPicker value={target} onChange={(v) => { setTarget(v); setErrors((e) => ({ ...e, target: undefined })); }} error={errors.target} lockedDirectionId={planDirection} needsResponsible={durables.length > 0} />
+              <TargetPicker value={target} onChange={(v) => { setTarget(v); setErrors((e) => ({ ...e, target: undefined })); }} error={errors.target} lockedDepartmentId={planDepartment} needsResponsible={durables.length > 0} />
             </CardContent>
           </Card>
 

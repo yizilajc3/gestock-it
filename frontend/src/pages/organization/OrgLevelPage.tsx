@@ -29,7 +29,7 @@ const ALL = 'TOUS';
 
 type Confirm = { kind: 'status' | 'delete'; item: OrgItem } | null;
 
-/** Écran de gestion d'un niveau de la hiérarchie (Départements, Directions, Unités ou Services). */
+/** Écran de gestion d'un niveau de la hiérarchie (Départements, Unités ou Services). */
 export function OrgLevelPage({ level }: { level: OrgLevelKey }) {
   const config = ORG_LEVEL_CONFIG[level];
   const [result, setResult] = useState<Paginated<OrgItem> | null>(null);
@@ -53,7 +53,6 @@ export function OrgLevelPage({ level }: { level: OrgLevelKey }) {
           search: debounced || undefined,
           status: status === ALL ? undefined : status,
           departmentId: filter.departmentId || undefined,
-          directionId: filter.directionId || undefined,
           unitId: filter.unitId || undefined,
         },
       });
@@ -130,7 +129,7 @@ export function OrgLevelPage({ level }: { level: OrgLevelKey }) {
             </Select>
           </div>
           {config.parentDepth > 0 && (
-            <OrgCascadeSelect value={filter} onChange={setFilter} depth={config.parentDepth as 1 | 2 | 3} mode="filter" className="lg:grid-cols-3" />
+            <OrgCascadeSelect value={filter} onChange={setFilter} depth={config.parentDepth as 1 | 2} mode="filter" className="lg:grid-cols-3" />
           )}
         </div>
 

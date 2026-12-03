@@ -6,7 +6,6 @@ export const listOrgQuery = paginationSchema.extend({
   search: searchParam,
   status: z.enum(['ACTIF', 'INACTIF']).optional(),
   departmentId: optionalUuid,
-  directionId: optionalUuid,
   unitId: optionalUuid,
   sort: z.enum(['code', 'name', 'createdAt']).default('name'),
   order: z.enum(['asc', 'desc']).default('asc'),

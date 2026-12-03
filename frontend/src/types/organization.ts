@@ -1,6 +1,6 @@
 import type { RecordStatus } from './auth';
 
-export type OrgLevelKey = 'department' | 'direction' | 'unit' | 'service';
+export type OrgLevelKey = 'department' | 'unit' | 'service';
 
 export interface OrgRef {
   id: string;
@@ -13,32 +13,28 @@ export interface TreeNode extends OrgRef {
 }
 export interface TreeService extends TreeNode {}
 export interface TreeUnit extends TreeNode { services: TreeService[] }
-export interface TreeDirection extends TreeNode { units: TreeUnit[] }
-export interface TreeDepartment extends TreeNode { directions: TreeDirection[] }
+export interface TreeDepartment extends TreeNode { units: TreeUnit[] }
 
-/** Élément d'un niveau tel que renvoyé par /api/{departments|directions|units|services} */
+/** Élément d'un niveau tel que renvoyé par /api/{departments|units|services} */
 export interface OrgItem extends OrgRef {
   description: string | null;
   status: RecordStatus;
   createdAt: string;
   departmentId?: string;
-  directionId?: string;
   unitId?: string;
   department?: OrgRef;
-  direction?: OrgRef & { department?: OrgRef };
-  unit?: OrgRef & { direction: OrgRef & { department: OrgRef } };
+  unit?: OrgRef & { department: OrgRef };
   _count: Record<string, number>;
 }
 
-/** Sélection en cascade Département > Direction > Unité > Service */
+/** Sélection en cascade Département > Unité > Service */
 export interface OrgSelection {
   departmentId: string;
-  directionId: string;
   unitId: string;
   serviceId: string;
 }
 
-export const EMPTY_SELECTION: OrgSelection = { departmentId: '', directionId: '', unitId: '', serviceId: '' };
+export const EMPTY_SELECTION: OrgSelection = { departmentId: '', unitId: '', serviceId: '' };
 
 export interface Beneficiary {
   id: string;
@@ -51,11 +47,9 @@ export interface Beneficiary {
   phone: string | null;
   status: RecordStatus;
   departmentId: string;
-  directionId: string;
   unitId: string;
   serviceId: string;
   department: OrgRef;
-  direction: OrgRef;
   unit: OrgRef;
   service: OrgRef;
   createdAt: string;

@@ -1,7 +1,7 @@
 import type { Budget } from '@/lib/budget';
 
 export type LicenseType = 'PERPETUELLE' | 'ABONNEMENT';
-export type LicenseTarget = 'AGENT' | 'DIRECTION' | 'SERVICE' | 'POSTE';
+export type LicenseTarget = 'AGENT' | 'DEPARTEMENT' | 'SERVICE' | 'POSTE';
 export type ExpiryState = 'PERPETUELLE' | 'EN_COURS' | 'PROCHE' | 'EXPIREE';
 
 interface UserRef { id: string; firstName: string; lastName: string }
@@ -45,7 +45,7 @@ export interface LicenseAssignment {
   releasedAt: string | null;
   releaseReason: string | null;
   beneficiary: { id: string; matricule: string; lastName: string; middleName: string | null; firstName: string; service: { name: string } } | null;
-  direction: { id: string; name: string } | null;
+  department: { id: string; name: string } | null;
   service: { id: string; name: string } | null;
   equipment: { id: string; inventoryNumber: string | null; serialNumber: string | null; status: string; article: { code: string; designation: string } } | null;
   assignedBy: UserRef;
@@ -65,10 +65,10 @@ export interface LicenseRenewal {
 export type LicenseDetail = License & { assignments: LicenseAssignment[]; renewals: LicenseRenewal[] };
 
 export const LICENSE_TYPE_LABELS: Record<LicenseType, string> = { PERPETUELLE: 'Perpétuelle', ABONNEMENT: 'Abonnement' };
-export const TARGET_LABELS: Record<LicenseTarget, string> = { AGENT: 'Agent', DIRECTION: 'Direction', SERVICE: 'Service', POSTE: 'Poste informatique' };
+export const TARGET_LABELS: Record<LicenseTarget, string> = { AGENT: 'Agent', DEPARTEMENT: 'Département', SERVICE: 'Service', POSTE: 'Poste informatique' };
 
 /** Bénéficiaire d'une attribution en clair */
 export function assignmentTarget(a: LicenseAssignment) {
   if (a.beneficiary) return `${[a.beneficiary.lastName, a.beneficiary.middleName, a.beneficiary.firstName].filter(Boolean).join(' ')} (${a.beneficiary.matricule})`;
-  return a.direction?.name ?? a.service?.name ?? a.device ?? '';
+  return a.department?.name ?? a.service?.name ?? a.device ?? '';
 }

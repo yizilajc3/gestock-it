@@ -78,7 +78,7 @@ export interface ArticleMovementLine {
     supplier: { name: string } | null;
     beneficiary: { lastName: string; firstName: string; matricule: string } | null;
     service: { name: string } | null;
-    direction?: { name: string } | null;
+    department?: { name: string } | null;
     location?: string | null;
   };
 }

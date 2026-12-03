@@ -47,12 +47,11 @@ export function OrgItemFormDialog({ config, open, onOpenChange, item, onSaved }:
     setParentError(undefined);
   }, [open, item, config, reset]);
 
-  const parentLevelLabel = ['', 'département', 'direction', 'unité'][config.parentDepth];
 
   const onSubmit = handleSubmit(async (values) => {
     const parentId = config.parentDepth ? parentIdOf(parent, config.parentDepth) : undefined;
     if (config.parentDepth && !parentId) {
-      setParentError(`Choisissez ${config.parentDepth === 1 ? 'le' : 'la'} ${parentLevelLabel} de rattachement`);
+      setParentError(`Choisissez ${config.parentDepth === 1 ? 'le département' : 'l’unité'} de rattachement`);
       return;
     }
     const body = { ...values, code: values.code.toUpperCase(), parentId };
@@ -81,7 +80,7 @@ export function OrgItemFormDialog({ config, open, onOpenChange, item, onSaved }:
               <OrgCascadeSelect
                 value={parent}
                 onChange={(v) => { setParent(v); setParentError(undefined); }}
-                depth={config.parentDepth as 1 | 2 | 3}
+                depth={config.parentDepth as 1 | 2}
                 idPrefix="org-parent"
               />
               {parentError && <p role="alert" className="text-xs text-destructive">{parentError}</p>}

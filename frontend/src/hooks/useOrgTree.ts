@@ -3,7 +3,7 @@ import { api } from '@/lib/api';
 import type { TreeDepartment } from '@/types/organization';
 
 /**
- * Arborescence Département > Direction > Unité > Service, partagée par tous les
+ * Arborescence Département > Unité > Service, partagée par tous les
  * formulaires et filtres. Mise en cache ; `invalidateOrgTree()` après chaque modification.
  */
 let version = 0;

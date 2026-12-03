@@ -9,7 +9,6 @@ const ALL = '__all__';
 
 const LEVELS = [
   { key: 'departmentId', label: 'Département', all: 'Tous les départements', empty: 'Choisir un département' },
-  { key: 'directionId', label: 'Direction', all: 'Toutes les directions', empty: 'Choisir une direction' },
   { key: 'unitId', label: 'Unité', all: 'Toutes les unités', empty: 'Choisir une unité' },
   { key: 'serviceId', label: 'Service', all: 'Tous les services', empty: 'Choisir un service' },
 ] as const;
@@ -17,8 +16,8 @@ const LEVELS = [
 interface Props {
   value: OrgSelection;
   onChange: (value: OrgSelection) => void;
-  /** Nombre de niveaux affichés (1 = département seul ... 4 = jusqu'au service) */
-  depth?: 1 | 2 | 3 | 4;
+  /** Nombre de niveaux affichés (1 = département seul ... 3 = jusqu'au service) */
+  depth?: 1 | 2 | 3;
   /** Mode filtre : option « Tous » à chaque niveau, pas de libellés */
   mode?: 'form' | 'filter';
   /** Uniquement les éléments actifs (par défaut en formulaire) */
@@ -30,22 +29,21 @@ interface Props {
 }
 
 /**
- * Listes déroulantes dépendantes : le département filtre les directions,
- * la direction filtre les unités, l'unité filtre les services.
+ * Listes déroulantes dépendantes : le département filtre les unités,
+ * l'unité filtre les services.
  * Changer un niveau réinitialise les niveaux inférieurs.
  */
 export function OrgCascadeSelect({
-  value, onChange, depth = 4, mode = 'form', activeOnly = mode === 'form', errors, disabled, className, idPrefix = 'org',
+  value, onChange, depth = 3, mode = 'form', activeOnly = mode === 'form', errors, disabled, className, idPrefix = 'org',
 }: Props) {
   const { tree, loading } = useOrgTree(activeOnly);
 
   const options = useMemo(() => {
     const departments = tree ?? [];
-    const directions = departments.find((d) => d.id === value.departmentId)?.directions ?? [];
-    const units = directions.find((d) => d.id === value.directionId)?.units ?? [];
+    const units = departments.find((d) => d.id === value.departmentId)?.units ?? [];
     const services = units.find((u) => u.id === value.unitId)?.services ?? [];
-    return { departmentId: departments, directionId: directions, unitId: units, serviceId: services };
-  }, [tree, value.departmentId, value.directionId, value.unitId]);
+    return { departmentId: departments, unitId: units, serviceId: services };
+  }, [tree, value.departmentId, value.unitId]);
 
   function set(level: number, id: string) {
     const next = { ...value };
@@ -56,7 +54,7 @@ export function OrgCascadeSelect({
   }
 
   return (
-    <div className={cn('grid gap-3', mode === 'form' ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-4', className)}>
+    <div className={cn('grid gap-3', mode === 'form' ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3', className)}>
       {LEVELS.slice(0, depth).map((level, i) => {
         const parentKey = i > 0 ? LEVELS[i - 1].key : null;
         const parentMissing = parentKey ? !value[parentKey] : false;

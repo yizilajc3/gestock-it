@@ -85,7 +85,7 @@ describe('Import en masse', () => {
     expect(res.status).toBe(201);
     expect(res.body.data.created).toBe(2);
     const b = await prisma.beneficiary.findUniqueOrThrow({ where: { matricule: `IM1${fx.s}` } });
-    expect(b).toMatchObject({ lastName: 'MBUYI', firstName: 'Paul', serviceId: fx.service.id, unitId: fx.unit.id, directionId: fx.dir.id, departmentId: fx.dep.id });
+    expect(b).toMatchObject({ lastName: 'MBUYI', firstName: 'Paul', serviceId: fx.service.id, unitId: fx.unit.id, departmentId: fx.dep.id });
     expect((await send('beneficiaries', file, true)).body.data.invalid).toBe(2);
   });
 

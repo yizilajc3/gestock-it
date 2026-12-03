@@ -19,25 +19,23 @@ beforeAll(async () => {
 });
 afterAll(() => prisma.$disconnect());
 
-/** Crée la chaîne complète Département > Direction > Unité > Service via l'API. */
+/** Crée la chaîne complète Département > Unité > Service via l'API. */
 async function createChain(token = sa) {
   const s = uid();
   const post = (path: string, body: object) => request(app).post(`/api/${path}`).set(bearer(token)).send(body);
   const dep = (await post('departments', { code: `D${s}`, name: `Département ${s}` })).body.data;
-  const dir = (await post('directions', { code: `DIR${s}`, name: `Direction ${s}`, parentId: dep.id })).body.data;
-  const unit = (await post('units', { code: `U${s}`, name: `Unité ${s}`, parentId: dir.id })).body.data;
+  const unit = (await post('units', { code: `U${s}`, name: `Unité ${s}`, parentId: dep.id })).body.data;
   const service = (await post('services', { code: `S${s}`, name: `Service ${s}`, parentId: unit.id })).body.data;
-  return { dep, dir, unit, service, s };
+  return { dep, unit, service, s };
 }
 
 describe('Structure organisationnelle', () => {
   it('le Super Administrateur crée la hiérarchie complète, tracée dans l’audit', async () => {
-    const { dep, dir, unit, service } = await createChain();
+    const { dep, unit, service } = await createChain();
     expect(dep.id).toBeDefined();
-    expect(dir.department.id).toBe(dep.id);
-    expect(unit.direction.department.id).toBe(dep.id);
-    expect(service.unit.direction.id).toBe(dir.id);
-    expect(await prisma.auditLog.count({ where: { entityId: { in: [dep.id, dir.id, unit.id, service.id] }, action: 'CREATION' } })).toBe(4);
+    expect(unit.department.id).toBe(dep.id);
+    expect(service.unit.department.id).toBe(dep.id);
+    expect(await prisma.auditLog.count({ where: { entityId: { in: [dep.id, unit.id, service.id] }, action: 'CREATION' } })).toBe(3);
   });
 
   it('normalise le code en majuscules et refuse les doublons', async () => {
@@ -54,10 +52,10 @@ describe('Structure organisationnelle', () => {
   });
 
   it('exige un parent existant et actif', async () => {
-    expect((await request(app).post('/api/directions').set(bearer(sa)).send({ code: `N${uid()}`, name: 'Sans parent' })).status).toBe(400);
+    expect((await request(app).post('/api/units').set(bearer(sa)).send({ code: `N${uid()}`, name: 'Sans parent' })).status).toBe(400);
     const { dep } = await createChain();
     await request(app).patch(`/api/departments/${dep.id}/status`).set(bearer(sa)).send({ status: 'INACTIF' });
-    const res = await request(app).post('/api/directions').set(bearer(sa)).send({ code: `N${uid()}`, name: 'Sous inactif', parentId: dep.id });
+    const res = await request(app).post('/api/units').set(bearer(sa)).send({ code: `N${uid()}`, name: 'Sous inactif', parentId: dep.id });
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/désactivé/);
   });
@@ -85,7 +83,7 @@ describe('Structure organisationnelle', () => {
     const { dep, service } = await createChain();
     const blocked = await request(app).delete(`/api/departments/${dep.id}`).set(bearer(sa));
     expect(blocked.status).toBe(409);
-    expect(blocked.body.message).toMatch(/direction\(s\).*Désactivez/);
+    expect(blocked.body.message).toMatch(/unité\(s\).*Désactivez/);
     expect((await request(app).delete(`/api/services/${service.id}`).set(bearer(sa))).status).toBe(200);
     expect(await prisma.service.findUnique({ where: { id: service.id } })).toBeNull();
     expect(await prisma.auditLog.count({ where: { entityId: service.id, action: 'SUPPRESSION' } })).toBe(1);
@@ -94,16 +92,16 @@ describe('Structure organisationnelle', () => {
   it('refuse de déplacer un élément déjà utilisé', async () => {
     const a = await createChain();
     const b = await createChain();
-    const res = await request(app).patch(`/api/directions/${a.dir.id}`).set(bearer(sa)).send({ parentId: b.dep.id });
+    const res = await request(app).patch(`/api/units/${a.unit.id}`).set(bearer(sa)).send({ parentId: b.dep.id });
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('HIERARCHIE_UTILISEE');
   });
 
   it('ne réactive pas un élément sous un parent désactivé', async () => {
-    const { dep, dir } = await createChain();
-    await request(app).patch(`/api/directions/${dir.id}/status`).set(bearer(sa)).send({ status: 'INACTIF' });
+    const { dep, unit } = await createChain();
+    await request(app).patch(`/api/units/${unit.id}/status`).set(bearer(sa)).send({ status: 'INACTIF' });
     await request(app).patch(`/api/departments/${dep.id}/status`).set(bearer(sa)).send({ status: 'INACTIF' });
-    expect((await request(app).patch(`/api/directions/${dir.id}/status`).set(bearer(sa)).send({ status: 'ACTIF' })).status).toBe(409);
+    expect((await request(app).patch(`/api/units/${unit.id}/status`).set(bearer(sa)).send({ status: 'ACTIF' })).status).toBe(409);
   });
 
   it('renvoie l’arborescence, éventuellement limitée aux éléments actifs', async () => {
@@ -111,8 +109,8 @@ describe('Structure organisationnelle', () => {
     await request(app).patch(`/api/services/${service.id}/status`).set(bearer(sa)).send({ status: 'INACTIF' });
     const all = await request(app).get('/api/organization/tree').set(bearer(gesmat));
     const active = await request(app).get('/api/organization/tree?activeOnly=true').set(bearer(gesmat));
-    const find = (tree: { id: string; directions: { units: { services: { id: string }[] }[] }[] }[]) =>
-      tree.find((d) => d.id === dep.id)!.directions[0].units[0].services;
+    const find = (tree: { id: string; units: { services: { id: string }[] }[] }[]) =>
+      tree.find((d) => d.id === dep.id)!.units[0].services;
     expect(find(all.body.data)).toHaveLength(1);
     expect(find(active.body.data)).toHaveLength(0);
   });
@@ -132,7 +130,7 @@ describe('Bénéficiaires', () => {
   const benef = (chain: Awaited<ReturnType<typeof createChain>>, extra: object = {}) => ({
     matricule: `mat-${uid()}`, lastName: 'mbuyi', middleName: 'kalonji', firstName: 'patrick', jobTitle: 'Comptable',
     email: 'P.Mbuyi@Exemple.cd', phone: '+243 810 000 000',
-    departmentId: chain.dep.id, directionId: chain.dir.id, unitId: chain.unit.id, serviceId: chain.service.id,
+    departmentId: chain.dep.id, unitId: chain.unit.id, serviceId: chain.service.id,
     ...extra,
   });
 
@@ -184,7 +182,7 @@ describe('Bénéficiaires', () => {
     const b = await createChain();
     const created = (await request(app).post('/api/beneficiaries').set(bearer(gesmat)).send(benef(a))).body.data;
     const res = await request(app).patch(`/api/beneficiaries/${created.id}`).set(bearer(gesmat)).send({
-      departmentId: b.dep.id, directionId: b.dir.id, unitId: b.unit.id, serviceId: b.service.id,
+      departmentId: b.dep.id, unitId: b.unit.id, serviceId: b.service.id,
     });
     expect(res.status).toBe(200);
     expect(res.body.data.service.id).toBe(b.service.id);
@@ -205,7 +203,7 @@ describe('Bénéficiaires', () => {
 
     const lookup = await request(app).get(`/api/beneficiaries/lookup?q=${created.matricule}`).set(bearer(gesmat));
     expect(lookup.status).toBe(200);
-    expect(lookup.body.data[0]).toMatchObject({ id: created.id, unit: { id: chain.unit.id }, direction: { id: chain.dir.id } });
+    expect(lookup.body.data[0]).toMatchObject({ id: created.id, unit: { id: chain.unit.id }, department: { id: chain.dep.id } });
 
     // Un bénéficiaire désactivé n'apparaît plus dans la recherche rapide
     await request(app).patch(`/api/beneficiaries/${created.id}/status`).set(bearer(gesmat)).send({ status: 'INACTIF' });

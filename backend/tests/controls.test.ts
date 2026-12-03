@@ -50,14 +50,14 @@ describe("Clôture d'exercice", () => {
     expect(late.status).toBe(409);
     expect(late.body.code).toBe('EXERCICE_CLOS');
     expect((await request(app).post(`/api/exits/${old.body.data.id}/cancel`).set(bearer(gesmat)).send({ reason: 'Annulation dans un exercice clos' })).status).toBe(409);
-    expect((await request(app).post('/api/allocations').set(bearer(gesmat)).send({ year: year - 1, articleId: a.id, directionId: fx.dir.id, quantity: 2 })).status).toBe(409);
+    expect((await request(app).post('/api/allocations').set(bearer(gesmat)).send({ year: year - 1, articleId: a.id, departmentId: fx.dep.id, quantity: 2 })).status).toBe(409);
     // L'exercice en cours reste ouvert
     expect((await exit({ lines: [{ articleId: a.id, quantity: 1 }] })).status).toBe(201);
   });
 });
 
 describe('Procédure de départ', () => {
-  it("refuse de désactiver un agent ou une direction qui détient encore du matériel ou une licence", async () => {
+  it("refuse de désactiver un agent ou un département qui détient encore du matériel ou une licence", async () => {
     const pc = await article('DURABLE', 5);
     const r = await exit({ lines: [{ articleId: pc.id, quantity: 1 }] });
     const [eq] = await prisma.equipmentAssignment.findMany({ where: { exitMovementId: r.body.data.id } });
@@ -65,10 +65,10 @@ describe('Procédure de départ', () => {
     expect(off.status).toBe(409);
     expect(off.body.code).toBe('MATERIEL_DETENU');
 
-    // Licence attribuée à la direction
+    // Licence attribuée au département
     const lic = await request(app).post('/api/licenses').set(bearer(sa)).send({ software: `Départ ${fx.s}`, type: 'PERPETUELLE', seats: 2, budget: 'EXPLOITATION' });
-    const as = await request(app).post(`/api/licenses/${lic.body.data.id}/assignments`).set(bearer(sa)).send({ target: 'DIRECTION', directionId: fx.dir.id });
-    expect((await request(app).patch(`/api/directions/${fx.dir.id}/status`).set(bearer(sa)).send({ status: 'INACTIF' })).status).toBe(409);
+    const as = await request(app).post(`/api/licenses/${lic.body.data.id}/assignments`).set(bearer(sa)).send({ target: 'DEPARTEMENT', departmentId: fx.dep.id });
+    expect((await request(app).patch(`/api/departments/${fx.dep.id}/status`).set(bearer(sa)).send({ status: 'INACTIF' })).status).toBe(409);
 
     // Restitution et libération : la désactivation passe
     await request(app).post(`/api/equipment/${eq.id}/return`).set(bearer(gesmat)).send({ outcome: 'STOCK', condition: 'BON', reason: "Départ de l'agent" });

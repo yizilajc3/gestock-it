@@ -15,7 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { api, getErrorMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
-type OrgLevel = 'department' | 'direction' | 'unit' | 'service';
+type OrgLevel = 'department' | 'unit' | 'service';
 interface TopArticle { articleId: string; code: string; designation: string; unit: string; nature: string; quantity: number; movements: number; beneficiaries: number }
 interface OrgRow { id: string; code: string; name: string; quantity: number; movements: number; articles: number; beneficiaries: number }
 interface ConsumptionData {
@@ -37,13 +37,12 @@ export type ConsumptionFocus = 'articles' | 'departments' | 'services';
 const nf = new Intl.NumberFormat('fr-FR');
 const LEVELS: { key: OrgLevel; label: string }[] = [
   { key: 'department', label: 'Départements' },
-  { key: 'direction', label: 'Directions' },
   { key: 'unit', label: 'Unités' },
   { key: 'service', label: 'Services' },
 ];
 const TITLES: Record<ConsumptionFocus, { title: string; description: string }> = {
   articles: { title: 'Articles les plus consommés', description: 'Classements des sorties : quantité totale sortie et nombre de sorties, présentés séparément.' },
-  departments: { title: 'Consommation par département', description: 'Répartition des sorties par département, direction et unité.' },
+  departments: { title: 'Consommation par département', description: 'Répartition des sorties par département, unité et service.' },
   services: { title: 'Consommation par service', description: 'Répartition des sorties par service et par bénéficiaire.' },
 };
 

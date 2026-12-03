@@ -125,7 +125,7 @@ export function MovementDetailPage() {
                   </>
                 ) : (
                   <>
-                    <Info label="Origine">{`Retour d'équipement affecté${m.direction ? ` · ${m.direction.name}` : ''}`}</Info>
+                    <Info label="Origine">{`Retour d'équipement affecté${m.department ? ` · ${m.department.name}` : ''}`}</Info>
                     <Info label="Motif">{m.reason}</Info>
                   </>
                 )}
@@ -135,7 +135,7 @@ export function MovementDetailPage() {
               <>
                 <Info label="Bénéficiaire">{`${fullName(m.beneficiary)} · ${m.beneficiary.matricule}`}</Info>
                 <Info label="Fonction">{m.beneficiary.jobTitle}</Info>
-                <Info label="Département / Direction">{`${m.department?.name ?? ''} / ${m.direction?.name ?? ''}`}</Info>
+                <Info label="Département">{m.department?.name ?? '—'}</Info>
                 <Info label="Unité / Service">{`${m.unit?.name ?? ''} / ${m.service?.name ?? ''}`}</Info>
                 <Info label="Motif de sortie">{m.reason}</Info>
               </>
@@ -143,7 +143,7 @@ export function MovementDetailPage() {
             {m.type === 'SORTIE' && !m.beneficiary && (
               <>
                 <Info label="Destinataire">{destinationLabel(m)}</Info>
-                <Info label="Département / Direction">{`${m.department?.name ?? ''} / ${m.direction?.name ?? ''}`}</Info>
+                <Info label="Département">{m.department?.name ?? '—'}</Info>
                 {m.service && <Info label="Unité / Service">{`${m.unit?.name ?? ''} / ${m.service.name}`}</Info>}
                 <Info label="Motif de sortie">{m.reason}</Info>
               </>

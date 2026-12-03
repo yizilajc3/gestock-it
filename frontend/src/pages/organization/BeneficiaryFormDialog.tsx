@@ -26,7 +26,6 @@ type Values = z.infer<typeof schema>;
 
 const ORG_ERRORS: Record<keyof OrgSelection, string> = {
   departmentId: 'Choisissez le département',
-  directionId: 'Choisissez la direction',
   unitId: "Choisissez l'unité",
   serviceId: 'Choisissez le service',
 };
@@ -51,7 +50,7 @@ export function BeneficiaryFormDialog({ open, onOpenChange, beneficiary, onSaved
       matricule: b?.matricule ?? '', lastName: b?.lastName ?? '', middleName: b?.middleName ?? '',
       firstName: b?.firstName ?? '', jobTitle: b?.jobTitle ?? '', email: b?.email ?? '', phone: b?.phone ?? '',
     });
-    setOrg(b ? { departmentId: b.departmentId, directionId: b.directionId, unitId: b.unitId, serviceId: b.serviceId } : EMPTY_SELECTION);
+    setOrg(b ? { departmentId: b.departmentId, unitId: b.unitId, serviceId: b.serviceId } : EMPTY_SELECTION);
     setOrgErrors({});
   }, [open, beneficiary, reset]);
 
@@ -86,7 +85,7 @@ export function BeneficiaryFormDialog({ open, onOpenChange, beneficiary, onSaved
         <DialogHeader>
           <DialogTitle>{editing ? 'Modifier le bénéficiaire' : 'Nouveau bénéficiaire'}</DialogTitle>
           <DialogDescription>
-            Le rattachement (département, direction, unité, service) sera repris automatiquement sur les bons de sortie.
+            Le rattachement (département, unité, service) sera repris automatiquement sur les bons de sortie.
           </DialogDescription>
         </DialogHeader>
         <form id="beneficiary-form" onSubmit={onSubmit} className="space-y-5" noValidate>

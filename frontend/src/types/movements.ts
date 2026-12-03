@@ -41,7 +41,6 @@ export interface Movement {
   supplier: { id: string; code: string; name: string; contactPerson: string | null; phone: string | null } | null;
   beneficiary: { id: string; matricule: string; lastName: string; middleName: string | null; firstName: string; jobTitle: string | null } | null;
   department: OrgRef | null;
-  direction: OrgRef | null;
   unit: OrgRef | null;
   service: OrgRef | null;
   /** Sortie vers un bureau ou un lieu */

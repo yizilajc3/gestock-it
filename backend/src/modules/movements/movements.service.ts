@@ -24,7 +24,6 @@ export const movementInclude = {
   supplier: { select: { id: true, code: true, name: true, contactPerson: true, phone: true } },
   beneficiary: { select: { id: true, matricule: true, lastName: true, middleName: true, firstName: true, jobTitle: true } },
   department: orgRef,
-  direction: orgRef,
   unit: orgRef,
   service: orgRef,
   createdBy: userRef,
@@ -246,7 +245,7 @@ export async function createExit(input: z.infer<typeof exitSchema>, actor: AuthU
     'SORTIE',
     {
       budget: input.budget, movementDate: input.movementDate, reason: input.reason, observation: input.observation,
-      beneficiaryId: t.beneficiaryId, departmentId: t.departmentId, directionId: t.directionId, unitId: t.unitId, serviceId: t.serviceId, location: t.location,
+      beneficiaryId: t.beneficiaryId, departmentId: t.departmentId, unitId: t.unitId, serviceId: t.serviceId, location: t.location,
     },
     input.lines.map((l) => ({ articleId: l.articleId, quantity: l.quantity, observation: l.observation, direction: 'SORTANT' as const })),
     input.attachmentIds,
@@ -259,10 +258,10 @@ export async function createExit(input: z.infer<typeof exitSchema>, actor: AuthU
 
 /**
  * Bon d'entrée de retour d'un équipement affecté (sans fournisseur, rattaché à la
- * direction qui le rend : déduit du « fait » du plan d'affectation).
+ * département qui le rend : déduit du « fait » du plan d'affectation).
  */
 export async function createReturnEntry(
-  a: { articleId: string; departmentId: string; directionId: string; unitId: string | null; serviceId: string | null },
+  a: { articleId: string; departmentId: string; unitId: string | null; serviceId: string | null },
   at: Date,
   reason: string,
   actor: AuthUser,
@@ -271,7 +270,7 @@ export async function createReturnEntry(
 ) {
   return createMovement(
     'ENTREE',
-    { movementDate: at, reason: `Restitution d'équipement affecté : ${reason}`, departmentId: a.departmentId, directionId: a.directionId, unitId: a.unitId, serviceId: a.serviceId },
+    { movementDate: at, reason: `Restitution d'équipement affecté : ${reason}`, departmentId: a.departmentId, unitId: a.unitId, serviceId: a.serviceId },
     [{ articleId: a.articleId, quantity: 1, direction: 'ENTRANT' }],
     [],
     actor,
@@ -302,7 +301,7 @@ export async function getMovement(id: string, type?: MovementType) {
       id: true, status: true, serialNumber: true, inventoryNumber: true, target: true, location: true, assignedAt: true, endedAt: true,
       article: { select: { code: true, designation: true } },
       beneficiary: { select: { matricule: true, lastName: true, firstName: true } },
-      direction: { select: { name: true } },
+      department: { select: { name: true } },
       service: { select: { name: true } },
     },
   });

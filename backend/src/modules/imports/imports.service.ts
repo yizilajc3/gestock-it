@@ -49,7 +49,7 @@ const COLUMNS: Record<ImportKind, Column[]> = {
     { key: 'jobTitle', label: 'Fonction', help: 'Texte libre', example: 'Comptable' },
     { key: 'email', label: 'Email', help: 'Adresse valide', example: '' },
     { key: 'phone', label: 'Téléphone', help: 'Chiffres, espaces, + ( ) . -', example: '' },
-    { key: 'service', label: 'Service', required: true, help: "Code d'un service existant (département, direction et unité en sont déduits)", example: '' },
+    { key: 'service', label: 'Service', required: true, help: "Code d'un service existant (département et unité en sont déduits)", example: '' },
   ],
 };
 
@@ -182,7 +182,7 @@ export interface RowReport { line: number; label: string; errors: string[] }
 const labelOf = (kind: ImportKind, key: string) => COLUMNS[kind].find((c) => c.key === key)?.label ?? key;
 const PATH_TO_COLUMN: Record<string, string> = {
   categoryId: 'category', brandId: 'brand', unitOfMeasureId: 'unit', defaultSupplierId: 'supplier', storageLocationId: 'location',
-  departmentId: 'service', directionId: 'service', unitId: 'service', serviceId: 'service',
+  departmentId: 'service', unitId: 'service', serviceId: 'service',
 };
 const decimal = (v: string) => v.replace(/\s/g, '').replace(',', '.');
 
@@ -260,20 +260,19 @@ async function check(kind: ImportKind, rows: { line: number; values: Record<stri
   const serviceIds = [...new Set(rows.map((r) => maps.service?.get(norm(r.values.service ?? ''))).filter(Boolean))] as string[];
   const chain = new Map((await prisma.service.findMany({
     where: { id: { in: serviceIds } },
-    select: { id: true, unit: { select: { id: true, status: true, direction: { select: { id: true, status: true, departmentId: true, department: { select: { status: true } } } } } } },
+    select: { id: true, unit: { select: { id: true, status: true, departmentId: true, department: { select: { status: true } } } } },
   })).map((s) => [s.id, s]));
   for (const { line, values: v } of rows) {
     const errors: string[] = [];
     const serviceId = resolve(maps.service, 'service', v.service, errors, true);
     const s = serviceId ? chain.get(serviceId) : undefined;
-    if (s && (s.unit.status !== 'ACTIF' || s.unit.direction.status !== 'ACTIF' || s.unit.direction.department.status !== 'ACTIF')) {
-      errors.push(`Service : « ${v.service} » est rattaché à une unité, une direction ou un département inactif`);
+    if (s && (s.unit.status !== 'ACTIF' || s.unit.department.status !== 'ACTIF')) {
+      errors.push(`Service : « ${v.service} » est rattaché à une unité ou un département inactif`);
     }
     const raw = {
       matricule: v.matricule, lastName: v.lastName, middleName: v.middleName || null, firstName: v.firstName,
       jobTitle: v.jobTitle || null, email: v.email || null, phone: v.phone || null,
-      departmentId: s?.unit.direction.departmentId ?? '00000000-0000-4000-8000-000000000000',
-      directionId: s?.unit.direction.id ?? '00000000-0000-4000-8000-000000000000',
+      departmentId: s?.unit.departmentId ?? '00000000-0000-4000-8000-000000000000',
       unitId: s?.unit.id ?? '00000000-0000-4000-8000-000000000000',
       serviceId: serviceId ?? '00000000-0000-4000-8000-000000000000',
     };

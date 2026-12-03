@@ -69,9 +69,9 @@ export const listLicensesQuery = paginationSchema.extend({
 
 export const assignSchema = z
   .object({
-    target: z.enum(['AGENT', 'DIRECTION', 'SERVICE', 'POSTE'], { message: "Type d'attribution invalide" }),
+    target: z.enum(['AGENT', 'DEPARTEMENT', 'SERVICE', 'POSTE'], { message: "Type d'attribution invalide" }),
     beneficiaryId: optionalUuid,
-    directionId: optionalUuid,
+    departmentId: optionalUuid,
     serviceId: optionalUuid,
     device: optionalText(100, 'Le poste'),
     /** Poste choisi dans le registre des équipements affectés */
@@ -79,7 +79,7 @@ export const assignSchema = z
     seats: seats('Le nombre de places').default(1),
     note: optionalText(500, 'La note'),
   })
-  .refine((d) => (d.target === 'AGENT' ? !!d.beneficiaryId : d.target === 'DIRECTION' ? !!d.directionId : d.target === 'SERVICE' ? !!d.serviceId : !!(d.device || d.equipmentId)), {
+  .refine((d) => (d.target === 'AGENT' ? !!d.beneficiaryId : d.target === 'DEPARTEMENT' ? !!d.departmentId : d.target === 'SERVICE' ? !!d.serviceId : !!(d.device || d.equipmentId)), {
     message: 'Choisissez le bénéficiaire de l’attribution', path: ['target'],
   });
 export const releaseSchema = z.object({ reason: z.string().trim().min(3, 'Indiquez le motif de la libération').max(500) });
@@ -193,7 +193,7 @@ export async function getLicense(id: string) {
       where: { licenseId: id },
       include: {
         beneficiary: { select: { id: true, matricule: true, lastName: true, middleName: true, firstName: true, service: { select: { name: true } } } },
-        direction: { select: { id: true, name: true } },
+        department: { select: { id: true, name: true } },
         service: { select: { id: true, name: true } },
         equipment: { select: { id: true, inventoryNumber: true, serialNumber: true, status: true, article: { select: { code: true, designation: true } } } },
         assignedBy: userRef,
@@ -324,7 +324,7 @@ export async function assignLicense(id: string, input: z.infer<typeof assignSche
   if (lic.expiryDate && day(lic.expiryDate)! < ctx.today) throw AppError.badRequest(`La licence ${lic.code} est expirée : renouvelez-la avant de l'attribuer`);
 
   // Cible : contrôlée et décrite (jamais reprise du client sans vérification)
-  const target = { beneficiaryId: null as string | null, directionId: null as string | null, serviceId: null as string | null, device: null as string | null, equipmentId: null as string | null };
+  const target = { beneficiaryId: null as string | null, departmentId: null as string | null, serviceId: null as string | null, device: null as string | null, equipmentId: null as string | null };
   let label: string;
   if (input.target === 'AGENT') {
     const b = await prisma.beneficiary.findUnique({ where: { id: input.beneficiaryId! } });
@@ -332,11 +332,11 @@ export async function assignLicense(id: string, input: z.infer<typeof assignSche
     if (b.status !== 'ACTIF') throw AppError.badRequest(`Le bénéficiaire ${b.lastName} ${b.firstName} est désactivé`);
     target.beneficiaryId = b.id;
     label = `${b.lastName} ${b.firstName} (${b.matricule})`;
-  } else if (input.target === 'DIRECTION') {
-    const d = await prisma.direction.findUnique({ where: { id: input.directionId! } });
-    if (!d) throw AppError.badRequest('Direction introuvable');
-    if (d.status !== 'ACTIF') throw AppError.badRequest(`La direction « ${d.name} » est désactivée`);
-    target.directionId = d.id;
+  } else if (input.target === 'DEPARTEMENT') {
+    const d = await prisma.department.findUnique({ where: { id: input.departmentId! } });
+    if (!d) throw AppError.badRequest('Département introuvable');
+    if (d.status !== 'ACTIF') throw AppError.badRequest(`Le département « ${d.name} » est désactivé`);
+    target.departmentId = d.id;
     label = d.name;
   } else if (input.target === 'SERVICE') {
     const s = await prisma.service.findUnique({ where: { id: input.serviceId! } });
@@ -364,7 +364,7 @@ export async function assignLicense(id: string, input: z.infer<typeof assignSche
     if (used + input.seats > locked.seats) {
       throw new AppError(409, `Plus assez de postes : ${locked.seats - used} disponible(s) sur ${locked.seats}, ${input.seats} demandé(s)`, 'LICENCE_COMPLETE');
     }
-    const same = active.find((a) => a.target === input.target && a.beneficiaryId === target.beneficiaryId && a.directionId === target.directionId
+    const same = active.find((a) => a.target === input.target && a.beneficiaryId === target.beneficiaryId && a.departmentId === target.departmentId
       && a.serviceId === target.serviceId && (a.device ?? '').toLowerCase() === (target.device ?? '').toLowerCase());
     if (same) throw AppError.conflict(`La licence est déjà attribuée à ${label} : modifiez ou libérez cette attribution`);
 
@@ -384,13 +384,13 @@ export async function assignLicense(id: string, input: z.infer<typeof assignSche
 export async function releaseAssignment(assignmentId: string, reason: string, actor: AuthUser, client: ClientInfo) {
   const a = await prisma.licenseAssignment.findUnique({
     where: { id: assignmentId },
-    include: { license: { select: { code: true, software: true, budget: true } }, beneficiary: true, direction: true, service: true },
+    include: { license: { select: { code: true, software: true, budget: true } }, beneficiary: true, department: true, service: true },
   });
   if (!a) throw AppError.notFound('Attribution introuvable');
   assertBudget(actor, a.license.budget);
   if (a.releasedAt) throw AppError.conflict('Cette attribution est déjà libérée');
   const label = a.beneficiary ? `${a.beneficiary.lastName} ${a.beneficiary.firstName} (${a.beneficiary.matricule})`
-    : a.direction?.name ?? a.service?.name ?? `poste ${a.device}`;
+    : a.department?.name ?? a.service?.name ?? `poste ${a.device}`;
   return prisma.$transaction(async (tx) => {
     const updated = await tx.licenseAssignment.update({ where: { id: assignmentId }, data: { releasedAt: new Date(), releasedById: actor.id, releaseReason: reason } });
     await writeAudit({

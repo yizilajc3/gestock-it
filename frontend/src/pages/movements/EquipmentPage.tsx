@@ -53,14 +53,14 @@ export function EquipmentPage() {
   const { can } = useAuth();
   const [params, setParams] = useSearchParams();
   const { tree } = useOrgTree();
-  const directions = useMemo(
-    () => (tree ?? []).flatMap((d) => d.directions.map((x) => ({ id: x.id, name: x.name }))).sort((a, b) => a.name.localeCompare(b.name, 'fr')),
+  const departments = useMemo(
+    () => (tree ?? []).map((d) => ({ id: d.id, name: d.name })).sort((a, b) => a.name.localeCompare(b.name, 'fr')),
     [tree],
   );
   const [tab, setTab] = useState<Tab>('AFFECTE');
   const [search, setSearch] = useState('');
   const [target, setTarget] = useState(ALL);
-  const [direction, setDirection] = useState(ALL);
+  const [department, setDepartment] = useState(ALL);
   const [identified, setIdentified] = useState(ALL);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
@@ -78,7 +78,7 @@ export function EquipmentPage() {
       const { data } = await api.get<Result>('/equipment', {
         params: {
           status: tab, search: debounced || undefined, target: target === ALL ? undefined : target,
-          directionId: direction === ALL ? undefined : direction, identified: identified === ALL ? undefined : identified, page, pageSize,
+          departmentId: department === ALL ? undefined : department, identified: identified === ALL ? undefined : identified, page, pageSize,
         },
       });
       setResult(data);
@@ -87,9 +87,9 @@ export function EquipmentPage() {
     } finally {
       setLoading(false);
     }
-  }, [tab, debounced, target, direction, identified, page, pageSize]);
+  }, [tab, debounced, target, department, identified, page, pageSize]);
   useEffect(() => { void load(); }, [load]);
-  useEffect(() => setPage(1), [tab, debounced, target, direction, identified, pageSize]);
+  useEffect(() => setPage(1), [tab, debounced, target, department, identified, pageSize]);
 
   const c = result?.counts;
   const tabs: { value: Tab; label: string; count?: number }[] = [
@@ -134,11 +134,11 @@ export function EquipmentPage() {
               {TARGET_OPTIONS.map((t) => <SelectItem key={t.value} value={t.value}>{t.label.replace(/^Un(e)? /, '').replace(/^./, (x) => x.toUpperCase())}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Select value={direction} onValueChange={setDirection}>
-            <SelectTrigger className="w-56" aria-label="Direction"><SelectValue /></SelectTrigger>
+          <Select value={department} onValueChange={setDepartment}>
+            <SelectTrigger className="w-56" aria-label="Département"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value={ALL}>Toutes les directions</SelectItem>
-              {directions.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+              <SelectItem value={ALL}>Tous les départements</SelectItem>
+              {departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
             </SelectContent>
           </Select>
           <Select value={identified} onValueChange={setIdentified}>
@@ -157,7 +157,7 @@ export function EquipmentPage() {
               <TableRow className="bg-muted/40 hover:bg-muted/40">
                 <TableHead className="pl-4">Équipement</TableHead>
                 <TableHead>Affecté à</TableHead>
-                <TableHead>Direction</TableHead>
+                <TableHead>Département</TableHead>
                 <TableHead>Depuis</TableHead>
                 <TableHead>Situation</TableHead>
                 <TableHead className="w-12 pr-4"><span className="sr-only">Actions</span></TableHead>
@@ -180,7 +180,7 @@ export function EquipmentPage() {
                         {e.responsibleLabel && <div className="text-xs text-muted-foreground">Responsable : {e.responsibleLabel}</div>}
                         {e.warrantyUntil && <div className={cn('text-xs', new Date(e.warrantyUntil) < new Date() ? 'text-muted-foreground' : 'text-success')}>Garantie jusqu'au {fmtDate(e.warrantyUntil)}</div>}
                       </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{e.direction.name}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{e.department.name}</TableCell>
                       <TableCell className="text-sm whitespace-nowrap">
                         {fmtDate(e.assignedAt)}
                         <div className="text-xs">
@@ -263,7 +263,7 @@ function DetailDialog({ id, onClose, onAction, canManage }: {
                   <StatusBadge status={h.status} />
                 </div>
                 <div className="mt-0.5 text-xs text-muted-foreground">
-                  Depuis le {fmtDateTime(h.assignedAt)} · {h.direction.name} · par {h.assignedBy.firstName} {h.assignedBy.lastName}
+                  Depuis le {fmtDateTime(h.assignedAt)} · {h.department.name} · par {h.assignedBy.firstName} {h.assignedBy.lastName}
                 </div>
                 {h.endedAt && (
                   <div className="mt-1 text-xs">
@@ -371,7 +371,7 @@ function ReturnDialog({ item: current, onClose, onDone }: { item: EquipmentAssig
         <div className="space-y-3">
           <div role="radiogroup" aria-label="Issue de la restitution" className="grid gap-2">
             {([
-              ['STOCK', 'Retour en stock', "Un bon d'entrée de retour remet l'unité en stock. Le « fait » de la direction diminue d'autant."],
+              ['STOCK', 'Retour en stock', "Un bon d'entrée de retour remet l'unité en stock. Le « fait » du département diminue d'autant."],
               ['REBUT', 'Mise au rebut', "L'équipement est hors d'usage : il sort définitivement, sans retour en stock."],
             ] as const).map(([v, label, hint]) => (
               <button key={v} type="button" role="radio" aria-checked={outcome === v} onClick={() => setOutcome(v)}

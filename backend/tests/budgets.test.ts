@@ -133,7 +133,7 @@ describe("Situations d'état", () => {
     expect(be.body.data.totals.vouchers).toBe(0);
   });
 
-  it('situation des sorties : par article, direction, service et bénéficiaire, sans les bons annulés', async () => {
+  it('situation des sorties : par article, département, service et bénéficiaire, sans les bons annulés', async () => {
     const a = await article('EXPLOITATION', 20);
     await exit([{ articleId: a.id, quantity: 3 }]);
     await exit([{ articleId: a.id, quantity: 2 }]);
@@ -142,7 +142,7 @@ describe("Situations d'état", () => {
     const r = await request(app).get('/api/situations/exits').query({ budget: 'EXPLOITATION', articleId: a.id }).set(bearer(admin));
     const s = r.body.data;
     expect(s.totals).toMatchObject({ vouchers: 2, quantity: 5, beneficiaries: 1 });
-    expect(s.byDirection).toEqual([expect.objectContaining({ id: fx.dir.id, quantity: 5, vouchers: 2 })]);
+    expect(s.byDepartment).toEqual([expect.objectContaining({ id: fx.dep.id, quantity: 5, vouchers: 2 })]);
     expect(s.byService).toEqual([expect.objectContaining({ id: fx.service.id, quantity: 5 })]);
     expect(s.byBeneficiary).toEqual([expect.objectContaining({ beneficiaryId: fx.beneficiary.id, quantity: 5 })]);
     expect(s.lines).toHaveLength(2);
@@ -200,7 +200,7 @@ describe("Situations d'état", () => {
     const ExcelJS = (await import('exceljs')).default;
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(res.body as Buffer);
-    expect(wb.worksheets.map((w) => w.name)).toEqual(['Par article', 'Par direction', 'Par service', 'Par bénéficiaire', 'Détail']);
+    expect(wb.worksheets.map((w) => w.name)).toEqual(['Par article', 'Par département', 'Par service', 'Par bénéficiaire', 'Détail']);
     expect(String(wb.worksheets[0].getCell(2, 1).value)).toMatch(/^Budget d'exploitation, du 01\/01\/2026 au 31\/01\/2026/);
   });
 });

@@ -33,12 +33,12 @@ export const PERMISSIONS = {
   EXITS_CREATE: { code: 'exits.create', module: 'Mouvements', description: 'Enregistrer des sorties de stock' },
   ADJUSTMENTS_CREATE: { code: 'adjustments.create', module: 'Mouvements', description: 'Effectuer des inventaires et régularisations' },
   MOVEMENTS_CANCEL: { code: 'movements.cancel', module: 'Mouvements', description: 'Annuler un mouvement (avec justification)' },
-  ALLOCATIONS_MANAGE: { code: 'allocations.manage', module: 'Affectations', description: "Gérer le plan d'affectation (prévu par direction)" },
+  ALLOCATIONS_MANAGE: { code: 'allocations.manage', module: 'Affectations', description: "Gérer le plan d'affectation (prévu par département)" },
   VOUCHERS_VIEW: { code: 'vouchers.view', module: 'Mouvements', description: "Consulter et télécharger les bons d'entrée et de sortie" },
 
   // Organisation
-  ORGANIZATION_VIEW: { code: 'organization.view', module: 'Organisation', description: 'Consulter départements, directions, unités et services' },
-  ORGANIZATION_MANAGE: { code: 'organization.manage', module: 'Organisation', description: 'Gérer départements, directions, unités et services' },
+  ORGANIZATION_VIEW: { code: 'organization.view', module: 'Organisation', description: 'Consulter départements, unités et services' },
+  ORGANIZATION_MANAGE: { code: 'organization.manage', module: 'Organisation', description: 'Gérer départements, unités et services' },
   BENEFICIARIES_VIEW: { code: 'beneficiaries.view', module: 'Organisation', description: 'Consulter les bénéficiaires' },
   BENEFICIARIES_MANAGE: { code: 'beneficiaries.manage', module: 'Organisation', description: 'Gérer les bénéficiaires' },
 

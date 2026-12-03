@@ -15,7 +15,6 @@ export interface BeneficiaryLookup {
   firstName: string;
   jobTitle: string | null;
   department: OrgRef;
-  direction: OrgRef;
   unit: OrgRef;
   service: OrgRef;
 }

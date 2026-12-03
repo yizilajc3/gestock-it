@@ -32,7 +32,7 @@ export const listEquipmentQuery = paginationSchema.extend({
   status: z.enum([...STATUSES, 'TOUS']).default('AFFECTE'),
   target: z.enum(TARGETS).optional(),
   articleId: optionalUuid,
-  directionId: optionalUuid,
+  departmentId: optionalUuid,
   serviceId: optionalUuid,
   beneficiaryId: optionalUuid,
   identified: z.enum(['oui', 'non']).optional(),
@@ -66,7 +66,6 @@ const include = {
   beneficiary: { select: { id: true, matricule: true, lastName: true, middleName: true, firstName: true } },
   responsible: { select: { id: true, matricule: true, lastName: true, firstName: true } },
   department: { select: { id: true, name: true } },
-  direction: { select: { id: true, name: true } },
   unit: { select: { id: true, name: true } },
   service: { select: { id: true, name: true } },
   assignedBy: userRef,
@@ -76,11 +75,11 @@ const include = {
 type Row = Prisma.EquipmentAssignmentGetPayload<{ include: typeof include }>;
 
 /** Destinataire en clair. */
-export function targetLabel(a: Pick<Row, 'target' | 'beneficiary' | 'direction' | 'service' | 'location'>) {
+export function targetLabel(a: Pick<Row, 'target' | 'beneficiary' | 'department' | 'service' | 'location'>) {
   if (a.target === 'AGENT' && a.beneficiary) return `${[a.beneficiary.lastName, a.beneficiary.middleName, a.beneficiary.firstName].filter(Boolean).join(' ')} (${a.beneficiary.matricule})`;
   if (a.target === 'SERVICE') return orgName('Service', a.service?.name ?? '');
-  if (a.target === 'LIEU') return `${a.location} (${a.service ? orgName('Service', a.service.name) : orgName('Direction', a.direction.name)})`;
-  return orgName('Direction', a.direction.name);
+  if (a.target === 'LIEU') return `${a.location} (${a.service ? orgName('Service', a.service.name) : orgName('Département', a.department.name)})`;
+  return orgName('Département', a.department.name);
 }
 const present = (a: Row) => ({
   ...a, targetLabel: targetLabel(a), nextId: a.next?.id ?? null, next: undefined,
@@ -88,15 +87,15 @@ const present = (a: Row) => ({
 });
 
 /**
- * Agent responsable d'un équipement affecté à une direction, un service ou un lieu :
- * obligatoire, actif et de la même direction. Sans objet pour une affectation à un agent.
+ * Agent responsable d'un équipement affecté à un département, un service ou un lieu :
+ * obligatoire, actif et du même département. Sans objet pour une affectation à un agent.
  */
 async function responsibleFor(db: Prisma.TransactionClient, t: ResolvedTarget, responsibleId?: string | null) {
   if (t.target === 'AGENT') return null;
-  if (!responsibleId) throw AppError.badRequest("Désignez l'agent responsable de l'équipement : il en répond pour la direction, le service ou le lieu");
+  if (!responsibleId) throw AppError.badRequest("Désignez l'agent responsable de l'équipement : il en répond pour le département, le service ou le lieu");
   const b = await db.beneficiary.findUnique({ where: { id: responsibleId } });
   if (!b || b.status !== 'ACTIF') throw AppError.badRequest('Agent responsable introuvable ou désactivé');
-  if (b.directionId !== t.directionId) throw AppError.badRequest("L'agent responsable doit appartenir à la direction de l'affectation");
+  if (b.departmentId !== t.departmentId) throw AppError.badRequest("L'agent responsable doit appartenir au département de l'affectation");
   return b.id;
 }
 const unitLabel = (a: Pick<Row, 'serialNumber' | 'inventoryNumber' | 'article'>) =>
@@ -148,7 +147,7 @@ export async function createExitAssignments(
       throw AppError.badRequest("Les numéros de série et d'inventaire ne concernent que les équipements durables");
     }
   }
-  // Équipement affecté à une direction, un service ou un lieu : un agent en répond
+  // Équipement affecté à un département, un service ou un lieu : un agent en répond
   const responsible = durables.size ? await responsibleFor(tx, t, responsibleId) : null;
   for (const item of movement.items) {
     const a = durables.get(item.articleId);
@@ -159,7 +158,7 @@ export async function createExitAssignments(
       data: Array.from({ length: item.quantity }, (_, k) => ({
         articleId: item.articleId, exitMovementId: movement.id,
         serialNumber: ids[k]?.serialNumber ?? null, inventoryNumber: ids[k]?.inventoryNumber ?? null,
-        target: t.target, beneficiaryId: t.beneficiaryId, departmentId: t.departmentId, directionId: t.directionId,
+        target: t.target, beneficiaryId: t.beneficiaryId, departmentId: t.departmentId,
         unitId: t.unitId, serviceId: t.serviceId, location: t.location, responsibleId: responsible,
         assignedAt: movement.movementDate, assignedById: actor.id,
       })),
@@ -201,7 +200,7 @@ export async function listEquipment(q: z.infer<typeof listEquipmentQuery>) {
     status: q.status === 'TOUS' ? undefined : (q.status as AssignmentStatus),
     target: q.target,
     articleId: q.articleId,
-    directionId: q.directionId,
+    departmentId: q.departmentId,
     serviceId: q.serviceId,
     beneficiaryId: q.beneficiaryId,
     article: q.budget ? { budget: q.budget } : undefined,
@@ -317,7 +316,7 @@ export async function reassignEquipment(id: string, input: z.infer<typeof reassi
     const a = await lockOpen(tx, id);
     assertBudget(actor, a.article.budget);
     if (at < a.assignedAt) throw AppError.badRequest("La date de réaffectation précède la date d'affectation");
-    const same = a.target === t.target && a.beneficiaryId === t.beneficiaryId && a.directionId === t.directionId && a.serviceId === t.serviceId && (a.location ?? null) === t.location;
+    const same = a.target === t.target && a.beneficiaryId === t.beneficiaryId && a.departmentId === t.departmentId && a.serviceId === t.serviceId && (a.location ?? null) === t.location;
     if (same) throw AppError.badRequest("L'équipement est déjà affecté à ce destinataire");
     const responsible = await responsibleFor(tx, t, input.responsibleId);
     await tx.equipmentAssignment.update({ where: { id }, data: { status: 'REAFFECTE', endedAt: at, endedById: actor.id, endReason: input.reason } });
@@ -325,7 +324,7 @@ export async function reassignEquipment(id: string, input: z.infer<typeof reassi
       data: {
         articleId: a.articleId, exitMovementId: a.exitMovementId, serialNumber: a.serialNumber, inventoryNumber: a.inventoryNumber, note: a.note,
         warrantyUntil: a.warrantyUntil, responsibleId: responsible,
-        target: t.target, beneficiaryId: t.beneficiaryId, departmentId: t.departmentId, directionId: t.directionId, unitId: t.unitId, serviceId: t.serviceId,
+        target: t.target, beneficiaryId: t.beneficiaryId, departmentId: t.departmentId, unitId: t.unitId, serviceId: t.serviceId,
         location: t.location, assignedAt: at, assignedById: actor.id, previousId: a.id,
       },
     });

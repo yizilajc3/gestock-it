@@ -10,7 +10,7 @@ import { auditRouter } from '../modules/audit/audit.routes';
 import { authRouter } from '../modules/auth/auth.routes';
 import { beneficiariesRouter } from '../modules/beneficiaries/beneficiaries.routes';
 import {
-  departmentsRouter, directionsRouter, organizationRouter, servicesRouter, unitsRouter,
+  departmentsRouter, organizationRouter, servicesRouter, unitsRouter,
 } from '../modules/organization/org.routes';
 import {
   adjustmentsRouter, entriesRouter, exitsRouter, movementsRouter,
@@ -50,7 +50,6 @@ protectedRouter.use('/users', usersRouter);
 protectedRouter.use('/roles', rolesRouter);
 protectedRouter.use('/organization', organizationRouter);
 protectedRouter.use('/departments', departmentsRouter);
-protectedRouter.use('/directions', directionsRouter);
 protectedRouter.use('/units', unitsRouter);
 protectedRouter.use('/services', servicesRouter);
 protectedRouter.use('/beneficiaries', beneficiariesRouter);

@@ -43,7 +43,7 @@ interface MovementLine {
   movement: {
     id: string; number: string; type: 'ENTREE' | 'SORTIE' | 'REGULARISATION'; status: 'VALIDE' | 'ANNULE'; movementDate: string;
     reason: string | null; invoiceNumber: string | null; supplier: { id: string; name: string } | null;
-    beneficiary: { lastName: string; firstName: string; matricule: string } | null; service: { name: string } | null; direction: { name: string } | null;
+    beneficiary: { lastName: string; firstName: string; matricule: string } | null; service: { name: string } | null; department: { name: string } | null;
   };
 }
 type MoveTab = 'TOUS' | 'LIVRAISONS' | 'ENTREE' | 'SORTIE' | 'REGULARISATION';
@@ -78,7 +78,7 @@ function counterpart(m: MovementLine['movement'], supplierId: string) {
       : <span className="text-muted-foreground">Autre fournisseur : {m.supplier.name}</span>;
   }
   if (m.type === 'SORTIE') {
-    if (!m.beneficiary) return m.direction?.name ?? '—';
+    if (!m.beneficiary) return m.department?.name ?? '—';
     return `${m.beneficiary.lastName} ${m.beneficiary.firstName}${m.service ? ` · ${m.service.name}` : ''}`;
   }
   return m.reason ?? '—';

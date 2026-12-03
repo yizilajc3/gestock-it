@@ -9,8 +9,8 @@ const app = createApp();
 let sa: string;
 let gesmat: string;
 let fx: Awaited<ReturnType<typeof stockFixture>>;
-/** Seconde direction, avec un agent, pour les réaffectations entre directions */
-let dir2: { id: string };
+/** Second département, avec un agent, pour les réaffectations entre départements */
+let dep2: { id: string };
 let agent2: { id: string };
 
 beforeAll(async () => {
@@ -18,10 +18,10 @@ beforeAll(async () => {
   gesmat = (await loginAs(app, (await createTestUser('GESMAT')).email)).token;
   fx = await stockFixture(app, sa);
   const post = (path: string, body: object) => request(app).post(`/api/${path}`).set(bearer(sa)).send(body).then((r) => r.body.data);
-  dir2 = await post('directions', { code: `D2${fx.s}`, name: `Direction 2 ${fx.s}`, parentId: fx.dep.id });
-  const unit2 = await post('units', { code: `U2${fx.s}`, name: `Unité 2 ${fx.s}`, parentId: dir2.id });
+  dep2 = await post('departments', { code: `D2${fx.s}`, name: `Département 2 ${fx.s}` });
+  const unit2 = await post('units', { code: `U2${fx.s}`, name: `Unité 2 ${fx.s}`, parentId: dep2.id });
   const serv2 = await post('services', { code: `S2${fx.s}`, name: `Service 2 ${fx.s}`, parentId: unit2.id });
-  agent2 = await post('beneficiaries', { matricule: `M2${fx.s}`, lastName: 'MUTOMBO', firstName: 'Paul', departmentId: fx.dep.id, directionId: dir2.id, unitId: unit2.id, serviceId: serv2.id });
+  agent2 = await post('beneficiaries', { matricule: `M2${fx.s}`, lastName: 'MUTOMBO', firstName: 'Paul', departmentId: dep2.id, unitId: unit2.id, serviceId: serv2.id });
 });
 afterAll(() => prisma.$disconnect());
 
@@ -34,17 +34,17 @@ const exit = (body: object) => request(app).post('/api/exits').set(bearer(gesmat
 const units = (movementId: string) => prisma.equipmentAssignment.findMany({ where: { exitMovementId: movementId, previousId: null } });
 
 describe('Équipements : responsable, garantie, état au retour', () => {
-  it("exige un agent responsable de la même direction pour un équipement affecté à une direction", async () => {
+  it("exige un agent responsable de la même département pour un équipement affecté à un département", async () => {
     const pc = await article('DURABLE');
     const lines = [{ articleId: pc.id, quantity: 1 }];
-    expect((await exit({ target: 'DIRECTION', directionId: fx.dir.id, lines })).status).toBe(400);
-    expect((await exit({ target: 'DIRECTION', directionId: fx.dir.id, responsibleId: agent2.id, lines })).status).toBe(400); // autre direction
-    const ok = await exit({ target: 'DIRECTION', directionId: fx.dir.id, responsibleId: fx.beneficiary.id, lines });
+    expect((await exit({ target: 'DEPARTEMENT', departmentId: fx.dep.id, lines })).status).toBe(400);
+    expect((await exit({ target: 'DEPARTEMENT', departmentId: fx.dep.id, responsibleId: agent2.id, lines })).status).toBe(400); // autre département
+    const ok = await exit({ target: 'DEPARTEMENT', departmentId: fx.dep.id, responsibleId: fx.beneficiary.id, lines });
     expect(ok.status).toBe(201);
     expect((await units(ok.body.data.id))[0].responsibleId).toBe(fx.beneficiary.id);
-    // Un consommable vers une direction n'a pas besoin de responsable
+    // Un consommable vers un département n'a pas besoin de responsable
     const paper = await article('CONSOMMABLE');
-    expect((await exit({ target: 'DIRECTION', directionId: fx.dir.id, lines: [{ articleId: paper.id, quantity: 1 }] })).status).toBe(201);
+    expect((await exit({ target: 'DEPARTEMENT', departmentId: fx.dep.id, lines: [{ articleId: paper.id, quantity: 1 }] })).status).toBe(201);
     // Le responsable ne part pas tant qu'il répond d'un équipement
     expect((await request(app).patch(`/api/beneficiaries/${fx.beneficiary.id}/status`).set(bearer(sa)).send({ status: 'INACTIF' })).status).toBe(409);
     const list = await request(app).get('/api/equipment').query({ search: 'KALALA' }).set(bearer(gesmat));
@@ -65,24 +65,24 @@ describe('Équipements : responsable, garantie, état au retour', () => {
   });
 });
 
-describe("Plan d'affectation : réaffectations entre directions", () => {
-  it('compte un équipement réaffecté chez sa nouvelle direction', async () => {
+describe("Plan d'affectation : réaffectations entre départements", () => {
+  it('compte un équipement réaffecté chez sa nouveau département', async () => {
     const pc = await article('DURABLE');
     const year = new Date().getFullYear();
-    await request(app).post('/api/allocations').set(bearer(gesmat)).send({ year, articleId: pc.id, directionId: dir2.id, quantity: 2 });
+    await request(app).post('/api/allocations').set(bearer(gesmat)).send({ year, articleId: pc.id, departmentId: dep2.id, quantity: 2 });
     const r = await exit({ beneficiaryId: fx.beneficiary.id, lines: [{ articleId: pc.id, quantity: 1 }] });
     const [u] = await units(r.body.data.id);
-    const done = async (directionId: string) => {
-      const ind = await request(app).get('/api/allocations').query({ year, directionId, budget: 'INVESTISSEMENT' }).set(bearer(sa));
-      const d = ind.body.data.byDirection[0];
+    const done = async (departmentId: string) => {
+      const ind = await request(app).get('/api/allocations').query({ year, departmentId, budget: 'INVESTISSEMENT' }).set(bearer(sa));
+      const d = ind.body.data.byDepartment[0];
       return [...(d?.items ?? []), ...(d?.outOfPlanItems ?? [])].find((l: { articleId: string }) => l.articleId === pc.id)?.done ?? 0;
     };
-    expect(await done(fx.dir.id)).toBe(1);
-    expect(await done(dir2.id)).toBe(0);
-    const re = await request(app).post(`/api/equipment/${u.id}/reassign`).set(bearer(gesmat)).send({ target: 'AGENT', beneficiaryId: agent2.id, reason: 'Mutation vers la direction 2' });
+    expect(await done(fx.dep.id)).toBe(1);
+    expect(await done(dep2.id)).toBe(0);
+    const re = await request(app).post(`/api/equipment/${u.id}/reassign`).set(bearer(gesmat)).send({ target: 'AGENT', beneficiaryId: agent2.id, reason: 'Mutation vers le département 2' });
     expect(re.status).toBe(201);
-    expect(await done(dir2.id)).toBe(1);
-    expect(await done(fx.dir.id)).toBe(0);
+    expect(await done(dep2.id)).toBe(1);
+    expect(await done(fx.dep.id)).toBe(0);
   });
 });
 

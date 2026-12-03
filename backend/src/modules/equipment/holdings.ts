@@ -1,7 +1,7 @@
 import { prisma } from '../../config/prisma';
 import { AppError } from '../../utils/AppError';
 
-type Holder = { beneficiaryId?: string; departmentId?: string; directionId?: string; unitId?: string; serviceId?: string };
+type Holder = { beneficiaryId?: string; departmentId?: string; unitId?: string; serviceId?: string };
 
 /**
  * Procédure de départ : un agent ou une structure ne se désactive pas tant qu'il détient
@@ -10,7 +10,7 @@ type Holder = { beneficiaryId?: string; departmentId?: string; directionId?: str
  */
 export async function assertNothingHeld(holder: Holder, label: string) {
   const licenseWhere = holder.beneficiaryId ? { beneficiaryId: holder.beneficiaryId }
-    : holder.directionId ? { directionId: holder.directionId }
+    : holder.departmentId ? { departmentId: holder.departmentId }
     : holder.serviceId ? { serviceId: holder.serviceId }
     : null;
   const [equipment, licenses] = await Promise.all([

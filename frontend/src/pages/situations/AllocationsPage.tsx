@@ -25,15 +25,15 @@ import { BudgetPill, Figure, fmtInt, useExerciseYears } from './common';
 
 interface Line {
   id: string; year: number; observation: string | null; articleId: string; code: string; designation: string; unit: string;
-  articleActive: boolean; directionId: string; direction: string; planned: number; done: number; vouchers: number;
+  articleActive: boolean; departmentId: string; department: string; planned: number; done: number; vouchers: number;
   remaining: number; excess: number; rate: number | null;
 }
-interface OutLine { articleId: string; code: string; designation: string; unit: string; directionId: string; direction: string; done: number; vouchers: number }
+interface OutLine { articleId: string; code: string; designation: string; unit: string; departmentId: string; department: string; done: number; vouchers: number }
 interface Summary { planned: number; done: number; covered: number; remaining: number; outOfPlan: number; lines: number; linesCompleted: number; rate: number | null }
 interface Indicator {
   year: number;
-  totals: Summary & { directions: number };
-  byDirection: (Summary & { directionId: string; name: string; department: string; items: Line[]; outOfPlanItems: OutLine[] })[];
+  totals: Summary & { departments: number };
+  byDepartment: (Summary & { departmentId: string; name: string; items: Line[]; outOfPlanItems: OutLine[] })[];
 }
 
 const ALL = 'TOUTES';
@@ -50,8 +50,8 @@ function Progress({ rate, className }: { rate: number | null; className?: string
 }
 
 /**
- * Indicateur des affectations de l'espace : PRÉVU (plan saisi par direction pour l'exercice)
- * face au FAIT (sorties validées vers la direction). Le taux de réalisation plafonne chaque
+ * Indicateur des affectations de l'espace : PRÉVU (plan saisi par département pour l'exercice)
+ * face au FAIT (sorties validées vers le département). Le taux de réalisation plafonne chaque
  * ligne à son prévu : un dépassement ne compense pas un retard.
  */
 export function AllocationsPage() {
@@ -61,7 +61,7 @@ export function AllocationsPage() {
   const thisYear = new Date().getFullYear();
   const yearOptions = useMemo(() => [...new Set([thisYear + 1, ...years])].sort((a, b) => b - a), [years, thisYear]);
   const [year, setYear] = useState(String(thisYear));
-  const [direction, setDirection] = useState(ALL);
+  const [department, setDepartment] = useState(ALL);
   const [data, setData] = useState<Indicator | null>(null);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -69,11 +69,11 @@ export function AllocationsPage() {
   const [editing, setEditing] = useState<Line | null>(null);
   const [removing, setRemoving] = useState<Line | null>(null);
 
-  const directions = useMemo(
-    () => (tree ?? []).flatMap((d) => d.directions.map((x) => ({ id: x.id, name: x.name, department: d.name }))).sort((a, b) => a.name.localeCompare(b.name, 'fr')),
+  const departments = useMemo(
+    () => (tree ?? []).map((d) => ({ id: d.id, name: d.name })).sort((a, b) => a.name.localeCompare(b.name, 'fr')),
     [tree],
   );
-  const params = { year, directionId: direction === ALL ? undefined : direction };
+  const params = { year, departmentId: department === ALL ? undefined : department };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -86,7 +86,7 @@ export function AllocationsPage() {
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [year, direction]);
+  }, [year, department]);
   useEffect(() => { void load(); }, [load]);
 
   const t = data?.totals;
@@ -95,7 +95,7 @@ export function AllocationsPage() {
     <>
       <PageHeader
         title="Affectations : prévu et fait"
-        description="Le plan fixe, pour l'exercice, les quantités prévues par direction. Le fait correspond aux sorties validées vers chaque direction (agents, services, lieux), moins les équipements restitués en stock. Le bouton « Affecter » d'une ligne ouvre le bon de sortie pré-rempli."
+        description="Le plan fixe, pour l'exercice, les quantités prévues par département. Le fait correspond aux sorties validées vers chaque département (agents, services, lieux), moins les équipements restitués en stock. Le bouton « Affecter » d'une ligne ouvre le bon de sortie pré-rempli."
         actions={
           <div className="flex gap-2 print:hidden">
             <Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={cn(loading && 'animate-spin')} /> Actualiser</Button>
@@ -115,11 +115,11 @@ export function AllocationsPage() {
           <SelectTrigger className="w-32" aria-label="Exercice"><SelectValue /></SelectTrigger>
           <SelectContent>{yearOptions.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent>
         </Select>
-        <Select value={direction} onValueChange={setDirection}>
-          <SelectTrigger className="w-72" aria-label="Direction"><SelectValue /></SelectTrigger>
+        <Select value={department} onValueChange={setDepartment}>
+          <SelectTrigger className="w-72" aria-label="Département"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>Toutes les directions</SelectItem>
-            {directions.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+            <SelectItem value={ALL}>Tous les départements</SelectItem>
+            {departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
@@ -131,7 +131,7 @@ export function AllocationsPage() {
           <Progress rate={t?.rate ?? null} className="mt-2" />
           {t && t.lines > 0 && <div className="mt-1 text-[11px] text-muted-foreground">{t.linesCompleted} ligne(s) sur {t.lines} entièrement servie(s)</div>}
         </div>
-        <Figure label="Prévu" value={t ? fmtInt(t.planned) : '…'} hint={data ? `${data.byDirection.filter((d) => d.lines > 0).length} direction(s) au plan` : undefined} />
+        <Figure label="Prévu" value={t ? fmtInt(t.planned) : '…'} hint={data ? `${data.byDepartment.filter((d) => d.lines > 0).length} département(s) au plan` : undefined} />
         <Figure label="Fait" value={t ? fmtInt(t.done) : '…'} tone="success" hint="sorties validées sur le plan" />
         <Figure label="Reste à affecter" value={t ? fmtInt(t.remaining) : '…'} />
         <Figure label="Hors plan" value={t ? fmtInt(t.outOfPlan) : '…'} hint="sorties non prévues" />
@@ -142,25 +142,24 @@ export function AllocationsPage() {
       ) : data && data.totals.lines === 0 ? (
         <Card className="items-center gap-2 py-14 text-center text-muted-foreground">
           <p>Aucun plan d'affectation pour l'exercice {year} dans le {BUDGET_INFO[budget].label.toLowerCase()}.</p>
-          {data.totals.outOfPlan > 0 && <p className="text-sm">{fmtInt(data.totals.outOfPlan)} unité(s) déjà sorties vers les directions seront rapprochées du plan dès sa saisie.</p>}
+          {data.totals.outOfPlan > 0 && <p className="text-sm">{fmtInt(data.totals.outOfPlan)} unité(s) déjà sorties vers les départements seront rapprochées du plan dès sa saisie.</p>}
           <Can permission="allocations.manage"><Button variant="outline" onClick={() => setAdding(true)}><Plus /> Ajouter une première ligne</Button></Can>
         </Card>
       ) : data ? (
         <div className="space-y-3">
-          {data.byDirection.map((d) => {
-            const expanded = open[d.directionId] ?? data.byDirection.length <= 3;
+          {data.byDepartment.map((d) => {
+            const expanded = open[d.departmentId] ?? data.byDepartment.length <= 3;
             return (
-              <Card key={d.directionId} className="gap-0 overflow-hidden py-0 print:break-inside-avoid">
+              <Card key={d.departmentId} className="gap-0 overflow-hidden py-0 print:break-inside-avoid">
                 <button
                   type="button"
                   className="grid w-full grid-cols-[20px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 p-4 text-left hover:bg-muted/40 xl:grid-cols-[20px_minmax(0,1.4fr)_minmax(160px,1fr)_repeat(4,76px)]"
-                  onClick={() => setOpen((o) => ({ ...o, [d.directionId]: !expanded }))}
+                  onClick={() => setOpen((o) => ({ ...o, [d.departmentId]: !expanded }))}
                   aria-expanded={expanded}
                 >
                   {expanded ? <ChevronDown className="size-4 text-muted-foreground" /> : <ChevronRight className="size-4 text-muted-foreground" />}
                   <span>
                     <span className="block font-medium">{d.name}</span>
-                    <span className="block text-xs text-muted-foreground">{d.department}</span>
                     <span className="mt-1 block text-xs text-muted-foreground xl:hidden">
                       Prévu {fmtInt(d.planned)} · fait {fmtInt(d.done)} · reste {fmtInt(d.remaining)}{d.outOfPlan ? ` · hors plan ${fmtInt(d.outOfPlan)}` : ''}
                     </span>
@@ -207,8 +206,8 @@ export function AllocationsPage() {
                                   <Can permission="exits.create">
                                     <Button asChild variant="outline" size="sm" className="h-8">
                                       <Link
-                                        to={`/sorties/nouvelle?article=${l.articleId}&direction=${l.directionId}&quantite=${l.remaining}&exercice=${l.year}`}
-                                        aria-label={`Affecter ${l.code} à ${l.direction}`}
+                                        to={`/sorties/nouvelle?article=${l.articleId}&departement=${l.departmentId}&quantite=${l.remaining}&exercice=${l.year}`}
+                                        aria-label={`Affecter ${l.code} à ${l.department}`}
                                       >
                                         <PackageCheck /> Affecter
                                       </Link>
@@ -241,13 +240,13 @@ export function AllocationsPage() {
         </div>
       ) : null}
 
-      <AddDialog open={adding} onOpenChange={setAdding} year={Number(year)} directions={directions} defaultDirection={direction === ALL ? '' : direction} onSaved={() => void load()} />
+      <AddDialog open={adding} onOpenChange={setAdding} year={Number(year)} departments={departments} defaultDepartment={department === ALL ? '' : department} onSaved={() => void load()} />
       <EditDialog line={editing} onOpenChange={(o) => !o && setEditing(null)} onSaved={() => void load()} />
       <ConfirmDialog
         open={!!removing}
         onOpenChange={(o) => !o && setRemoving(null)}
         title="Retirer cette ligne du plan ?"
-        description={removing && <>{removing.code} {removing.designation} ne sera plus prévu pour {removing.direction} en {removing.year}. Les sorties déjà faites restent, comptées hors plan. Le retrait est tracé dans l'audit.</>}
+        description={removing && <>{removing.code} {removing.designation} ne sera plus prévu pour {removing.department} en {removing.year}. Les sorties déjà faites restent, comptées hors plan. Le retrait est tracé dans l'audit.</>}
         confirmLabel="Retirer"
         destructive
         onConfirm={async () => {
@@ -274,12 +273,12 @@ function Stat({ label, value, className }: { label: string; value: number; class
   );
 }
 
-function AddDialog({ open, onOpenChange, year, directions, defaultDirection, onSaved }: {
-  open: boolean; onOpenChange: (o: boolean) => void; year: number; defaultDirection: string;
-  directions: { id: string; name: string; department: string }[]; onSaved: () => void;
+function AddDialog({ open, onOpenChange, year, departments, defaultDepartment, onSaved }: {
+  open: boolean; onOpenChange: (o: boolean) => void; year: number; defaultDepartment: string;
+  departments: { id: string; name: string }[]; onSaved: () => void;
 }) {
   const budget = useCurrentBudget();
-  const [directionId, setDirectionId] = useState('');
+  const [departmentId, setDepartmentId] = useState('');
   const [article, setArticle] = useState<Article | null>(null);
   const [quantity, setQuantity] = useState('');
   const [observation, setObservation] = useState('');
@@ -287,21 +286,21 @@ function AddDialog({ open, onOpenChange, year, directions, defaultDirection, onS
 
   useEffect(() => {
     if (!open) return;
-    setDirectionId(defaultDirection);
+    setDepartmentId(defaultDepartment);
     setArticle(null);
     setQuantity('');
     setObservation('');
-  }, [open, defaultDirection]);
+  }, [open, defaultDepartment]);
 
   async function save(again: boolean) {
-    if (!directionId || !article || !(Number(quantity) > 0)) {
-      toast.error('Choisissez la direction, l’article et une quantité supérieure à zéro');
+    if (!departmentId || !article || !(Number(quantity) > 0)) {
+      toast.error('Choisissez le département, l’article et une quantité supérieure à zéro');
       return;
     }
     setSaving(true);
     try {
-      await api.post('/allocations', { year, directionId, articleId: article.id, quantity: Number(quantity), observation });
-      toast.success(`${article.code} prévu pour ${directions.find((d) => d.id === directionId)?.name}`);
+      await api.post('/allocations', { year, departmentId, articleId: article.id, quantity: Number(quantity), observation });
+      toast.success(`${article.code} prévu pour ${departments.find((d) => d.id === departmentId)?.name}`);
       onSaved();
       if (again) { setArticle(null); setQuantity(''); setObservation(''); } else onOpenChange(false);
     } catch (e) {
@@ -316,13 +315,13 @@ function AddDialog({ open, onOpenChange, year, directions, defaultDirection, onS
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Ajouter au plan d'affectation {year}</DialogTitle>
-          <DialogDescription>Quantité prévue d'un article du {BUDGET_INFO[budget].label.toLowerCase()} pour une direction.</DialogDescription>
+          <DialogDescription>Quantité prévue d'un article du {BUDGET_INFO[budget].label.toLowerCase()} pour un département.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <FormField id="alloc-direction" label="Direction" required>
-            <Select value={directionId} onValueChange={setDirectionId}>
-              <SelectTrigger id="alloc-direction" className="w-full"><SelectValue placeholder="Choisir" /></SelectTrigger>
-              <SelectContent>{directions.map((d) => <SelectItem key={d.id} value={d.id}>{d.name} <span className="text-muted-foreground">({d.department})</span></SelectItem>)}</SelectContent>
+          <FormField id="alloc-department" label="Département" required>
+            <Select value={departmentId} onValueChange={setDepartmentId}>
+              <SelectTrigger id="alloc-department" className="w-full"><SelectValue placeholder="Choisir" /></SelectTrigger>
+              <SelectContent>{departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent>
             </Select>
           </FormField>
           <FormField id="alloc-article" label="Article" required>
@@ -381,7 +380,7 @@ function EditDialog({ line, onOpenChange, onSaved }: { line: Line | null; onOpen
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Modifier le prévu</DialogTitle>
-          <DialogDescription>{line && `${line.code} ${line.designation} pour ${line.direction}, exercice ${line.year}. Déjà fait : ${line.done} ${line.unit}.`}</DialogDescription>
+          <DialogDescription>{line && `${line.code} ${line.designation} pour ${line.department}, exercice ${line.year}. Déjà fait : ${line.done} ${line.unit}.`}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 sm:grid-cols-[140px_minmax(0,1fr)]">
           <FormField id="edit-qty" label="Quantité prévue" required>

@@ -49,19 +49,19 @@ export async function renderVoucherPdf(m: MovementFull): Promise<Buffer> {
       info.push(['Fournisseur', `${m.supplier.name} (${m.supplier.code})`]);
       info.push(['Facture / BL', m.invoiceNumber ?? '-']);
     } else {
-      // Bon de retour : équipement affecté rendu par une direction
-      info.push(['Origine', `${RETURN_LABEL}${m.direction ? ` - ${m.direction.name}` : ''}`]);
+      // Bon de retour : équipement affecté rendu par un département
+      info.push(['Origine', `${RETURN_LABEL}${m.department ? ` - ${m.department.name}` : ''}`]);
       info.push(['Motif', m.reason ?? '']);
     }
   } else if (m.type === 'SORTIE' && m.beneficiary) {
     const b = m.beneficiary;
     info.push(['Bénéficiaire', `${[b.lastName, b.middleName, b.firstName].filter(Boolean).join(' ')} - Mat. ${b.matricule}`]);
     info.push(['Fonction', b.jobTitle ?? '-']);
-    info.push(['Rattachement', [m.department?.name, m.direction?.name, m.unit?.name, m.service?.name].filter(Boolean).join(' > ')]);
+    info.push(['Rattachement', [m.department?.name, m.unit?.name, m.service?.name].filter(Boolean).join(' > ')]);
     info.push(['Motif', m.reason ?? '']);
   } else if (m.type === 'SORTIE') {
     info.push(['Destinataire', exitDestination(m)]);
-    info.push(['Rattachement', [m.department?.name, m.direction?.name, m.unit?.name, m.service?.name].filter(Boolean).join(' > ')]);
+    info.push(['Rattachement', [m.department?.name, m.unit?.name, m.service?.name].filter(Boolean).join(' > ')]);
     info.push(['Motif', m.reason ?? '']);
   } else {
     info.push(['Justification', m.reason ?? '']);

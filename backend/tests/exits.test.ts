@@ -40,7 +40,7 @@ describe('Sorties de stock', () => {
     expect(m).toMatchObject({
       type: 'SORTIE', reason: 'Dotation du service',
       beneficiary: { id: fx.beneficiary.id },
-      department: { id: fx.dep.id }, direction: { id: fx.dir.id }, unit: { id: fx.unit.id }, service: { id: fx.service.id },
+      department: { id: fx.dep.id }, unit: { id: fx.unit.id }, service: { id: fx.service.id },
     });
     expect(m.items.find((i: { articleId: string }) => i.articleId === a.id)).toMatchObject({ stockBefore: 10, stockAfter: 7, direction: 'SORTANT' });
     expect(await fx.stock(a.id)).toBe(7);

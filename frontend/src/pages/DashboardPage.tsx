@@ -17,7 +17,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { api, getErrorMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
-type OrgLevel = 'department' | 'direction' | 'unit' | 'service';
+type OrgLevel = 'department' | 'unit' | 'service';
 interface OrgRow { id: string; code: string; name: string; quantity: number; movements: number; articles: number; beneficiaries: number }
 interface DashboardData {
   period: { preset: string; from: string; to: string; label: string; days: number };
@@ -34,7 +34,6 @@ interface DashboardData {
 const nf = new Intl.NumberFormat('fr-FR');
 const LEVELS: { key: OrgLevel; label: string; plural: string }[] = [
   { key: 'department', label: 'Département', plural: 'départements' },
-  { key: 'direction', label: 'Direction', plural: 'directions' },
   { key: 'unit', label: 'Unité', plural: 'unités' },
   { key: 'service', label: 'Service', plural: 'services' },
 ];

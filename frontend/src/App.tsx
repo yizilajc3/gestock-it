@@ -50,7 +50,6 @@ const IMPLEMENTED: Record<string, ReactElement> = {
   '/admin/utilisateurs': <UsersPage />,
   '/admin/roles': <RolesPage />,
   '/departements': <OrgLevelPage key="department" level="department" />,
-  '/directions': <OrgLevelPage key="direction" level="direction" />,
   '/unites': <OrgLevelPage key="unit" level="unit" />,
   '/services': <OrgLevelPage key="service" level="service" />,
   '/beneficiaires': <BeneficiariesPage />,

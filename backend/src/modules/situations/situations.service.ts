@@ -13,7 +13,7 @@ import { getSetting } from '../settings/settings.service';
  * Situations d'état d'un espace (budget) sur une période, calculées depuis les bons VALIDÉS
  * (les bons annulés n'ont plus d'effet). Un article est compté dans le budget auquel il appartient.
  *   - situation des entrées : par article, par fournisseur, détail des réceptions ;
- *   - situation des sorties : par article, direction, service, bénéficiaire, détail ;
+ *   - situation des sorties : par article, département, service, bénéficiaire, détail ;
  *   - fiche de stock d'un article : chronologie avec solde progressif.
  * La situation du stock (ouverture, entrées, sorties, régularisations, clôture) est l'état du stock.
  */
@@ -33,7 +33,6 @@ export const entriesSituationQuery = z.object({ ...baseQuery, supplierId: option
 export const exitsSituationQuery = z.object({
   ...baseQuery,
   departmentId: optionalUuid,
-  directionId: optionalUuid,
   serviceId: optionalUuid,
   beneficiaryId: optionalUuid,
 });
@@ -155,7 +154,7 @@ export async function exitsSituation(q: ExitsSituationQuery) {
   const ref = { select: { id: true, name: true } } as const;
   const items = await prisma.stockMovementItem.findMany({
     where: await itemsWhere('SORTIE', q, {
-      departmentId: q.departmentId, directionId: q.directionId, serviceId: q.serviceId, beneficiaryId: q.beneficiaryId,
+      departmentId: q.departmentId, serviceId: q.serviceId, beneficiaryId: q.beneficiaryId,
     }),
     select: {
       quantity: true,
@@ -164,7 +163,7 @@ export async function exitsSituation(q: ExitsSituationQuery) {
         select: {
           id: true, number: true, movementDate: true, reason: true, location: true,
           beneficiary: { select: { id: true, matricule: true, lastName: true, middleName: true, firstName: true } },
-          department: ref, direction: ref, service: ref,
+          department: ref, service: ref,
         },
       },
     },
@@ -175,10 +174,9 @@ export async function exitsSituation(q: ExitsSituationQuery) {
     const m = i.movement;
     return {
       movementId: m.id, number: m.number, date: m.movementDate, reason: m.reason ?? '',
-      // Sortie vers une direction, un service ou un lieu : pas d'agent, destinataire en clair
+      // Sortie vers un département, un service ou un lieu : pas d'agent, destinataire en clair
       beneficiaryId: m.beneficiary?.id ?? '', matricule: m.beneficiary?.matricule ?? '', beneficiary: m.beneficiary ? fullName(m.beneficiary) : exitDestination(m),
       departmentId: m.department?.id ?? '', department: m.department?.name ?? '',
-      directionId: m.direction?.id ?? '', direction: m.direction?.name ?? '',
       serviceId: m.service?.id ?? '', service: m.service?.name ?? '',
       articleId: i.article.id, code: i.article.code, designation: i.article.designation,
       category: i.article.category.name, unit: i.article.unitOfMeasure.abbreviation, quantity: i.quantity,
@@ -222,7 +220,7 @@ export async function exitsSituation(q: ExitsSituationQuery) {
       quantity: lines.reduce((s, l) => s + l.quantity, 0),
     },
     byArticle,
-    byDirection: byOrg((l) => l.directionId, (l) => l.direction),
+    byDepartment: byOrg((l) => l.departmentId, (l) => l.department).filter((g) => g.id),
     byService: byOrg((l) => l.serviceId, (l) => l.service).filter((g) => g.id),
     byBeneficiary,
     lines: lines.slice(0, MAX_DETAIL),
@@ -256,7 +254,7 @@ export async function articleCard(articleId: string, q: z.infer<typeof articleCa
           id: true, number: true, type: true, movementDate: true, createdAt: true, reason: true, invoiceNumber: true,
           supplier: { select: { name: true } },
           beneficiary: { select: { matricule: true, lastName: true, middleName: true, firstName: true } },
-          service: { select: { name: true } }, direction: { select: { name: true } }, location: true,
+          service: { select: { name: true } }, department: { select: { name: true } }, location: true,
         },
       },
     },
@@ -273,7 +271,7 @@ export async function articleCard(articleId: string, q: z.infer<typeof articleCa
     const m = i.movement;
     balance += delta(i);
     const party =
-      m.type === 'ENTREE' ? (m.supplier ? [m.supplier.name, m.invoiceNumber && `facture ${m.invoiceNumber}`].filter(Boolean).join(', ') : `${RETURN_LABEL}${m.direction ? ` - ${m.direction.name}` : ''}`)
+      m.type === 'ENTREE' ? (m.supplier ? [m.supplier.name, m.invoiceNumber && `facture ${m.invoiceNumber}`].filter(Boolean).join(', ') : `${RETURN_LABEL}${m.department ? ` - ${m.department.name}` : ''}`)
       : m.type === 'SORTIE' && m.beneficiary ? `${fullName(m.beneficiary)} (${m.beneficiary.matricule})${m.service ? ` - ${m.service.name}` : ''}`
       : m.type === 'SORTIE' ? exitDestination(m)
       : m.reason ?? '';

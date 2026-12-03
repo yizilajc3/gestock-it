@@ -30,53 +30,43 @@ function daysAgo(days: number, hour = 9) {
 }
 
 // ----------------------------------------------------------------------
-// Organisation : Département → Direction → Unité → Service
+// Organisation : Département → Unité → Service
 // ----------------------------------------------------------------------
 const ORGANIZATION = [
   {
     code: 'DAF', name: 'Département Administratif et Financier',
-    directions: [
-      { code: 'DRH', name: 'Direction des Ressources Humaines', units: [
-        { code: 'U-GP', name: 'Unité Gestion du Personnel', services: [
-          { code: 'S-PAIE', name: 'Service Paie' },
-          { code: 'S-CARR', name: 'Service Carrières et Formation' },
-        ] },
+    units: [
+      { code: 'U-GP', name: 'Unité Gestion du Personnel', services: [
+        { code: 'S-PAIE', name: 'Service Paie' },
+        { code: 'S-CARR', name: 'Service Carrières et Formation' },
       ] },
-      { code: 'DFIN', name: 'Direction des Finances', units: [
-        { code: 'U-CPT', name: 'Unité Comptabilité', services: [
-          { code: 'S-CG', name: 'Service Comptabilité Générale' },
-          { code: 'S-TRES', name: 'Service Trésorerie' },
-        ] },
+      { code: 'U-CPT', name: 'Unité Comptabilité', services: [
+        { code: 'S-CG', name: 'Service Comptabilité Générale' },
+        { code: 'S-TRES', name: 'Service Trésorerie' },
       ] },
     ],
   },
   {
     code: 'DTEC', name: 'Département Technique',
-    directions: [
-      { code: 'DSI', name: 'Direction des Systèmes d’Information', units: [
-        { code: 'U-INFRA', name: 'Unité Infrastructure', services: [
-          { code: 'S-RES', name: 'Service Réseaux et Télécoms' },
-          { code: 'S-SUP', name: 'Service Support Utilisateurs' },
-        ] },
-        { code: 'U-DEV', name: 'Unité Développement', services: [
-          { code: 'S-APP', name: 'Service Applications' },
-        ] },
+    units: [
+      { code: 'U-INFRA', name: 'Unité Infrastructure', services: [
+        { code: 'S-RES', name: 'Service Réseaux et Télécoms' },
+        { code: 'S-SUP', name: 'Service Support Utilisateurs' },
       ] },
-      { code: 'DLOG', name: 'Direction de la Logistique', units: [
-        { code: 'U-MG', name: 'Unité Moyens Généraux', services: [
-          { code: 'S-APPRO', name: 'Service Approvisionnement' },
-        ] },
+      { code: 'U-DEV', name: 'Unité Développement', services: [
+        { code: 'S-APP', name: 'Service Applications' },
+      ] },
+      { code: 'U-MG', name: 'Unité Moyens Généraux', services: [
+        { code: 'S-APPRO', name: 'Service Approvisionnement' },
       ] },
     ],
   },
   {
     code: 'DCOM', name: 'Département Commercial',
-    directions: [
-      { code: 'DCV', name: 'Direction Commerciale et Ventes', units: [
-        { code: 'U-VTE', name: 'Unité Ventes', services: [
-          { code: 'S-CLI', name: 'Service Clientèle' },
-          { code: 'S-MKT', name: 'Service Marketing' },
-        ] },
+    units: [
+      { code: 'U-VTE', name: 'Unité Ventes', services: [
+        { code: 'S-CLI', name: 'Service Clientèle' },
+        { code: 'S-MKT', name: 'Service Marketing' },
       ] },
     ],
   },
@@ -179,25 +169,20 @@ export async function seedDemo(prisma: PrismaClient, opts: { demoPassword: strin
   });
 
   // --- Organisation ---
-  const serviceIds = new Map<string, { departmentId: string; directionId: string; unitId: string; serviceId: string }>();
+  const serviceIds = new Map<string, { departmentId: string; unitId: string; serviceId: string }>();
   for (const dep of ORGANIZATION) {
     const department = await prisma.department.upsert({
       where: { code: dep.code }, update: {}, create: { code: dep.code, name: dep.name },
     });
-    for (const dir of dep.directions) {
-      const direction = await prisma.direction.upsert({
-        where: { code: dir.code }, update: {}, create: { code: dir.code, name: dir.name, departmentId: department.id },
+    for (const un of dep.units) {
+      const unit = await prisma.unit.upsert({
+        where: { code: un.code }, update: {}, create: { code: un.code, name: un.name, departmentId: department.id },
       });
-      for (const un of dir.units) {
-        const unit = await prisma.unit.upsert({
-          where: { code: un.code }, update: {}, create: { code: un.code, name: un.name, directionId: direction.id },
+      for (const sv of un.services) {
+        const service = await prisma.service.upsert({
+          where: { code: sv.code }, update: {}, create: { code: sv.code, name: sv.name, unitId: unit.id },
         });
-        for (const sv of un.services) {
-          const service = await prisma.service.upsert({
-            where: { code: sv.code }, update: {}, create: { code: sv.code, name: sv.name, unitId: unit.id },
-          });
-          serviceIds.set(sv.code, { departmentId: department.id, directionId: direction.id, unitId: unit.id, serviceId: service.id });
-        }
+        serviceIds.set(sv.code, { departmentId: department.id, unitId: unit.id, serviceId: service.id });
       }
     }
   }
@@ -306,7 +291,7 @@ async function seedMovements(prisma: PrismaClient, gesmat: User) {
           supplierId: extra.supplierCode ? suppliers.find((s) => s.code === extra.supplierCode)!.id : undefined,
           invoiceNumber: extra.invoiceNumber,
           beneficiaryId: beneficiary?.id,
-          departmentId: beneficiary?.departmentId, directionId: beneficiary?.directionId,
+          departmentId: beneficiary?.departmentId,
           unitId: beneficiary?.unitId, serviceId: beneficiary?.serviceId,
           reason: extra.reason, observation: extra.observation,
           items: {

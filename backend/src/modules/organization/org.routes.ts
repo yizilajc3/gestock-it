@@ -44,7 +44,6 @@ function levelRouter(key: OrgLevelKey) {
 }
 
 export const departmentsRouter = levelRouter('department');
-export const directionsRouter = levelRouter('direction');
 export const unitsRouter = levelRouter('unit');
 export const servicesRouter = levelRouter('service');
 

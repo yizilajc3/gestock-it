@@ -17,17 +17,16 @@ export async function stockFixture(app: Express, saToken: string) {
   const uom = await post('units-of-measure', { name: `Pièce ${s}`, abbreviation: `p${s}` });
   const supplier = await post('suppliers', { code: `F${s}`, name: `Fournisseur ${s}` });
   const dep = await post('departments', { code: `D${s}`, name: `Département ${s}` });
-  const dir = await post('directions', { code: `DI${s}`, name: `Direction ${s}`, parentId: dep.id });
-  const unit = await post('units', { code: `U${s}`, name: `Unité ${s}`, parentId: dir.id });
+  const unit = await post('units', { code: `U${s}`, name: `Unité ${s}`, parentId: dep.id });
   const service = await post('services', { code: `S${s}`, name: `Service ${s}`, parentId: unit.id });
   const beneficiary = await post('beneficiaries', {
     matricule: `M${s}`, lastName: 'KALALA', firstName: 'Jean',
-    departmentId: dep.id, directionId: dir.id, unitId: unit.id, serviceId: service.id,
+    departmentId: dep.id, unitId: unit.id, serviceId: service.id,
   });
   const article = (initialStock: number, designation = `Article ${uid()}`) =>
     post('articles', { designation, categoryId: category.id, unitOfMeasureId: uom.id, initialStock, minThreshold: 2, criticalThreshold: 1 });
   const stock = async (articleId: string) => (await prisma.stockBalance.findUniqueOrThrow({ where: { articleId } })).quantity;
-  return { category, uom, supplier, dep, dir, unit, service, beneficiary, article, stock, s };
+  return { category, uom, supplier, dep, unit, service, beneficiary, article, stock, s };
 }
 
 /**

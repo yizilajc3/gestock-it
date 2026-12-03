@@ -50,7 +50,6 @@ export function BeneficiariesPage() {
           search: debounced || undefined,
           status: status === ALL ? undefined : status,
           departmentId: filter.departmentId || undefined,
-          directionId: filter.directionId || undefined,
           unitId: filter.unitId || undefined,
           serviceId: filter.serviceId || undefined,
         },
@@ -148,7 +147,7 @@ export function BeneficiariesPage() {
                       </TableCell>
                       <TableCell className="text-xs leading-relaxed">
                         <div className="font-medium text-foreground">{b.service.name}</div>
-                        <div className="text-muted-foreground">{b.unit.name} · {b.direction.name}</div>
+                        <div className="text-muted-foreground">{b.unit.name} · {b.department.name}</div>
                         <div className="text-muted-foreground">{b.department.name}</div>
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
