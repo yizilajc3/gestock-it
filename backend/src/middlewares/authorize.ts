@@ -17,3 +17,18 @@ export function requirePermission(...required: PermissionCode[]): RequestHandler
     next();
   };
 }
+
+/**
+ * Variante : UNE des permissions listées suffit. Sert aux lectures partagées entre la
+ * gestion et le pilotage (ex. la fiche de stock d'un profil de consultation restreint).
+ */
+export function requireAnyPermission(...accepted: PermissionCode[]): RequestHandler {
+  return (req, _res, next) => {
+    const user = req.user;
+    if (!user) throw AppError.unauthorized();
+    if (!accepted.some((p) => user.permissions.has(p))) {
+      throw new AppError(403, "Vous n'avez pas les droits nécessaires pour cette action", 'ACCES_REFUSE', { permissionsAcceptees: accepted });
+    }
+    next();
+  };
+}

@@ -51,6 +51,7 @@ export const referentialRouters = Object.fromEntries(
 export const referentialOptionsRouter = Router();
 referentialOptionsRouter.get('/options', async (req, res) => {
   const user = currentUser(req);
-  if (!user.permissions.has('referentials.view') && !user.permissions.has('articles.view')) throw AppError.forbidden();
+  // Formulaires de gestion, et filtres des situations (consultation du stock)
+  if (!(['referentials.view', 'articles.view', 'stock.view'] as const).some((p) => user.permissions.has(p))) throw AppError.forbidden();
   res.json({ success: true, data: await ref.options() });
 });

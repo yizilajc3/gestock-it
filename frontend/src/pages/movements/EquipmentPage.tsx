@@ -100,6 +100,7 @@ export function EquipmentPage() {
     { value: 'TOUS', label: 'Tous' },
   ];
   const manage = can('exits.create');
+  const canMovements = can('movements.view');
   const done = () => { setAction(null); void load(); };
 
   return (
@@ -177,7 +178,11 @@ export function EquipmentPage() {
                       <TableCell className="text-sm text-muted-foreground">{e.direction.name}</TableCell>
                       <TableCell className="text-sm whitespace-nowrap">
                         {fmtDate(e.assignedAt)}
-                        <div className="text-xs"><Link to={`/mouvements/${e.exitMovement.id}`} className="font-mono text-muted-foreground hover:underline">{e.exitMovement.number}</Link></div>
+                        <div className="text-xs">
+                          {canMovements
+                            ? <Link to={`/mouvements/${e.exitMovement.id}`} className="font-mono text-muted-foreground hover:underline">{e.exitMovement.number}</Link>
+                            : <span className="font-mono text-muted-foreground">{e.exitMovement.number}</span>}
+                        </div>
                       </TableCell>
                       <TableCell>
                         <StatusBadge status={e.status} />
@@ -225,6 +230,7 @@ function DetailDialog({ id, onClose, onAction, canManage }: {
   id: string | null; onClose: () => void; canManage: boolean;
   onAction: (kind: 'identify' | 'return' | 'reassign', item: EquipmentAssignment) => void;
 }) {
+  const canMovements = useAuth().can('movements.view');
   const [d, setD] = useState<EquipmentDetail | null>(null);
   useEffect(() => {
     if (!id) return;
@@ -257,7 +263,9 @@ function DetailDialog({ id, onClose, onAction, canManage }: {
                 {h.endedAt && (
                   <div className="mt-1 text-xs">
                     {STATUS_META[h.status].label} le {fmtDateTime(h.endedAt)}{h.endedBy ? ` par ${h.endedBy.firstName} ${h.endedBy.lastName}` : ''} : {h.endReason}
-                    {h.returnMovement && <> · <Link to={`/mouvements/${h.returnMovement.id}`} className="font-mono text-primary hover:underline">{h.returnMovement.number}</Link></>}
+                    {h.returnMovement && <> · {canMovements
+                      ? <Link to={`/mouvements/${h.returnMovement.id}`} className="font-mono text-primary hover:underline">{h.returnMovement.number}</Link>
+                      : <span className="font-mono">{h.returnMovement.number}</span>}</>}
                   </div>
                 )}
                 {h.note && <div className="mt-1 text-xs text-muted-foreground">Note : {h.note}</div>}

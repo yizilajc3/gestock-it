@@ -121,3 +121,36 @@ describe('Accès par utilisateur : budgets', () => {
     expect((await request(app).get(`/api/movements/${ok.body.data.id}`).set(bearer(token))).status).toBe(200);
   });
 });
+
+describe('Profil de consultation restreint (directeur)', () => {
+  // Administrateur réduit aux vues de pilotage : tableau de bord, alertes, situations,
+  // affectations, consommations, rapports, licences et équipements
+  const DIRECTOR = ['dashboard.view', 'alerts.view', 'notifications.view', 'stock.view', 'statistics.view', 'reports.view', 'reports.export', 'licenses.view'];
+
+  it('ouvre toutes ses vues sans erreur et rien d’autre', async () => {
+    const director = await newUser('ADMIN');
+    const r = await setAccess(director.id, { permissions: DIRECTOR, budgets: ['INVESTISSEMENT', 'EXPLOITATION'] });
+    expect(r.body.data.effective).toEqual([...DIRECTOR].sort());
+    const token = await director.token();
+    const get = (path: string, query: object = {}) => request(app).get(path).query(query).set(bearer(token));
+    const year = new Date().getFullYear();
+
+    // Vues de pilotage et ce dont elles ont besoin (filtres, recherche d'article)
+    for (const [path, query] of [
+      ['/api/analytics/dashboard', {}], ['/api/stock/state', {}], ['/api/situations/entries', {}], ['/api/situations/exits', {}],
+      ['/api/allocations', { year }], ['/api/analytics/consumption', {}], ['/api/alerts', {}], ['/api/alerts/reports', {}],
+      ['/api/licenses', {}], ['/api/equipment', {}], ['/api/organization/tree', {}], ['/api/referentials/options', {}],
+      ['/api/articles/lookup', { q: 'a' }], ['/api/notifications', {}],
+    ] as const) {
+      expect((await get(path, query)).status, path).toBe(200);
+    }
+    const a = await article('EXPLOITATION');
+    expect((await get(`/api/situations/article/${a.id}`)).status).toBe(200);
+
+    // Rien de la gestion courante ni de l'audit
+    for (const path of ['/api/articles', '/api/movements', '/api/entries', '/api/audit', '/api/beneficiaries', '/api/categories', '/api/users']) {
+      expect((await get(path)).status, path).toBe(403);
+    }
+    expect((await request(app).post(`/api/licenses/${(await request(app).get('/api/licenses').set(bearer(sa))).body.data[0]?.id ?? '00000000-0000-4000-8000-000000000000'}/key`).set(bearer(token))).status).toBe(403);
+  });
+});

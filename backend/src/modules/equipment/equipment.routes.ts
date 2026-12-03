@@ -1,20 +1,20 @@
 import { Router } from 'express';
 import { assertBudget } from '../access/access';
-import { requirePermission } from '../../middlewares/authorize';
+import { requireAnyPermission, requirePermission } from '../../middlewares/authorize';
 import { clientInfo, currentUser } from '../../utils/request';
 import { idParam } from '../../utils/schemas';
 import {
   getEquipment, identifyEquipment, identifySchema, listEquipment, listEquipmentQuery, reassignEquipment, reassignSchema, returnEquipment, returnSchema,
 } from './equipment.service';
 
-/** Équipements affectés : consultation avec les mouvements, gestion par ceux qui font les sorties. */
+/** Équipements affectés : consultation avec les mouvements ou l'état du stock, gestion par ceux qui font les sorties. */
 export const equipmentRouter = Router();
 
-equipmentRouter.get('/', requirePermission('movements.view'), async (req, res) => {
+equipmentRouter.get('/', requireAnyPermission('movements.view', 'stock.view'), async (req, res) => {
   res.json({ success: true, ...(await listEquipment(listEquipmentQuery.parse(req.query))) });
 });
 
-equipmentRouter.get('/:id', requirePermission('movements.view'), async (req, res) => {
+equipmentRouter.get('/:id', requireAnyPermission('movements.view', 'stock.view'), async (req, res) => {
   const data = await getEquipment(idParam.parse(req.params).id);
   assertBudget(currentUser(req), data.article.budget);
   res.json({ success: true, data });

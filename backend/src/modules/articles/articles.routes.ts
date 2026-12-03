@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requirePermission } from '../../middlewares/authorize';
+import { requireAnyPermission, requirePermission } from '../../middlewares/authorize';
 import { clientInfo, currentUser } from '../../utils/request';
 import { idParam, statusBody } from '../../utils/schemas';
 import { createArticleSchema, listArticlesQuery, lookupQuery, summaryQuery, updateArticleSchema } from './articles.schemas';
@@ -20,7 +20,8 @@ articlesRouter.get('/summary', requirePermission('articles.view'), async (req, r
   res.json({ success: true, data: await articles.stateSummary(summaryQuery.parse(req.query).budget) });
 });
 
-articlesRouter.get('/lookup', requirePermission('articles.view'), async (req, res) => {
+// Recherche d'article : saisie des bons, et choix de l'article d'une fiche de stock
+articlesRouter.get('/lookup', requireAnyPermission('articles.view', 'stock.view'), async (req, res) => {
   const { q, limit, budget } = lookupQuery.parse(req.query);
   res.json({ success: true, data: await articles.lookup(q, limit, budget) });
 });

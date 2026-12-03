@@ -50,10 +50,13 @@ export const servicesRouter = levelRouter('service');
 
 export const organizationRouter = Router();
 
-/** Arborescence pour les listes déroulantes dépendantes (bénéficiaires, sorties, filtres). */
+/**
+ * Arborescence pour les listes déroulantes dépendantes (bénéficiaires, sorties, filtres
+ * des situations, des affectations et des consommations).
+ */
 organizationRouter.get('/tree', async (req, res) => {
   const user = currentUser(req);
-  if (!user.permissions.has('organization.view') && !user.permissions.has('beneficiaries.view')) {
+  if (!(['organization.view', 'beneficiaries.view', 'stock.view', 'statistics.view'] as const).some((p) => user.permissions.has(p))) {
     throw AppError.forbidden();
   }
   res.json({ success: true, data: await org.tree(treeQuery.parse(req.query).activeOnly) });
