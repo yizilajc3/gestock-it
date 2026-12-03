@@ -419,7 +419,7 @@ function ReassignDialog({ item: current, onClose, onDone }: { item: EquipmentAss
   const { saving, run } = useSubmit(onDone);
   useEffect(() => { if (current) { setTarget(emptyTarget()); setReason(''); setDate(localDateTimeValue(new Date())); setErrors({}); } }, [current]);
   const submit = () => {
-    const e = { target: targetProblem(target, true) ?? undefined, reason: reason.trim().length < 5 ? 'Indiquez le motif (5 caractères au moins)' : undefined };
+    const e = { target: targetProblem(target) ?? undefined, reason: reason.trim().length < 5 ? 'Indiquez le motif (5 caractères au moins)' : undefined };
     setErrors(e);
     if (e.target || e.reason) return;
     void run(() => api.post(`/equipment/${item!.id}/reassign`, { ...targetPayload(target), reason: reason.trim(), date: toApiDate(date) }), 'Équipement réaffecté');
@@ -432,7 +432,7 @@ function ReassignDialog({ item: current, onClose, onDone }: { item: EquipmentAss
           <DialogDescription>{item?.article.designation}, actuellement affecté à {item?.targetLabel}. Il passe directement au nouveau destinataire, sans retour en stock ; l'historique est conservé.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <TargetPicker value={target} onChange={(v) => { setTarget(v); setErrors((x) => ({ ...x, target: undefined })); }} error={errors.target} needsResponsible />
+          <TargetPicker value={target} onChange={(v) => { setTarget(v); setErrors((x) => ({ ...x, target: undefined })); }} error={errors.target} />
           <FormField id="re-reason" label="Motif" required error={errors.reason}>
             <Input id="re-reason" value={reason} maxLength={1000} onChange={(e) => { setReason(e.target.value); setErrors((x) => ({ ...x, reason: undefined })); }} placeholder="Ex. mutation de l'agent, nouveau poste" />
           </FormField>

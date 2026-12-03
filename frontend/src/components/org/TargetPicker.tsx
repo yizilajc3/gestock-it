@@ -14,10 +14,8 @@ export interface TargetValue {
   departmentId: string;
   serviceId: string;
   location: string;
-  /** Agent qui répond des équipements affectés à un département, un service ou un lieu */
-  responsible: BeneficiaryLookup | null;
 }
-export const emptyTarget = (target: TargetKind = 'AGENT', departmentId = ''): TargetValue => ({ target, beneficiary: null, departmentId, serviceId: '', location: '', responsible: null });
+export const emptyTarget = (target: TargetKind = 'AGENT', departmentId = ''): TargetValue => ({ target, beneficiary: null, departmentId, serviceId: '', location: '' });
 
 export const TARGET_OPTIONS: { value: TargetKind; label: string; Icon: typeof UserRound }[] = [
   { value: 'AGENT', label: 'Un agent', Icon: UserRound },
@@ -29,8 +27,7 @@ export const TARGET_OPTIONS: { value: TargetKind; label: string; Icon: typeof Us
 const NONE = 'AUCUN';
 
 /** Erreur de saisie du destinataire, ou null. */
-export function targetProblem(v: TargetValue, needsResponsible = false): string | null {
-  if (needsResponsible && v.target !== 'AGENT' && !v.responsible) return "Désignez l'agent responsable de l'équipement";
+export function targetProblem(v: TargetValue): string | null {
   if (v.target === 'AGENT' && !v.beneficiary) return 'Choisissez le bénéficiaire';
   if (v.target === 'DEPARTEMENT' && !v.departmentId) return 'Choisissez le département';
   if (v.target === 'SERVICE' && !v.serviceId) return 'Choisissez le service';
@@ -47,7 +44,6 @@ export function targetPayload(v: TargetValue) {
     departmentId: v.target === 'DEPARTEMENT' || (v.target === 'LIEU' && !v.serviceId) ? v.departmentId || undefined : undefined,
     serviceId: v.target === 'SERVICE' || v.target === 'LIEU' ? v.serviceId || undefined : undefined,
     location: v.target === 'LIEU' ? v.location.trim() : undefined,
-    responsibleId: v.target !== 'AGENT' ? v.responsible?.id : undefined,
   };
 }
 
@@ -57,15 +53,13 @@ interface Props {
   error?: string;
   /** Sortie prévue au plan : le département est imposé (agents, services et lieux de ce département) */
   lockedDepartmentId?: string;
-  /** Équipements durables : un agent responsable est demandé hors affectation à un agent */
-  needsResponsible?: boolean;
 }
 
 /**
  * Choix du destinataire d'une sortie ou d'une réaffectation : un agent (rattachement repris
  * de sa fiche), un département, un service, ou un bureau / lieu rattaché à un département.
  */
-export function TargetPicker({ value, onChange, error, lockedDepartmentId, needsResponsible = false }: Props) {
+export function TargetPicker({ value, onChange, error, lockedDepartmentId }: Props) {
   const { tree } = useOrgTree();
   const departments = useMemo(
     () => (tree ?? []).map((d) => ({ id: d.id, name: d.name })).sort((a, b) => a.name.localeCompare(b.name, 'fr')),
@@ -151,11 +145,6 @@ export function TargetPicker({ value, onChange, error, lockedDepartmentId, needs
         </>
       )}
 
-      {needsResponsible && value.target !== 'AGENT' && (
-        <FormField id="target-responsible" label="Agent responsable" required hint="Il répond de l'équipement ; il doit appartenir au même département.">
-          <BeneficiaryPicker value={value.responsible} onChange={(b) => set({ responsible: b })} invalid={!!error && !value.responsible} />
-        </FormField>
-      )}
       {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
     </div>
   );

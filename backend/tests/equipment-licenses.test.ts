@@ -33,22 +33,17 @@ const article = async (nature: 'DURABLE' | 'CONSOMMABLE', stock = 10) =>
 const exit = (body: object) => request(app).post('/api/exits').set(bearer(gesmat)).send({ reason: 'Phase 2', ...body });
 const units = (movementId: string) => prisma.equipmentAssignment.findMany({ where: { exitMovementId: movementId, previousId: null } });
 
-describe('Équipements : responsable, garantie, état au retour', () => {
-  it("exige un agent responsable de la même département pour un équipement affecté à un département", async () => {
+describe('Équipements : affectation sans agent responsable, garantie, état au retour', () => {
+  it("affecte un équipement à un département sans désigner d'agent responsable", async () => {
     const pc = await article('DURABLE');
-    const lines = [{ articleId: pc.id, quantity: 1 }];
-    expect((await exit({ target: 'DEPARTEMENT', departmentId: fx.dep.id, lines })).status).toBe(400);
-    expect((await exit({ target: 'DEPARTEMENT', departmentId: fx.dep.id, responsibleId: agent2.id, lines })).status).toBe(400); // autre département
-    const ok = await exit({ target: 'DEPARTEMENT', departmentId: fx.dep.id, responsibleId: fx.beneficiary.id, lines });
+    const ok = await exit({ target: 'DEPARTEMENT', departmentId: fx.dep.id, lines: [{ articleId: pc.id, quantity: 1 }] });
     expect(ok.status).toBe(201);
-    expect((await units(ok.body.data.id))[0].responsibleId).toBe(fx.beneficiary.id);
-    // Un consommable vers un département n'a pas besoin de responsable
-    const paper = await article('CONSOMMABLE');
-    expect((await exit({ target: 'DEPARTEMENT', departmentId: fx.dep.id, lines: [{ articleId: paper.id, quantity: 1 }] })).status).toBe(201);
-    // Le responsable ne part pas tant qu'il répond d'un équipement
-    expect((await request(app).patch(`/api/beneficiaries/${fx.beneficiary.id}/status`).set(bearer(sa)).send({ status: 'INACTIF' })).status).toBe(409);
-    const list = await request(app).get('/api/equipment').query({ search: 'KALALA' }).set(bearer(gesmat));
-    expect(list.body.data.some((e: { responsibleLabel: string | null }) => e.responsibleLabel?.startsWith('KALALA'))).toBe(true);
+    expect((await units(ok.body.data.id))[0].responsibleId).toBeNull();
+    // Un ancien champ responsibleId envoyé par erreur est ignoré
+    const pc2 = await article('DURABLE');
+    const old = await exit({ target: 'DEPARTEMENT', departmentId: fx.dep.id, responsibleId: agent2.id, lines: [{ articleId: pc2.id, quantity: 1 }] });
+    expect(old.status).toBe(201);
+    expect((await units(old.body.data.id))[0].responsibleId).toBeNull();
   });
 
   it("enregistre la garantie et l'état constaté au retour", async () => {

@@ -86,18 +86,6 @@ const present = (a: Row) => ({
   responsibleLabel: a.responsible ? `${a.responsible.lastName} ${a.responsible.firstName}` : null,
 });
 
-/**
- * Agent responsable d'un équipement affecté à un département, un service ou un lieu :
- * obligatoire, actif et du même département. Sans objet pour une affectation à un agent.
- */
-async function responsibleFor(db: Prisma.TransactionClient, t: ResolvedTarget, responsibleId?: string | null) {
-  if (t.target === 'AGENT') return null;
-  if (!responsibleId) throw AppError.badRequest("Désignez l'agent responsable de l'équipement : il en répond pour le département, le service ou le lieu");
-  const b = await db.beneficiary.findUnique({ where: { id: responsibleId } });
-  if (!b || b.status !== 'ACTIF') throw AppError.badRequest('Agent responsable introuvable ou désactivé');
-  if (b.departmentId !== t.departmentId) throw AppError.badRequest("L'agent responsable doit appartenir au département de l'affectation");
-  return b.id;
-}
 const unitLabel = (a: Pick<Row, 'serialNumber' | 'inventoryNumber' | 'article'>) =>
   `${a.article.designation}${a.inventoryNumber ? ` inv. ${a.inventoryNumber}` : ''}${a.serialNumber ? ` S/N ${a.serialNumber}` : ''}`;
 
@@ -137,7 +125,6 @@ export async function createExitAssignments(
   t: ResolvedTarget,
   actor: AuthUser,
   client: ClientInfo,
-  responsibleId?: string | null,
 ) {
   const durables = new Map(
     (await tx.article.findMany({ where: { id: { in: movement.items.map((i) => i.articleId) }, nature: 'DURABLE' }, select: { id: true, designation: true } })).map((a) => [a.id, a]),
@@ -147,8 +134,6 @@ export async function createExitAssignments(
       throw AppError.badRequest("Les numéros de série et d'inventaire ne concernent que les équipements durables");
     }
   }
-  // Équipement affecté à un département, un service ou un lieu : un agent en répond
-  const responsible = durables.size ? await responsibleFor(tx, t, responsibleId) : null;
   for (const item of movement.items) {
     const a = durables.get(item.articleId);
     if (!a) continue;
@@ -159,7 +144,7 @@ export async function createExitAssignments(
         articleId: item.articleId, exitMovementId: movement.id,
         serialNumber: ids[k]?.serialNumber ?? null, inventoryNumber: ids[k]?.inventoryNumber ?? null,
         target: t.target, beneficiaryId: t.beneficiaryId, departmentId: t.departmentId,
-        unitId: t.unitId, serviceId: t.serviceId, location: t.location, responsibleId: responsible,
+        unitId: t.unitId, serviceId: t.serviceId, location: t.location,
         assignedAt: movement.movementDate, assignedById: actor.id,
       })),
     });
@@ -317,12 +302,11 @@ export async function reassignEquipment(id: string, input: z.infer<typeof reassi
     if (at < a.assignedAt) throw AppError.badRequest("La date de réaffectation précède la date d'affectation");
     const same = a.target === t.target && a.beneficiaryId === t.beneficiaryId && a.departmentId === t.departmentId && a.serviceId === t.serviceId && (a.location ?? null) === t.location;
     if (same) throw AppError.badRequest("L'équipement est déjà affecté à ce destinataire");
-    const responsible = await responsibleFor(tx, t, input.responsibleId);
     await tx.equipmentAssignment.update({ where: { id }, data: { status: 'REAFFECTE', endedAt: at, endedById: actor.id, endReason: input.reason } });
     const next = await tx.equipmentAssignment.create({
       data: {
         articleId: a.articleId, exitMovementId: a.exitMovementId, serialNumber: a.serialNumber, inventoryNumber: a.inventoryNumber, note: a.note,
-        warrantyUntil: a.warrantyUntil, responsibleId: responsible,
+        warrantyUntil: a.warrantyUntil,
         target: t.target, beneficiaryId: t.beneficiaryId, departmentId: t.departmentId, unitId: t.unitId, serviceId: t.serviceId,
         location: t.location, assignedAt: at, assignedById: actor.id, previousId: a.id,
       },

@@ -274,7 +274,7 @@ export async function createExit(input: z.infer<typeof exitSchema>, actor: AuthU
     actor,
     client,
     // Équipements durables : une affectation nominative par unité sortie
-    { after: (tx, created) => createExitAssignments(tx, created, input.lines, t, actor, client, input.responsibleId), locationId: input.locationId },
+    { after: (tx, created) => createExitAssignments(tx, created, input.lines, t, actor, client), locationId: input.locationId },
   );
 }
 

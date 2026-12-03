@@ -26,7 +26,6 @@ export const targetFields = {
   serviceId: optionalUuid,
   location: optionalText(150, 'Le lieu'),
   /** Équipement durable affecté à un département, un service ou un lieu : agent qui en répond */
-  responsibleId: optionalUuid,
 };
 
 type TargetInput = { target: Target; beneficiaryId?: string | null; departmentId?: string | null; serviceId?: string | null; location?: string | null };
