@@ -36,6 +36,7 @@ const schema = z
     defaultSupplierId: z.string(),
     storageLocationId: z.string(),
     initialStock: qty('Le stock initial'),
+    initialUnitCost: z.string().trim().regex(/^(\d+([.,]\d{1,2})?)?$/, 'Coût invalide (2 décimales max.)'),
     minThreshold: qty('Le seuil minimum'),
     criticalThreshold: qty('Le seuil critique'),
   })
@@ -93,6 +94,7 @@ export function ArticleFormDialog({ open, onOpenChange, article, onSaved }: Prop
       description: a?.description ?? '', categoryId: a?.categoryId ?? '', nature: a?.nature ?? 'CONSOMMABLE', budget: a?.budget ?? currentBudget,
       brandId: a?.brandId ?? '', unitOfMeasureId: a?.unitOfMeasureId ?? '', defaultSupplierId: a?.defaultSupplierId ?? '',
       storageLocationId: a?.storageLocationId ?? '', initialStock: a?.initialStock ?? 0,
+      initialUnitCost: a?.initialUnitCost === null || a?.initialUnitCost === undefined ? '' : String(a.initialUnitCost),
       minThreshold: a?.minThreshold ?? 5, criticalThreshold: a?.criticalThreshold ?? 2,
     });
   }, [open, article, reset, currentBudget]);
@@ -120,6 +122,7 @@ export function ArticleFormDialog({ open, onOpenChange, article, onSaved }: Prop
       defaultSupplierId: v.defaultSupplierId || null,
       storageLocationId: v.storageLocationId || null,
       initialStock: editing ? undefined : v.initialStock,
+      initialUnitCost: v.initialUnitCost ? Number(v.initialUnitCost.replace(',', '.')) : null,
     };
     try {
       const { data } = editing
@@ -211,6 +214,9 @@ export function ArticleFormDialog({ open, onOpenChange, article, onSaved }: Prop
             <FormField id="initialStock" label="Stock initial" required error={errors.initialStock?.message}
               hint={editing ? 'Figé : toute correction passe par une régularisation' : undefined}>
               <Input id="initialStock" type="number" min={0} step={1} disabled={editing} aria-invalid={!!errors.initialStock} {...register('initialStock')} />
+            </FormField>
+            <FormField id="initialUnitCost" label="Coût unitaire du stock initial" error={errors.initialUnitCost?.message} hint="Sert à valoriser le stock initial">
+              <Input id="initialUnitCost" inputMode="decimal" placeholder="Ex. 12,50" aria-invalid={!!errors.initialUnitCost} {...register('initialUnitCost')} />
             </FormField>
             <FormField id="minThreshold" label="Seuil minimum" required error={errors.minThreshold?.message} hint="Alerte « stock faible »">
               <Input id="minThreshold" type="number" min={0} step={1} aria-invalid={!!errors.minThreshold} {...register('minThreshold')} />

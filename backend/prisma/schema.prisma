@@ -228,6 +228,7 @@ model User {
   assignedEquipment EquipmentAssignment[] @relation("EquipmentAssignedBy")
   endedEquipment    EquipmentAssignment[] @relation("EquipmentEndedBy")
   renewedLicenses   LicenseRenewal[]      @relation("LicenseRenewedBy")
+  budgetEnvelopes   BudgetEnvelope[]      @relation("BudgetEnvelopeUpdatedBy")
 
   @@index([roleId])
   @@index([status])
@@ -485,6 +486,8 @@ model Article {
   budget            Budget        @default(EXPLOITATION)
   /// Stock initial : figé après création (toute correction passe par une régularisation)
   initialStock      Int           @default(0) @map("initial_stock")
+  /// Coût unitaire du stock initial (valorisation au coût moyen pondéré)
+  initialUnitCost   Decimal?      @map("initial_unit_cost") @db.Decimal(14, 2)
   minThreshold      Int           @default(0) @map("min_threshold")
   criticalThreshold Int           @default(0) @map("critical_threshold")
   defaultSupplierId String?       @map("default_supplier_id") @db.Char(36)
@@ -858,6 +861,25 @@ model LicenseRenewal {
   @@index([licenseId, renewedAt])
   @@index([renewedById])
   @@map("license_renewals")
+}
+
+/// Enveloppe budgétaire d'un exercice : dotation du budget d'investissement ou
+/// d'exploitation, comparée aux acquisitions valorisées (bons d'entrée).
+model BudgetEnvelope {
+  id          String   @id @default(uuid()) @db.Char(36)
+  year        Int
+  budget      Budget
+  amount      Decimal  @db.Decimal(16, 2)
+  note        String?  @db.Text
+  updatedById String   @map("updated_by_id") @db.Char(36)
+  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  updatedBy User @relation("BudgetEnvelopeUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([year, budget])
+  @@index([updatedById])
+  @@map("budget_envelopes")
 }
 
 /// Pièces justificatives (factures, bons de livraison...)

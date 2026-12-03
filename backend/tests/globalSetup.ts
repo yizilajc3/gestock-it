@@ -36,6 +36,9 @@ export default async function setup() {
   const prisma = new PrismaClient({ datasourceUrl: TEST_DATABASE_URL });
   try {
     await seedBase(prisma);
+    // Les tests chiffrent leurs entrées quand ils en ont besoin : la règle « prix obligatoire »
+    // est désactivée ici et vérifiée par son propre test (valuation.test.ts)
+    await prisma.systemSetting.upsert({ where: { key: 'stock.requireEntryPrice' }, update: { value: false }, create: { key: 'stock.requireEntryPrice', value: false } });
   } finally {
     await prisma.$disconnect();
   }

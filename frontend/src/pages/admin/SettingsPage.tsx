@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { api, getErrorMessage } from '@/lib/api';
 import { timeAgo, type AlertRule } from '@/types/alerts';
 
-type General = Record<string, string | number>;
+type General = Record<string, string | number | boolean>;
 
 const CRON_PRESETS = [
   { value: '*/15 * * * *', label: 'Toutes les 15 minutes' },
@@ -223,7 +223,7 @@ export function SettingsPage() {
 
   const field = (key: string, label: string, opts: { type?: string; hint?: string; className?: string } = {}) => (
     <FormField id={key} label={label} hint={opts.hint}>
-      <Input id={key} type={opts.type ?? 'text'} className={opts.className} value={general?.[key] ?? ''}
+      <Input id={key} type={opts.type ?? 'text'} className={opts.className} value={String(general?.[key] ?? '')}
         onChange={(e) => setGeneral((g) => ({ ...g!, [key]: opts.type === 'number' ? Number(e.target.value) : e.target.value }))} />
     </FormField>
   );
@@ -260,6 +260,11 @@ export function SettingsPage() {
                 </Select>
               </FormField>
             </div>
+            <Switch
+              checked={general['stock.requireEntryPrice'] !== false}
+              onChange={(v) => setGeneral((g) => ({ ...g!, 'stock.requireEntryPrice': v }))}
+              label="Prix d'achat obligatoire sur les bons d'entrée (valorisation du stock et suivi des dépenses)"
+            />
             <Button onClick={() => void saveGeneral()} disabled={saving}>{saving ? <Loader2 className="animate-spin" /> : <Save />} Enregistrer les paramètres</Button>
           </CardContent>
         </Card>

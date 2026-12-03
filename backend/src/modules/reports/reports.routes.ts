@@ -105,9 +105,12 @@ exportRoute('/stock-state', ['stock.view'], async (req, res) => {
           ]
         : []),
       { header: 'Seuil min.', key: 'min', width: 10, type: 'int' },
+      { header: 'Coût moyen', key: 'cost', width: 12, type: 'money' },
+      { header: 'Valeur', key: 'value', width: 14, type: 'money' },
       { header: 'État', key: 'state', width: 12 },
     ],
     rows: result.data.map((r) => ({
+      cost: r.unitCost, value: r.stockValue,
       code: r.code, designation: r.designation, category: r.categoryName, unit: r.unit,
       initial: withPeriod ? r.openingStock : r.initialStock, entries: r.totalEntries, exits: r.totalExits,
       adjustments: r.totalAdjustments, available: r.availableStock, remainder: r.periodRemainder, carry: r.carryOverLeft,
@@ -116,7 +119,7 @@ exportRoute('/stock-state', ['stock.view'], async (req, res) => {
     totals: {
       code: 'TOTAL', designation: `${result.meta.total} article(s)`, initial: withPeriod ? t.openingStock : t.initialStock,
       entries: t.totalEntries, exits: t.totalExits, adjustments: t.totalAdjustments, available: t.availableStock,
-      remainder: t.periodRemainder, carry: t.carryOverLeft,
+      remainder: t.periodRemainder, carry: t.carryOverLeft, value: t.stockValue,
     },
   }],
   year

@@ -22,16 +22,19 @@ import { cn } from '@/lib/utils';
 import type { PageMeta } from '@/types/auth';
 import { STOCK_STATE_LABELS, type StockState } from '@/types/stock';
 
+const money = (n: number | null | undefined) => (n === null || n === undefined ? '—' : n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+
 export interface StockStateRow {
   articleId: string; code: string; designation: string; nature: string; status: string; categoryName: string; unit: string;
   initialStock: number; openingStock: number; totalEntries: number; totalExits: number; totalAdjustments: number;
   availableStock: number; carryOverLeft: number; periodRemainder: number; minThreshold: number; criticalThreshold: number; stockState: StockState;
+  unitCost: number | null; stockValue: number | null;
 }
 interface StockStateResult {
   data: StockStateRow[];
   meta: PageMeta;
   totals: {
-    initialStock: number; openingStock: number; totalEntries: number; totalExits: number; totalAdjustments: number; availableStock: number;
+    stockValue: number; initialStock: number; openingStock: number; totalEntries: number; totalExits: number; totalAdjustments: number; availableStock: number;
     carryOverLeft: number; periodRemainder: number;
     byState: Record<StockState, number>;
   };
@@ -74,7 +77,7 @@ export function StockStatePage() {
   const biYear = !free && budget === 'INVESTISSEMENT';
   const openingLabel = !withPeriod ? 'Stock initial' : biYear ? 'Reliquat antérieur' : !free ? `Report au 01/01/${year}` : 'Stock début';
   const closingLabel = free ? 'Disponible' : `Stock au 31/12/${year}`;
-  const cols = biYear ? 13 : 11;
+  const cols = biYear ? 15 : 13;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -225,6 +228,8 @@ export function StockStatePage() {
                 <TableHead className="text-right">{closingLabel}</TableHead>
                 {biYear && <TableHead className="text-right">Reste de l'exercice {year}</TableHead>}
                 {biYear && <TableHead className="text-right">Reliquat restant</TableHead>}
+                <TableHead className="text-right">Coût moyen</TableHead>
+                <TableHead className="text-right">Valeur</TableHead>
                 <TableHead className="text-right">Seuil min.</TableHead>
                 <TableHead className="pr-4">État</TableHead>
               </TableRow>
@@ -247,6 +252,8 @@ export function StockStatePage() {
                       <TableCell className="text-right font-semibold tabular-nums">{r.availableStock}</TableCell>
                       {biYear && <TableCell className="text-right tabular-nums">{r.periodRemainder}</TableCell>}
                       {biYear && <TableCell className="text-right text-muted-foreground tabular-nums">{r.carryOverLeft}</TableCell>}
+                      <TableCell className="text-right text-muted-foreground tabular-nums">{money(r.unitCost)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{money(r.stockValue)}</TableCell>
                       <TableCell className="text-right text-muted-foreground tabular-nums">{r.minThreshold}</TableCell>
                       <TableCell className="pr-4"><StockStateBadge state={r.stockState} /></TableCell>
                     </TableRow>
@@ -266,6 +273,8 @@ export function StockStatePage() {
                   <TableCell className="text-right tabular-nums">{t.availableStock}</TableCell>
                   {biYear && <TableCell className="text-right tabular-nums">{t.periodRemainder}</TableCell>}
                   {biYear && <TableCell className="text-right tabular-nums">{t.carryOverLeft}</TableCell>}
+                  <TableCell />
+                  <TableCell className="text-right tabular-nums">{money(t.stockValue)}</TableCell>
                   <TableCell colSpan={2} className="pr-4 text-xs font-normal text-muted-foreground">
                     {(Object.keys(t.byState) as StockState[]).filter((s) => t.byState[s]).map((s) => `${t.byState[s]} ${STOCK_STATE_LABELS[s].toLowerCase()}`).join(' · ')}
                   </TableCell>

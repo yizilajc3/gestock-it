@@ -31,6 +31,9 @@ const articleFields = {
   /** Espace de l'article. À la création : celui de l'écran (sinon déduit de la nature) */
   budget: budgetEnum.optional(),
   minThreshold: quantity('Le seuil minimum'),
+  /** Coût unitaire du stock initial (valorisation) */
+  initialUnitCost: z.union([z.null(), z.literal(''), z.coerce.number({ message: 'Coût invalide' }).min(0, 'Le coût ne peut pas être négatif').max(1_000_000_000).multipleOf(0.01, 'Deux décimales maximum')])
+    .optional().transform((v) => (v === '' ? null : v)),
   criticalThreshold: quantity('Le seuil critique'),
   defaultSupplierId: nullableUuid,
   storageLocationId: nullableUuid,

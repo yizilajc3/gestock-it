@@ -214,6 +214,11 @@ async function createMovement(
 // ---------------------------------------------------------------------------
 
 export async function createEntry(input: z.infer<typeof entrySchema>, actor: AuthUser, client: ClientInfo) {
+  // Valorisation : chaque ligne d'une réception porte son prix d'achat (paramétrable)
+  if (await getSetting('stock.requireEntryPrice')) {
+    const missing = input.lines.filter((l) => l.unitPrice === undefined || l.unitPrice === null).length;
+    if (missing) throw new AppError(400, `Prix unitaire obligatoire : ${missing} ligne(s) sans prix. Il sert à valoriser le stock et à suivre les dépenses du budget`, 'PRIX_REQUIS');
+  }
   const supplier = await prisma.supplier.findUnique({ where: { id: input.supplierId } });
   if (!supplier) throw AppError.badRequest('Fournisseur introuvable');
   if (supplier.status !== 'ACTIF') throw AppError.badRequest(`Le fournisseur « ${supplier.name} » est désactivé`);

@@ -38,6 +38,7 @@ import { SettingsPage } from '@/pages/admin/SettingsPage';
 import { AuditPage } from '@/pages/audit/AuditPage';
 import { MovementDetailPage } from '@/pages/movements/MovementDetailPage';
 import { MovementsListPage } from '@/pages/movements/MovementsListPage';
+import { BudgetPage } from '@/pages/situations/BudgetPage';
 
 /** Écrans déjà livrés ; les autres modules du menu affichent une page d'attente. */
 const IMPLEMENTED: Record<string, ReactElement> = {
@@ -60,6 +61,7 @@ const IMPLEMENTED: Record<string, ReactElement> = {
   '/situations/sorties': <ExitsSituationPage />,
   '/situations/fiche-stock': <StockCardPage key="picker" />,
   '/situations/affectations': <AllocationsPage />,
+  '/situations/budget': <BudgetPage />,
   '/equipements': <EquipmentPage />,
   '/licences': <LicensesPage />,
   '/rapports/periodiques': <PeriodicReportsPage />,

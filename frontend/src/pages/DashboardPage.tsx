@@ -22,7 +22,7 @@ interface OrgRow { id: string; code: string; name: string; quantity: number; mov
 interface DashboardData {
   period: { preset: string; from: string; to: string; label: string; days: number };
   kpis: {
-    totalArticles: number; totalQuantity: number; categories: number; outOfStock: number; lowStock: number; toReorder: number;
+    stockValue: number; unvaluedArticles: number; totalArticles: number; totalQuantity: number; categories: number; outOfStock: number; lowStock: number; toReorder: number;
     entries: { vouchers: number; quantity: number }; exits: { vouchers: number; quantity: number };
   };
   series: { bucket: 'day' | 'week'; points: FlowPoint[] };
@@ -131,7 +131,11 @@ export function DashboardPage() {
       ) : (
         <div className={cn('grid gap-3 transition-opacity sm:grid-cols-2 xl:grid-cols-4', loading && 'opacity-60')}>
           <Kpi label="Articles en stock (actifs)" value={nf.format(k.totalArticles)} icon={Package} to={can('articles.view') ? '/articles' : undefined} />
-          <Kpi label="Quantité totale disponible" value={nf.format(k.totalQuantity)} sub="toutes unités confondues" icon={Boxes} to={can('stock.view') ? '/situations/stock' : undefined} />
+          <Kpi
+            label="Valeur du stock" value={k.stockValue.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            sub={k.unvaluedArticles ? `${k.unvaluedArticles} article(s) sans prix, non valorisé(s)` : `${nf.format(k.totalQuantity)} unités au coût moyen`}
+            icon={Boxes} to={can('stock.view') ? '/situations/stock' : undefined}
+          />
           {alloc && alloc.lines > 0
             ? <Kpi label={`Affectations ${new Date().getFullYear()}`} value={`${(alloc.rate ?? 0).toLocaleString('fr-FR')} %`} sub={`${nf.format(alloc.done)} fait(s) sur ${nf.format(alloc.planned)} prévu(s)`} icon={Target} tone={(alloc.rate ?? 0) >= 100 ? 'in' : 'default'} to="/situations/affectations" />
             : <Kpi label="Catégories" value={k.categories} icon={Layers} />}

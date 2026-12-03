@@ -34,6 +34,7 @@ const generalSchema = z
     'documents.operatingCode': z.string().trim().toUpperCase().regex(/^[A-Z]{1,4}$/, 'Code du budget : 1 à 4 lettres'),
     'stock.defaultMinThreshold': qty,
     'stock.defaultCriticalThreshold': qty,
+    'stock.requireEntryPrice': z.boolean(),
     'security.sessionTimeoutMinutes': z.coerce.number().int().min(5, '5 minutes minimum').max(480, '8 heures maximum'),
     'app.timezone': z.string().refine((tz) => {
       try {

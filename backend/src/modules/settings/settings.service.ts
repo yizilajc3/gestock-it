@@ -13,6 +13,8 @@ export const SETTING_DEFAULTS = {
   'documents.operatingCode': 'BE',
   'stock.defaultMinThreshold': 5,
   'stock.defaultCriticalThreshold': 2,
+  /** Prix unitaire obligatoire sur les bons d'entrée (valorisation du stock) */
+  'stock.requireEntryPrice': true as boolean,
   'security.sessionTimeoutMinutes': 30,
   'app.timezone': 'Africa/Kinshasa',
   /** Dernier exercice clos (0 : aucun) ; géré à part, par le Super Administrateur */

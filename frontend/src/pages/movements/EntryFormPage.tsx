@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -21,6 +21,9 @@ import { localDateTimeValue, toApiDate } from './dates';
 
 /** Saisie d'un bon d'entrée (réception fournisseur), validé directement par le GESMAT. */
 export function EntryFormPage() {
+  // Prix d'achat obligatoire (paramètre de l'application)
+  const [requirePrice, setRequirePrice] = useState(true);
+  useEffect(() => { api.get<{ data: Record<string, unknown> }>('/settings/general').then((r) => setRequirePrice(r.data.data['stock.requireEntryPrice'] !== false)).catch(() => undefined); }, []);
   const budget = useCurrentBudget();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -39,6 +42,7 @@ export function EntryFormPage() {
     if (!supplierId) next.supplier = 'Choisissez le fournisseur';
     if (!lines.length) next.lines = 'Ajoutez au moins un article';
     else if (lines.some((l) => lineProblem(l, 'entry'))) next.lines = 'Corrigez les lignes signalées';
+    else if (requirePrice && lines.some((l) => !l.unitPrice.trim())) next.lines = "Indiquez le prix unitaire de chaque ligne : il valorise le stock et les dépenses du budget";
     if (new Date(date).getTime() > Date.now() + 60_000) next.date = 'La date ne peut pas être dans le futur';
     setErrors(next);
     if (Object.keys(next).length) return;

@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { addDays, localDate, type Period } from './period';
+import { stockValue } from '../stock/valuation';
 
 const num = (v: unknown) => Number(v ?? 0);
 
@@ -49,7 +50,10 @@ export async function kpis(p: Period) {
         FROM stock_movements m JOIN stock_movement_items i ON i.movement_id = m.id
        WHERE m.status = 'VALIDE' AND m.movement_date BETWEEN ${p.from} AND ${p.to} ${inBudget(p)}`,
   ]);
+  const valuation = await stockValue(p.budget);
   return {
+    stockValue: valuation.value,
+    unvaluedArticles: valuation.unvalued,
     totalArticles: num(stock.articles),
     totalQuantity: num(stock.quantity),
     categories: num(stock.categories),

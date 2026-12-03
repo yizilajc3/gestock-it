@@ -6,6 +6,7 @@ import { optionalUuid } from '../../utils/schemas';
 import { STOCK_STATES, type StockState } from '../articles/articles.schemas';
 import { localDateParam, localDayRange } from '../../utils/localDays';
 import { budgetParam } from '../../utils/budget';
+import { unitCosts, valueOf } from './valuation';
 
 export const stockStateQuery = paginationSchema.extend({
   search: searchParam,
@@ -51,6 +52,10 @@ export interface StockStateRow {
   minThreshold: number;
   criticalThreshold: number;
   stockState: StockState;
+  /** Coût moyen pondéré des acquisitions (null : article non valorisé) */
+  unitCost: number | null;
+  /** Valeur du stock disponible au coût moyen */
+  stockValue: number | null;
 }
 
 
@@ -168,7 +173,7 @@ export async function stockState(q: StockStateQuery) {
   ]);
 
   const n = (v: unknown) => Number(v ?? 0);
-  const data: StockStateRow[] = rows.map((r) => ({
+  const mapped = rows.map((r) => ({
     articleId: String(r.article_id),
     code: String(r.code),
     designation: String(r.designation),
@@ -188,11 +193,20 @@ export async function stockState(q: StockStateQuery) {
     criticalThreshold: n(r.critical_threshold),
     stockState: r.stock_state as StockState,
   }));
+  // Valorisation au coût moyen pondéré des acquisitions
+  const costs = await unitCosts({ articleIds: mapped.map((r) => r.articleId) });
+  const data: StockStateRow[] = mapped.map((r) => {
+    const unitCost = costs.get(r.articleId) ?? null;
+    return { ...r, unitCost, stockValue: valueOf(r.availableStock, unitCost) };
+  }) as StockStateRow[];
+  const pageValue = Math.round(data.reduce((sum, r) => sum + (r.stockValue ?? 0), 0) * 100) / 100;
 
   return {
     data,
     meta: pageMeta(q.page, q.pageSize, n(totals.n)),
     totals: {
+      /** Valeur des articles de la page (toutes les lignes avec pageSize élevé, comme les exports) */
+      stockValue: pageValue,
       initialStock: n(totals.initial_stock),
       openingStock: n(totals.opening_stock),
       totalEntries: n(totals.total_entries),

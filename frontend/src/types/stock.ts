@@ -37,6 +37,8 @@ export interface Article {
   /** Espace de l'article : budget d'investissement ou d'exploitation */
   budget: Budget;
   initialStock: number;
+  /** Coût unitaire du stock initial (décimal renvoyé en texte) */
+  initialUnitCost?: string | number | null;
   minThreshold: number;
   criticalThreshold: number;
   status: RecordStatus;
