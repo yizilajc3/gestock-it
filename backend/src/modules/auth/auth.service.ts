@@ -6,6 +6,7 @@ import { hashPassword, verifyPassword } from '../../utils/password';
 import type { ClientInfo } from '../../utils/request';
 import { generateRefreshToken, hashToken, signAccessToken } from '../../utils/tokens';
 import { writeAudit } from '../audit/audit.service';
+import { accessInclude, allowedBudgets, effectivePermissions } from '../access/access';
 
 /** Délai pendant lequel l'ancien jeton reste accepté après rotation (onglets simultanés). */
 const ROTATION_GRACE_MS = 30_000;
@@ -14,7 +15,8 @@ const ROTATION_GRACE_MS = 30_000;
 let dummyHash: Promise<string> | null = null;
 const getDummyHash = () => (dummyHash ??= hashPassword('Mot-de-passe-factice-0'));
 
-const userWithRole = { role: { include: { permissions: { include: { permission: true } } } } } satisfies Prisma.UserInclude;
+// Rôle, permissions et exceptions propres à l'utilisateur
+const userWithRole = accessInclude;
 type UserWithRole = Prisma.UserGetPayload<{ include: typeof userWithRole }>;
 
 /** Profil renvoyé au frontend (aucune donnée sensible). */
@@ -26,7 +28,8 @@ export function toProfile(user: UserWithRole) {
     lastName: user.lastName,
     phone: user.phone,
     role: { code: user.role.code, name: user.role.name },
-    permissions: user.role.permissions.map((rp) => rp.permission.code).sort(),
+    permissions: effectivePermissions(user),
+    budgets: allowedBudgets(user),
     mustChangePassword: user.mustChangePassword,
     lastLoginAt: user.lastLoginAt,
   };

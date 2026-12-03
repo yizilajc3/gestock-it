@@ -9,6 +9,7 @@ import { afterMovement } from '../alerts/alerts.service';
 import { writeAudit } from '../audit/audit.service';
 import { BUDGET_LABELS } from '../../utils/budget';
 import type { createArticleSchema, listArticlesQuery, StockState, updateArticleSchema } from './articles.schemas';
+import { assertBudget } from '../access/access';
 
 const ref = { select: { id: true, name: true } } as const;
 
@@ -180,8 +181,15 @@ export async function lookup(q: string, limit: number, budget?: Budget) {
   return rows.map(present);
 }
 
+/** Budget par défaut : un durable relève de l'investissement, sauf pour un utilisateur limité à l'exploitation. */
+function defaultBudget(actor: AuthUser, nature: string): Budget {
+  const natural: Budget = nature === 'DURABLE' ? 'INVESTISSEMENT' : 'EXPLOITATION';
+  return actor.budgets.includes(natural) ? natural : actor.budgets[0];
+}
+
 export async function create(input: z.infer<typeof createArticleSchema>, actor: AuthUser, client: ClientInfo) {
   await assertReferences(input);
+  if (input.budget) assertBudget(actor, input.budget);
   if (input.code && (await prisma.article.findUnique({ where: { code: input.code } }))) {
     throw AppError.conflict(`Le code article « ${input.code} » est déjà utilisé`);
   }
@@ -195,7 +203,7 @@ export async function create(input: z.infer<typeof createArticleSchema>, actor: 
         code,
         nature: input.nature ?? category.defaultNature, // consommable / durable proposé par la catégorie
         // Espace de saisie ; à défaut, un équipement durable relève de l'investissement
-        budget: input.budget ?? ((input.nature ?? category.defaultNature) === 'DURABLE' ? 'INVESTISSEMENT' : 'EXPLOITATION'),
+        budget: input.budget ?? defaultBudget(actor, input.nature ?? category.defaultNature),
         brandId: input.brandId ?? null,
         defaultSupplierId: input.defaultSupplierId ?? null,
         storageLocationId: input.storageLocationId ?? null,
@@ -218,6 +226,8 @@ export async function create(input: z.infer<typeof createArticleSchema>, actor: 
 
 export async function update(id: string, input: z.infer<typeof updateArticleSchema>, actor: AuthUser, client: ClientInfo) {
   const before = await getRow(id);
+  assertBudget(actor, before.budget);
+  if (input.budget) assertBudget(actor, input.budget);
   if (input.initialStock !== undefined && Number(input.initialStock) !== before.initialStock) {
     throw new AppError(409, 'Le stock initial ne peut plus être modifié : utilisez une régularisation justifiée', 'STOCK_INITIAL_FIGE');
   }
@@ -255,6 +265,7 @@ export async function update(id: string, input: z.infer<typeof updateArticleSche
 
 export async function setStatus(id: string, status: RecordStatus, reason: string | undefined, actor: AuthUser, client: ClientInfo) {
   const before = await getRow(id);
+  assertBudget(actor, before.budget);
   if (before.status === status) return present(before);
   const after = await prisma.$transaction(async (tx) => {
     const updated = await tx.article.update({ where: { id }, data: { status, updatedById: actor.id }, include: articleInclude });

@@ -5,8 +5,9 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useBudget } from '@/contexts/BudgetContext';
 import { api } from '@/lib/api';
-import { BUDGET_INFO, BUDGET_TONE, BUDGETS, type Budget } from '@/lib/budget';
+import { BUDGET_INFO, BUDGET_TONE, type Budget } from '@/lib/budget';
 import { cn } from '@/lib/utils';
+import { useAllowedBudgets } from '@/hooks/useAllowedBudgets';
 
 interface Figures { articles: number; alerts: number }
 const ICONS = { INVESTISSEMENT: Building, EXPLOITATION: Wrench } as const;
@@ -22,10 +23,12 @@ export function SpaceSelectPage() {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
   const [figures, setFigures] = useState<Partial<Record<Budget, Figures>>>({});
+  const allowed = useAllowedBudgets();
+  const allowedKey = allowed.join(',');
 
   useEffect(() => {
     let alive = true;
-    for (const b of BUDGETS) {
+    for (const b of allowed) {
       void Promise.all([
         can('articles.view') ? api.get<{ data: Record<string, number> }>('/articles/summary', { params: { budget: b } }) : null,
         can('alerts.view') ? api.get<{ data: Record<string, number> }>('/alerts/summary', { params: { budget: b } }) : null,
@@ -36,7 +39,8 @@ export function SpaceSelectPage() {
       }).catch(() => { /* chiffres facultatifs */ });
     }
     return () => { alive = false; };
-  }, [can]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [can, allowedKey]);
 
   function choose(b: Budget) {
     setBudget(b);
@@ -64,7 +68,7 @@ export function SpaceSelectPage() {
         </p>
 
         <div className="mt-8 grid gap-4 md:grid-cols-2">
-          {BUDGETS.map((b) => {
+          {allowed.map((b) => {
             const info = BUDGET_INFO[b];
             const tone = BUDGET_TONE[b];
             const Icon = ICONS[b];

@@ -1,3 +1,4 @@
+import type { Budget } from '@/lib/budget';
 export type RoleCode = 'SUPER_ADMIN' | 'ADMIN' | 'GESMAT';
 export type RecordStatus = 'ACTIF' | 'INACTIF';
 
@@ -9,6 +10,8 @@ export interface UserProfile {
   phone: string | null;
   role: { code: RoleCode; name: string };
   permissions: string[];
+  /** Espaces budgétaires accessibles (fixés par le Super Administrateur) */
+  budgets?: Budget[];
   mustChangePassword: boolean;
   lastLoginAt: string | null;
 }
@@ -27,6 +30,9 @@ export interface ManagedUser {
   updatedAt: string;
   role: { code: RoleCode; name: string };
   createdBy: { id: string; firstName: string; lastName: string } | null;
+  accessInvestment: boolean;
+  accessOperating: boolean;
+  _count: { permissionOverrides: number };
 }
 
 export interface PageMeta {

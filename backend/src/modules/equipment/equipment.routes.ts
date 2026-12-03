@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { assertBudget } from '../access/access';
 import { requirePermission } from '../../middlewares/authorize';
 import { clientInfo, currentUser } from '../../utils/request';
 import { idParam } from '../../utils/schemas';
@@ -14,7 +15,9 @@ equipmentRouter.get('/', requirePermission('movements.view'), async (req, res) =
 });
 
 equipmentRouter.get('/:id', requirePermission('movements.view'), async (req, res) => {
-  res.json({ success: true, data: await getEquipment(idParam.parse(req.params).id) });
+  const data = await getEquipment(idParam.parse(req.params).id);
+  assertBudget(currentUser(req), data.article.budget);
+  res.json({ success: true, data });
 });
 
 equipmentRouter.patch('/:id/identification', requirePermission('exits.create'), async (req, res) => {

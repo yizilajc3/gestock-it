@@ -4,6 +4,7 @@ import { clientInfo, currentUser } from '../../utils/request';
 import { idParam, statusBody } from '../../utils/schemas';
 import { createArticleSchema, listArticlesQuery, lookupQuery, summaryQuery, updateArticleSchema } from './articles.schemas';
 import * as articles from './articles.service';
+import { assertBudget } from '../access/access';
 
 /**
  * Articles. Pas de suppression : un article est désactivé (traçabilité de l'historique).
@@ -25,7 +26,9 @@ articlesRouter.get('/lookup', requirePermission('articles.view'), async (req, re
 });
 
 articlesRouter.get('/:id', requirePermission('articles.view'), async (req, res) => {
-  res.json({ success: true, data: await articles.get(idParam.parse(req.params).id) });
+  const data = await articles.get(idParam.parse(req.params).id);
+  assertBudget(currentUser(req), data.budget);
+  res.json({ success: true, data });
 });
 
 articlesRouter.post('/', requirePermission('articles.create'), async (req, res) => {

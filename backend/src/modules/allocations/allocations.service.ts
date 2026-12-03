@@ -8,6 +8,7 @@ import { localDayRange } from '../../utils/localDays';
 import type { ClientInfo } from '../../utils/request';
 import { optionalText, optionalUuid } from '../../utils/schemas';
 import { writeAudit } from '../audit/audit.service';
+import { assertBudget } from '../access/access';
 
 /**
  * Indicateur des affectations : PRÉVU (plan saisi par exercice, article et direction)
@@ -139,6 +140,7 @@ export async function createAllocation(input: z.infer<typeof createAllocationSch
     prisma.direction.findUnique({ where: { id: input.directionId } }),
   ]);
   if (!article) throw AppError.badRequest('Article introuvable');
+  assertBudget(actor, article.budget);
   if (article.status !== 'ACTIF') throw AppError.badRequest(`L'article ${article.code} est désactivé`);
   if (!direction) throw AppError.badRequest('Direction introuvable');
   if (direction.status !== 'ACTIF') throw AppError.badRequest(`La direction « ${direction.name} » est désactivée`);
@@ -169,6 +171,7 @@ async function getPlan(id: string) {
 
 export async function updateAllocation(id: string, input: z.infer<typeof updateAllocationSchema>, actor: AuthUser, client: ClientInfo) {
   const before = await getPlan(id);
+  assertBudget(actor, before.article.budget);
   return prisma.$transaction(async (tx) => {
     const updated = await tx.allocationPlan.update({
       where: { id }, data: { quantity: input.quantity, observation: input.observation ?? null, updatedById: actor.id }, include: planInclude,
@@ -185,6 +188,7 @@ export async function updateAllocation(id: string, input: z.infer<typeof updateA
 
 export async function deleteAllocation(id: string, actor: AuthUser, client: ClientInfo) {
   const before = await getPlan(id);
+  assertBudget(actor, before.article.budget);
   await prisma.$transaction(async (tx) => {
     await tx.allocationPlan.delete({ where: { id } });
     await writeAudit({

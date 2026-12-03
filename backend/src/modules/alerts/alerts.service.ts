@@ -1,4 +1,4 @@
-import { Prisma, type AlertRule, type AlertType } from '@prisma/client';
+import { Prisma, type AlertRule, type AlertType, type Budget } from '@prisma/client';
 import { env } from '../../config/env';
 import { prisma } from '../../config/prisma';
 import { risingConsumption, risingParams } from '../analytics/analytics.service';
@@ -16,7 +16,7 @@ const LABELS: Record<AlertType, { one: string; many: (n: number) => string; link
   LICENCE_EXPIRATION: { one: 'Licence à renouveler', many: (n) => `${n} licences à renouveler`, link: '/licences?echeance=proche', level: 'AVERTISSEMENT' },
 };
 
-type NewAlert = Prisma.AlertLogGetPayload<{ include: { article: { select: { code: true; designation: true } } } }>;
+type NewAlert = Prisma.AlertLogGetPayload<{ include: { article: { select: { code: true; designation: true; budget: true } } } }>;
 
 async function rulesByType() {
   const rules = await prisma.alertRule.findMany();
@@ -37,7 +37,9 @@ async function broadcast(type: AlertType, rule: AlertRule | undefined, created: 
   const message = created.length === 1 ? created[0].message : created.map((c) => c.title).slice(0, 5).join(' ; ') + (created.length > 5 ? '…' : '');
 
   if (rule?.notifyInApp !== false) {
-    await notifyUsersWith({ level: l.level, title, message, link: l.link, alertType: type });
+    // Seuls les utilisateurs ayant accès au budget des alertes sont notifiés
+    const budgets = [...new Set(created.map((c) => c.article?.budget ?? (c.payload as { budget?: Budget } | null)?.budget).filter((b): b is Budget => !!b))];
+    await notifyUsersWith({ level: l.level, title, message, link: l.link, alertType: type, budgets });
   }
   if (rule?.notifyEmail) {
     void (async () => {
@@ -72,7 +74,7 @@ async function broadcast(type: AlertType, rule: AlertRule | undefined, created: 
 /** Crée une alerte si aucune alerte identique n'est déjà ouverte (unicité de open_key). */
 async function openAlert(data: Prisma.AlertLogUncheckedCreateInput): Promise<NewAlert | null> {
   try {
-    return await prisma.alertLog.create({ data: { ...data, openKey: data.dedupKey }, include: { article: { select: { code: true, designation: true } } } });
+    return await prisma.alertLog.create({ data: { ...data, openKey: data.dedupKey }, include: { article: { select: { code: true, designation: true, budget: true } } } });
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return null; // déjà ouverte (anti-doublon)
     throw e;

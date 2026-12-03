@@ -3,6 +3,8 @@ import { prisma } from '../config/prisma';
 import type { PermissionCode } from '../config/permissions';
 import { AppError } from '../utils/AppError';
 import { verifyAccessToken } from '../utils/tokens';
+import { accessInclude, allowedBudgets, assertBudget, effectivePermissions } from '../modules/access/access';
+import { BUDGETS } from '../utils/budget';
 
 /**
  * Vérifie le jeton d'accès (en-tête Authorization: Bearer) ET l'état réel en base :
@@ -20,7 +22,7 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
   const session = await prisma.userSession.findUnique({
     where: { id: payload.sid },
     include: {
-      user: { include: { role: { include: { permissions: { include: { permission: true } } } } } },
+      user: { include: accessInclude },
     },
   });
 
@@ -39,10 +41,29 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
     lastName: user.lastName,
     role: user.role.code,
     roleName: user.role.name,
-    permissions: new Set(user.role.permissions.map((rp) => rp.permission.code as PermissionCode)),
+    // Droits du rôle, ajustés des exceptions propres à l'utilisateur
+    permissions: new Set<PermissionCode>(effectivePermissions(user)),
+    budgets: allowedBudgets(user),
     mustChangePassword: user.mustChangePassword,
     sessionId: session.id,
   };
+  next();
+};
+
+/**
+ * Espaces budgétaires : un utilisateur limité à un budget ne voit et ne touche que celui-ci.
+ * Sans budget demandé, le sien est imposé aux consultations (listes, situations, rapports) ;
+ * un autre budget, en paramètre ou dans le corps de la requête, est refusé.
+ * Les fiches et les bons lus par identifiant sont contrôlés par leur propre budget.
+ */
+export const enforceBudget: RequestHandler = (req, _res, next) => {
+  const user = req.user;
+  if (!user || user.budgets.length === BUDGETS.length) return next();
+  const q = req.query as Record<string, unknown>;
+  if (typeof q.budget === 'string' && q.budget) assertBudget(user, q.budget as (typeof BUDGETS)[number]);
+  else Object.defineProperty(req, 'query', { value: { ...q, budget: user.budgets[0] }, writable: true, configurable: true, enumerable: true });
+  const body = req.body as { budget?: unknown } | undefined;
+  if (body && typeof body.budget === 'string' && body.budget) assertBudget(user, body.budget as (typeof BUDGETS)[number]);
   next();
 };
 

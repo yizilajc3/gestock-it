@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { assertBudget } from '../access/access';
 import { requirePermission } from '../../middlewares/authorize';
 import { clientInfo, currentUser } from '../../utils/request';
 import { idParam, statusBody } from '../../utils/schemas';
@@ -25,7 +26,9 @@ licensesRouter.get('/', requirePermission('licenses.view'), async (req, res) => 
 });
 
 licensesRouter.get('/:id', requirePermission('licenses.view'), async (req, res) => {
-  res.json({ success: true, data: await getLicense(idParam.parse(req.params).id) });
+  const data = await getLicense(idParam.parse(req.params).id);
+  assertBudget(currentUser(req), data.budget);
+  res.json({ success: true, data });
 });
 
 licensesRouter.post('/:id/key', requirePermission('licenses.keys'), async (req, res) => {

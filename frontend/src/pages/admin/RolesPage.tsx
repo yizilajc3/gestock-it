@@ -41,7 +41,7 @@ export function RolesPage() {
 
   return (
     <>
-      <PageHeader title="Rôles et permissions" description="Droits accordés à chaque rôle, contrôlés par l'API à chaque requête." />
+      <PageHeader title="Rôles et permissions" description="Droits accordés par défaut à chaque rôle, contrôlés par l'API à chaque requête." />
 
       <div className="mb-4 grid gap-4 md:grid-cols-3">
         {!data
@@ -63,8 +63,9 @@ export function RolesPage() {
       <Alert className="mb-4">
         <Info />
         <AlertDescription>
-          La matrice est fixée par le cahier des charges (l'Administrateur est strictement en lecture seule) et n'est pas
-          modifiable depuis l'interface. Pour changer les droits d'une personne, attribuez-lui un autre rôle dans « Utilisateurs ».
+          Ces droits sont ceux de chaque rôle, par défaut. Pour un utilisateur précis, le Super Administrateur peut en ajouter
+          ou en retirer et limiter ses budgets (BI, BE) : « Utilisateurs », menu d'un compte, « Accès et droits ». Les droits
+          d'administration restent réservés au Super Administrateur.
         </AlertDescription>
       </Alert>
 

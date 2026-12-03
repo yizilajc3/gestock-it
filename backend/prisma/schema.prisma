@@ -156,13 +156,14 @@ model Role {
 }
 
 model Permission {
-  id          String           @id @default(uuid()) @db.Char(36)
+  id            String                   @id @default(uuid()) @db.Char(36)
   /// Code technique, ex. "articles.create"
-  code        String           @unique @db.VarChar(100)
+  code          String                   @unique @db.VarChar(100)
   /// Module fonctionnel, ex. "Articles"
-  module      String           @db.VarChar(100)
-  description String           @db.VarChar(255)
-  roles       RolePermission[]
+  module        String                   @db.VarChar(100)
+  description   String                   @db.VarChar(255)
+  roles         RolePermission[]
+  userOverrides UserPermissionOverride[]
 
   @@map("permissions")
 }
@@ -189,6 +190,9 @@ model User {
   roleId             String       @map("role_id") @db.Char(36)
   status             RecordStatus @default(ACTIF)
   mustChangePassword Boolean      @default(false) @map("must_change_password")
+  /// Accès aux espaces budgétaires (au moins un ; toujours les deux pour un Super Administrateur)
+  accessInvestment   Boolean      @default(true) @map("access_bi")
+  accessOperating    Boolean      @default(true) @map("access_be")
   failedLoginCount   Int          @default(0) @map("failed_login_count")
   lockedUntil        DateTime?    @map("locked_until") @db.DateTime(3)
   lastLoginAt        DateTime?    @map("last_login_at") @db.DateTime(3)
@@ -200,15 +204,18 @@ model User {
   role      Role  @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   createdBy User? @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: Restrict)
 
-  createdUsers        User[]           @relation("UserCreatedBy")
+  createdUsers        User[]                   @relation("UserCreatedBy")
+  /// Droits ajoutés ou retirés à cet utilisateur par rapport à son rôle
+  permissionOverrides UserPermissionOverride[] @relation("OverrideUser")
+  grantedOverrides    UserPermissionOverride[] @relation("OverrideGrantedBy")
   sessions            UserSession[]
   notifications       Notification[]
-  createdArticles     Article[]        @relation("ArticleCreatedBy")
-  updatedArticles     Article[]        @relation("ArticleUpdatedBy")
-  createdAllocations  AllocationPlan[] @relation("AllocationCreatedBy")
-  updatedAllocations  AllocationPlan[] @relation("AllocationUpdatedBy")
-  createdMovements    StockMovement[]  @relation("MovementCreatedBy")
-  cancelledMovements  StockMovement[]  @relation("MovementCancelledBy")
+  createdArticles     Article[]                @relation("ArticleCreatedBy")
+  updatedArticles     Article[]                @relation("ArticleUpdatedBy")
+  createdAllocations  AllocationPlan[]         @relation("AllocationCreatedBy")
+  updatedAllocations  AllocationPlan[]         @relation("AllocationUpdatedBy")
+  createdMovements    StockMovement[]          @relation("MovementCreatedBy")
+  cancelledMovements  StockMovement[]          @relation("MovementCancelledBy")
   uploadedAttachments Attachment[]
   auditLogs           AuditLog[]
   updatedSettings     SystemSetting[]
@@ -789,6 +796,26 @@ model EquipmentAssignment {
   @@index([assignedById])
   @@index([endedById])
   @@map("equipment_assignments")
+}
+
+/// Exception de droit pour un utilisateur : granted = true ajoute la permission à son rôle,
+/// false la lui retire. Sans effet pour un Super Administrateur (tous les droits) ; les
+/// permissions d'administration ne s'ajoutent jamais (contrôle applicatif).
+model UserPermissionOverride {
+  userId       String   @map("user_id") @db.Char(36)
+  permissionId String   @map("permission_id") @db.Char(36)
+  granted      Boolean
+  createdById  String?  @map("created_by_id") @db.Char(36)
+  createdAt    DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  user       User       @relation("OverrideUser", fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  createdBy  User?      @relation("OverrideGrantedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: Restrict)
+
+  @@id([userId, permissionId])
+  @@index([permissionId])
+  @@index([createdById])
+  @@map("user_permission_overrides")
 }
 
 /// Pièces justificatives (factures, bons de livraison...)

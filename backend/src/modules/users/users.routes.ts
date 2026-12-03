@@ -4,6 +4,7 @@ import { AppError } from '../../utils/AppError';
 import { clientInfo, currentUser } from '../../utils/request';
 import { createUserSchema, idParam, listUsersQuery, statusSchema, updateUserSchema } from './users.schemas';
 import * as users from './users.service';
+import { accessSchema, getAccess, setAccess } from './users.access';
 
 export const usersRouter = Router();
 
@@ -40,4 +41,12 @@ usersRouter.post('/:id/reset-password', requirePermission('users.manage'), async
   const { id } = idParam.parse(req.params);
   const result = await users.resetPassword(id, currentUser(req), clientInfo(req));
   res.json({ success: true, temporaryPassword: result.temporaryPassword });
+});
+
+/** Accès d'un utilisateur (droits par rapport à son rôle, budgets) : réservés au Super Administrateur. */
+usersRouter.get('/:id/access', requirePermission('roles.manage'), async (req, res) => {
+  res.json({ success: true, data: await getAccess(idParam.parse(req.params).id) });
+});
+usersRouter.put('/:id/access', requirePermission('roles.manage'), async (req, res) => {
+  res.json({ success: true, data: await setAccess(idParam.parse(req.params).id, accessSchema.parse(req.body), currentUser(req), clientInfo(req)) });
 });

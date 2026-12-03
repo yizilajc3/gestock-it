@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useBudget } from '@/contexts/BudgetContext';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
@@ -6,16 +6,22 @@ import { useSidebarState } from '@/hooks/useSidebarState';
 import { cn } from '@/lib/utils';
 import { SidebarNav } from './SidebarNav';
 import { Topbar } from './Topbar';
+import { useAllowedBudgets } from '@/hooks/useAllowedBudgets';
 
 /** Gabarit principal : menu latéral rétractable + barre supérieure + contenu. */
 export function AppLayout() {
   const { collapsed, toggle } = useSidebarState();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { budget } = useBudget();
+  const { budget, setBudget } = useBudget();
   const location = useLocation();
+  const allowed = useAllowedBudgets();
+  // Espace mémorisé non autorisé, ou un seul budget accessible : l'espace est imposé
+  const effective = budget && allowed.includes(budget) ? budget : allowed.length === 1 ? allowed[0] : null;
+  useEffect(() => { if (effective && effective !== budget) setBudget(effective); }, [effective, budget, setBudget]);
 
   // Entrée dans l'application : choix de l'espace BI / BE
-  if (!budget) return <Navigate to="/espace" replace state={{ from: location.pathname + location.search }} />;
+  if (!effective) return <Navigate to="/espace" replace state={{ from: location.pathname + location.search }} />;
+  if (effective !== budget) return null;
 
   return (
     <div className="flex h-dvh overflow-hidden bg-background print:block print:h-auto print:overflow-visible">

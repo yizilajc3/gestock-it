@@ -12,6 +12,7 @@ import { afterLicenseChange } from '../alerts/alerts.service';
 import { localDate } from '../analytics/period';
 import { writeAudit } from '../audit/audit.service';
 import { getSetting } from '../settings/settings.service';
+import { assertBudget } from '../access/access';
 
 /**
  * Registre des licences d'applications et de leurs attributions.
@@ -202,6 +203,7 @@ export async function getLicense(id: string) {
 }
 
 export async function createLicense(input: z.infer<typeof createLicenseSchema>, actor: AuthUser, client: ClientInfo) {
+  assertBudget(actor, input.budget);
   await assertSupplier(input.supplierId);
   const { licenseKey, purchaseDate, startDate, expiryDate, ...data } = input;
   const created = await prisma.$transaction(async (tx) => {
@@ -228,6 +230,8 @@ export async function createLicense(input: z.infer<typeof createLicenseSchema>, 
 
 export async function updateLicense(id: string, input: z.infer<typeof updateLicenseSchema>, actor: AuthUser, client: ClientInfo) {
   const before = await getRow(id);
+  assertBudget(actor, before.budget);
+  if (input.budget) assertBudget(actor, input.budget);
   const used = before.assignments.reduce((n, a) => n + a.seats, 0);
   if (input.seats !== undefined && input.seats < used) {
     throw AppError.conflict(`${used} poste(s) sont attribués : libérez des attributions avant de réduire la licence à ${input.seats} poste(s)`);
@@ -265,6 +269,7 @@ export async function updateLicense(id: string, input: z.infer<typeof updateLice
 
 export async function setLicenseStatus(id: string, status: RecordStatus, reason: string | undefined, actor: AuthUser, client: ClientInfo) {
   const before = await getRow(id);
+  assertBudget(actor, before.budget);
   if (before.status === status) return present(before, await expiryContext());
   const after = await prisma.$transaction(async (tx) => {
     const l = await tx.softwareLicense.update({ where: { id }, data: { status, updatedById: actor.id }, include: licenseInclude });
@@ -281,8 +286,9 @@ export async function setLicenseStatus(id: string, status: RecordStatus, reason:
 
 /** Clé en clair : réservée à licenses.keys, chaque consultation est tracée. */
 export async function revealKey(id: string, actor: AuthUser, client: ClientInfo) {
-  const l = await prisma.softwareLicense.findUnique({ where: { id }, select: { id: true, code: true, software: true, keyEncrypted: true } });
+  const l = await prisma.softwareLicense.findUnique({ where: { id }, select: { id: true, code: true, software: true, keyEncrypted: true, budget: true } });
   if (!l) throw AppError.notFound('Licence introuvable');
+  assertBudget(actor, l.budget);
   if (!l.keyEncrypted) throw AppError.notFound("Aucune clé n'est enregistrée pour cette licence");
   const key = decryptSecret(l.keyEncrypted);
   if (key === null) throw new AppError(500, 'La clé ne peut pas être déchiffrée (clé de chiffrement du serveur modifiée ?)', 'CLE_ILLISIBLE');
@@ -299,6 +305,7 @@ export async function revealKey(id: string, actor: AuthUser, client: ClientInfo)
 
 export async function assignLicense(id: string, input: z.infer<typeof assignSchema>, actor: AuthUser, client: ClientInfo) {
   const lic = await getRow(id);
+  assertBudget(actor, lic.budget);
   if (lic.status !== 'ACTIF') throw AppError.badRequest(`La licence ${lic.code} est désactivée`);
   const ctx = await expiryContext();
   if (lic.expiryDate && day(lic.expiryDate)! < ctx.today) throw AppError.badRequest(`La licence ${lic.code} est expirée : renouvelez-la avant de l'attribuer`);
@@ -357,9 +364,10 @@ export async function assignLicense(id: string, input: z.infer<typeof assignSche
 export async function releaseAssignment(assignmentId: string, reason: string, actor: AuthUser, client: ClientInfo) {
   const a = await prisma.licenseAssignment.findUnique({
     where: { id: assignmentId },
-    include: { license: { select: { code: true, software: true } }, beneficiary: true, direction: true, service: true },
+    include: { license: { select: { code: true, software: true, budget: true } }, beneficiary: true, direction: true, service: true },
   });
   if (!a) throw AppError.notFound('Attribution introuvable');
+  assertBudget(actor, a.license.budget);
   if (a.releasedAt) throw AppError.conflict('Cette attribution est déjà libérée');
   const label = a.beneficiary ? `${a.beneficiary.lastName} ${a.beneficiary.firstName} (${a.beneficiary.matricule})`
     : a.direction?.name ?? a.service?.name ?? `poste ${a.device}`;

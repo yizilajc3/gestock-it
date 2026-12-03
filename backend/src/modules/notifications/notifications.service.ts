@@ -1,4 +1,4 @@
-import type { AlertType, NotificationLevel, Prisma } from '@prisma/client';
+import type { AlertType, Budget, NotificationLevel, Prisma } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import type { PermissionCode } from '../../config/permissions';
 import { AppError } from '../../utils/AppError';
@@ -12,10 +12,25 @@ export interface NotificationInput {
   alertType?: AlertType;
 }
 
-/** Notifie tous les utilisateurs actifs disposant d'une permission (par défaut : alerts.view). */
-export async function notifyUsersWith(input: NotificationInput, permission: PermissionCode = 'alerts.view', db: Prisma.TransactionClient = prisma) {
+/**
+ * Notifie tous les utilisateurs actifs disposant d'une permission (par défaut : alerts.view),
+ * exceptions par utilisateur comprises. Avec `budgets`, seuls ceux qui ont accès à l'un
+ * de ces budgets sont notifiés (un Super Administrateur a toujours accès aux deux).
+ */
+export async function notifyUsersWith(input: NotificationInput & { budgets?: Budget[] }, permission: PermissionCode = 'alerts.view', db: Prisma.TransactionClient = prisma) {
+  const hasPermission: Prisma.UserWhereInput = {
+    OR: [
+      { role: { code: 'SUPER_ADMIN' } },
+      { role: { permissions: { some: { permission: { code: permission } } } }, permissionOverrides: { none: { granted: false, permission: { code: permission } } } },
+      { permissionOverrides: { some: { granted: true, permission: { code: permission } } } },
+    ],
+  };
+  const budgets = input.budgets?.length ? input.budgets : null;
+  const hasBudget: Prisma.UserWhereInput | undefined = budgets
+    ? { OR: [{ role: { code: 'SUPER_ADMIN' } }, ...(budgets.includes('INVESTISSEMENT') ? [{ accessInvestment: true }] : []), ...(budgets.includes('EXPLOITATION') ? [{ accessOperating: true }] : [])] }
+    : undefined;
   const users = await db.user.findMany({
-    where: { status: 'ACTIF', role: { permissions: { some: { permission: { code: permission } } } } },
+    where: { status: 'ACTIF', AND: [hasPermission, ...(hasBudget ? [hasBudget] : [])] },
     select: { id: true },
   });
   if (!users.length) return 0;

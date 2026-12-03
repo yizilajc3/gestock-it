@@ -9,8 +9,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useCurrentBudget } from '@/contexts/BudgetContext';
 import { useReferentialOptions } from '@/hooks/useReferentialOptions';
 import { api, getErrorMessage } from '@/lib/api';
-import { BUDGET_INFO, BUDGETS, type Budget } from '@/lib/budget';
+import { BUDGET_INFO, type Budget } from '@/lib/budget';
 import type { License, LicenseType } from '@/types/licenses';
+import { useAllowedBudgets } from '@/hooks/useAllowedBudgets';
 
 const NONE = 'AUCUN';
 
@@ -28,6 +29,7 @@ interface Props {
 export function LicenseFormDialog({ open, onOpenChange, license, onSaved }: Props) {
   const editing = !!license;
   const currentBudget = useCurrentBudget();
+  const allowed = useAllowedBudgets();
   const options = useReferentialOptions(open);
   const [f, setF] = useState({
     software: '', publisher: '', version: '', type: 'ABONNEMENT' as LicenseType, seats: '1', budget: currentBudget as Budget,
@@ -136,7 +138,7 @@ export function LicenseFormDialog({ open, onOpenChange, license, onSaved }: Prop
             <FormField id="lic-budget" label="Budget" required>
               <Select value={f.budget} onValueChange={(v) => set('budget')(v)}>
                 <SelectTrigger id="lic-budget" className="w-full"><SelectValue /></SelectTrigger>
-                <SelectContent>{BUDGETS.map((b) => <SelectItem key={b} value={b}>{BUDGET_INFO[b].code} · {BUDGET_INFO[b].label}</SelectItem>)}</SelectContent>
+                <SelectContent>{allowed.map((b) => <SelectItem key={b} value={b}>{BUDGET_INFO[b].code} · {BUDGET_INFO[b].label}</SelectItem>)}</SelectContent>
               </Select>
             </FormField>
             <FormField id="lic-cost" label="Coût">

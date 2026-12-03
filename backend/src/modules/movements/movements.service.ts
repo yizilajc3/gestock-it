@@ -13,6 +13,7 @@ import { localDayRange } from '../../utils/localDays';
 import { budgetCodes, ofBudget } from '../../utils/budget';
 import { createExitAssignments, onMovementCancel } from '../equipment/equipment.service';
 import { resolveTarget } from './targets';
+import { assertBudget } from '../access/access';
 
 const userRef = { select: { id: true, firstName: true, lastName: true, email: true } } as const;
 const orgRef = { select: { id: true, code: true, name: true } } as const;
@@ -135,6 +136,7 @@ async function createMovement(
 ) {
   const articles = await loadArticles(lines.map((l) => l.articleId), options.allowInactiveArticles);
   const budget = movementBudget(articles, header.budget ?? undefined);
+  assertBudget(actor, budget);
   const label = LABELS[type];
   // Série propre à chaque budget : BS-BI-2026-00001, BS-BE-2026-00001
   const prefix = `${await getSetting(label.prefix)}-${(await budgetCodes())[budget]}`;
@@ -340,6 +342,7 @@ export async function listMovements(q: z.infer<typeof listMovementsQuery>) {
 /** Annulation tracée : le trigger MariaDB restitue le stock (ou refuse si impossible). */
 export async function cancelMovement(id: string, reason: string, actor: AuthUser, client: ClientInfo) {
   const m = await getMovement(id);
+  assertBudget(actor, m.budget);
   if (m.status === 'ANNULE') throw AppError.conflict(`${LABELS[m.type].the.charAt(0).toUpperCase() + LABELS[m.type].the.slice(1)} ${m.number} est déjà annulé(e)`);
 
   await prisma.$transaction(async (tx) => {

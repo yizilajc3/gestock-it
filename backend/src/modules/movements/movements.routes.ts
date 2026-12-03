@@ -7,6 +7,7 @@ import { idParam } from '../../utils/schemas';
 import { adjustmentSchema, cancelSchema, entrySchema, exitSchema, listMovementsQuery } from './movements.schemas';
 import * as movements from './movements.service';
 import { renderVoucherPdf } from './voucher.pdf';
+import { assertBudget } from '../access/access';
 
 /**
  * Routeur d'un type de mouvement (entrées, sorties, régularisations) :
@@ -24,11 +25,14 @@ function movementRouter(type: MovementType, createPermission: PermissionCode, cr
   });
 
   r.get('/:id', requirePermission('movements.view'), async (req, res) => {
-    res.json({ success: true, data: await movements.getMovement(idParam.parse(req.params).id, type) });
+    const m = await movements.getMovement(idParam.parse(req.params).id, type);
+    assertBudget(currentUser(req), m.budget);
+    res.json({ success: true, data: m });
   });
 
   r.get('/:id/pdf', requirePermission('vouchers.view'), async (req, res) => {
     const m = await movements.getMovement(idParam.parse(req.params).id, type);
+    assertBudget(currentUser(req), m.budget);
     const pdf = await renderVoucherPdf(m);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `${req.query.download ? 'attachment' : 'inline'}; filename="${m.number}.pdf"`);
@@ -67,10 +71,13 @@ movementsRouter.get('/', requirePermission('movements.view'), async (req, res) =
   res.json({ success: true, ...(await movements.listMovements(listMovementsQuery.parse(req.query))) });
 });
 movementsRouter.get('/:id', requirePermission('movements.view'), async (req, res) => {
-  res.json({ success: true, data: await movements.getMovement(idParam.parse(req.params).id) });
+  const m = await movements.getMovement(idParam.parse(req.params).id);
+  assertBudget(currentUser(req), m.budget);
+  res.json({ success: true, data: m });
 });
 movementsRouter.get('/:id/pdf', requirePermission('vouchers.view'), async (req, res) => {
   const m = await movements.getMovement(idParam.parse(req.params).id);
+  assertBudget(currentUser(req), m.budget);
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `inline; filename="${m.number}.pdf"`);
   res.setHeader('Cache-Control', 'no-store');

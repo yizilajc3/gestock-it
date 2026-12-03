@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate, requirePasswordChanged } from '../middlewares/authenticate';
+import { authenticate, enforceBudget, requirePasswordChanged } from '../middlewares/authenticate';
 import { alertsRouter } from '../modules/alerts/alerts.routes';
 import { allocationsRouter } from '../modules/allocations/allocations.routes';
 import { licensesRouter } from '../modules/licenses/licenses.routes';
@@ -41,7 +41,7 @@ apiRouter.use('/auth', authRouter);
 
 // Toutes les routes métier montées après cette ligne exigent une session valide
 const protectedRouter = Router();
-protectedRouter.use(authenticate, requirePasswordChanged);
+protectedRouter.use(authenticate, requirePasswordChanged, enforceBudget);
 protectedRouter.use('/users', usersRouter);
 protectedRouter.use('/roles', rolesRouter);
 protectedRouter.use('/organization', organizationRouter);

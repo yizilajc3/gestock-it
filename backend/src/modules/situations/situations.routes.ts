@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { assertBudget } from '../access/access';
+import { currentUser } from '../../utils/request';
 import { requirePermission } from '../../middlewares/authorize';
 import { idParam } from '../../utils/schemas';
 import {
@@ -22,5 +24,7 @@ situationsRouter.get('/exits', requirePermission('stock.view'), async (req, res)
 });
 
 situationsRouter.get('/article/:id', requirePermission('stock.view'), async (req, res) => {
-  res.json({ success: true, data: await articleCard(idParam.parse(req.params).id, articleCardQuery.parse(req.query)) });
+  const data = await articleCard(idParam.parse(req.params).id, articleCardQuery.parse(req.query));
+  assertBudget(currentUser(req), data.article.budget);
+  res.json({ success: true, data });
 });

@@ -9,6 +9,7 @@ import type { ClientInfo } from '../../utils/request';
 import { generateTemporaryPassword } from '../../utils/tokens';
 import { writeAudit } from '../audit/audit.service';
 import type { createUserSchema, listUsersQuery, updateUserSchema } from './users.schemas';
+import { normalizeAfterRoleChange } from './users.access';
 
 /** Champs exposés : jamais le hachage du mot de passe. */
 const publicSelect = {
@@ -16,6 +17,9 @@ const publicSelect = {
   mustChangePassword: true, lastLoginAt: true, lockedUntil: true, createdAt: true, updatedAt: true,
   role: { select: { code: true, name: true } },
   createdBy: { select: { id: true, firstName: true, lastName: true } },
+  // Accès propres à l'utilisateur (budgets, nombre d'exceptions de droits)
+  accessInvestment: true, accessOperating: true,
+  _count: { select: { permissionOverrides: true } },
 } satisfies Prisma.UserSelect;
 
 export type PublicUser = Prisma.UserGetPayload<{ select: typeof publicSelect }>;
@@ -112,6 +116,7 @@ export async function updateUser(id: string, input: z.infer<typeof updateUserSch
       },
       select: publicSelect,
     });
+    if (input.role && input.role !== before.role.code) await normalizeAfterRoleChange(tx, id, input.role);
     await writeAudit({
       actor, action: 'MODIFICATION', category: 'UTILISATEUR', client,
       description: input.role && input.role !== before.role.code

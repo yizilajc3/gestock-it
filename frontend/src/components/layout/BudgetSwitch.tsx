@@ -2,8 +2,9 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useBudget } from '@/contexts/BudgetContext';
-import { BUDGET_INFO, BUDGET_TONE, BUDGETS, type Budget } from '@/lib/budget';
+import { BUDGET_INFO, BUDGET_TONE, type Budget } from '@/lib/budget';
 import { cn } from '@/lib/utils';
+import { useAllowedBudgets } from '@/hooks/useAllowedBudgets';
 
 /** Fiches propres à un espace : en changeant d'espace, on revient à la liste. */
 const DETAIL_PAGES: [RegExp, string][] = [
@@ -17,6 +18,7 @@ const DETAIL_PAGES: [RegExp, string][] = [
 /** Bascule BI / BE de la barre du haut. */
 export function BudgetSwitch() {
   const { budget, setBudget } = useBudget();
+  const allowed = useAllowedBudgets();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -30,7 +32,7 @@ export function BudgetSwitch() {
 
   return (
     <div role="radiogroup" aria-label="Espace budgétaire" className="flex items-center rounded-lg border bg-muted/60 p-0.5">
-      {BUDGETS.map((b) => {
+      {allowed.map((b) => {
         const active = b === budget;
         return (
           <Tooltip key={b}>
@@ -49,7 +51,7 @@ export function BudgetSwitch() {
                 <span className="hidden xl:inline"> · {BUDGET_INFO[b].short}</span>
               </button>
             </TooltipTrigger>
-            <TooltipContent>{active ? `Espace actuel : ${BUDGET_INFO[b].label.toLowerCase()}` : `Passer au ${BUDGET_INFO[b].label.toLowerCase()}`}</TooltipContent>
+            <TooltipContent>{allowed.length === 1 ? `Votre accès est limité au ${BUDGET_INFO[b].label.toLowerCase()}` : active ? `Espace actuel : ${BUDGET_INFO[b].label.toLowerCase()}` : `Passer au ${BUDGET_INFO[b].label.toLowerCase()}`}</TooltipContent>
           </Tooltip>
         );
       })}

@@ -10,6 +10,7 @@ import { optionalText, optionalUuid } from '../../utils/schemas';
 import { writeAudit } from '../audit/audit.service';
 import { createReturnEntry } from '../movements/movements.service';
 import { checkTarget, orgName, resolveTarget, targetFields, TARGETS, type ResolvedTarget } from '../movements/targets';
+import { assertBudget } from '../access/access';
 
 /**
  * Suivi nominatif des équipements durables : chaque unité sortie devient une affectation
@@ -223,6 +224,7 @@ async function lockOpen(tx: Prisma.TransactionClient, id: string) {
 export async function identifyEquipment(id: string, input: z.infer<typeof identifySchema>, actor: AuthUser, client: ClientInfo) {
   await prisma.$transaction(async (tx) => {
     const a = await lockOpen(tx, id);
+    assertBudget(actor, a.article.budget);
     await assertIdsFree(tx, a.articleId, [input], a.id);
     await tx.equipmentAssignment.update({ where: { id }, data: { serialNumber: input.serialNumber, inventoryNumber: input.inventoryNumber, note: input.note } });
     await writeAudit({
@@ -239,6 +241,7 @@ export async function identifyEquipment(id: string, input: z.infer<typeof identi
 /** Restitution : retour en stock (bon d'entrée de retour) ou mise au rebut (aucun mouvement de stock). */
 export async function returnEquipment(id: string, input: z.infer<typeof returnSchema>, actor: AuthUser, client: ClientInfo) {
   const a = await getRow(id);
+  assertBudget(actor, a.article.budget);
   if (a.status !== 'AFFECTE') throw AppError.conflict('Cette affectation est déjà close');
   const at = input.date ?? new Date();
   if (at < a.assignedAt) throw AppError.badRequest("La date de restitution précède la date d'affectation");
@@ -276,6 +279,7 @@ export async function reassignEquipment(id: string, input: z.infer<typeof reassi
   const at = input.date ?? new Date();
   const created = await prisma.$transaction(async (tx) => {
     const a = await lockOpen(tx, id);
+    assertBudget(actor, a.article.budget);
     if (at < a.assignedAt) throw AppError.badRequest("La date de réaffectation précède la date d'affectation");
     const same = a.target === t.target && a.beneficiaryId === t.beneficiaryId && a.directionId === t.directionId && a.serviceId === t.serviceId && (a.location ?? null) === t.location;
     if (same) throw AppError.badRequest("L'équipement est déjà affecté à ce destinataire");

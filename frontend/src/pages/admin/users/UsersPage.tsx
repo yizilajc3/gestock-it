@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { KeyRound, MoreHorizontal, Pencil, Plus, Power, PowerOff, RefreshCw, Search } from 'lucide-react';
+import { KeyRound, MoreHorizontal, Pencil, Plus, Power, PowerOff, RefreshCw, Search, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { Can } from '@/components/auth/RouteGuards';
 import { DataPagination } from '@/components/data/DataPagination';
@@ -24,6 +24,7 @@ import { api, getErrorMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { ROLE_LABELS, type ManagedUser, type Paginated, type RoleCode } from '@/types/auth';
 import { TemporaryPasswordDialog } from './TemporaryPasswordDialog';
+import { UserAccessDialog } from './UserAccessDialog';
 import { UserFormDialog } from './UserFormDialog';
 
 const ROLE_STYLES: Record<RoleCode, string> = {
@@ -44,7 +45,8 @@ type Confirm =
   | null;
 
 export function UsersPage() {
-  const { user: me } = useAuth();
+  const { user: me, can } = useAuth();
+  const [accessOf, setAccessOf] = useState<ManagedUser | null>(null);
   const [result, setResult] = useState<Paginated<ManagedUser> | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -113,7 +115,7 @@ export function UsersPage() {
     <>
       <PageHeader
         title="Utilisateurs"
-        description="Comptes d'accès à GESTOCK IT et attribution des rôles."
+        description="Comptes d'accès à GESTOCK IT : rôle de chacun, droits ajoutés ou retirés pour lui seul, et budgets accessibles."
         actions={
           <>
             <Button variant="outline" onClick={() => void load()} disabled={loading}>
@@ -157,6 +159,7 @@ export function UsersPage() {
               <TableRow className="bg-muted/40 hover:bg-muted/40">
                 <TableHead className="pl-4">Utilisateur</TableHead>
                 <TableHead>Rôle</TableHead>
+                <TableHead>Accès</TableHead>
                 <TableHead>Statut</TableHead>
                 <TableHead>Dernière connexion</TableHead>
                 <TableHead className="w-12 pr-4"><span className="sr-only">Actions</span></TableHead>
@@ -166,7 +169,7 @@ export function UsersPage() {
               {loading && !result
                 ? Array.from({ length: 5 }, (_, i) => (
                     <TableRow key={i}>
-                      <TableCell className="pl-4" colSpan={5}><Skeleton className="h-8 w-full" /></TableCell>
+                      <TableCell className="pl-4" colSpan={6}><Skeleton className="h-8 w-full" /></TableCell>
                     </TableRow>
                   ))
                 : result?.data.map((u) => (
@@ -180,6 +183,16 @@ export function UsersPage() {
                       </TableCell>
                       <TableCell>
                         <Badge className={ROLE_STYLES[u.role.code]}>{ROLE_LABELS[u.role.code]}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-1">
+                          {u.role.code === 'SUPER_ADMIN' || (u.accessInvestment && u.accessOperating)
+                            ? <span className="text-xs text-muted-foreground">BI et BE</span>
+                            : <Badge variant="outline">{u.accessInvestment ? 'BI seul' : 'BE seul'}</Badge>}
+                          {u.role.code !== 'SUPER_ADMIN' && u._count.permissionOverrides > 0 && (
+                            <Badge className="bg-primary/10 text-primary">{u._count.permissionOverrides} droit(s) personnalisé(s)</Badge>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-1">
@@ -201,6 +214,11 @@ export function UsersPage() {
                               <DropdownMenuItem onSelect={() => { setEditing(u); setFormOpen(true); }}>
                                 <Pencil /> Modifier
                               </DropdownMenuItem>
+                              {can('roles.manage') && u.role.code !== 'SUPER_ADMIN' && (
+                                <DropdownMenuItem onSelect={() => setAccessOf(u)}>
+                                  <ShieldCheck /> Accès et droits
+                                </DropdownMenuItem>
+                              )}
                               {u.id !== me?.id && (
                                 <>
                                   <DropdownMenuItem onSelect={() => setConfirm({ kind: 'reset', user: u })}>
@@ -223,7 +241,7 @@ export function UsersPage() {
                   ))}
               {result && result.data.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">Aucun utilisateur ne correspond aux critères</TableCell>
+                  <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">Aucun utilisateur ne correspond aux critères</TableCell>
                 </TableRow>
               )}
             </TableBody>
@@ -243,6 +261,7 @@ export function UsersPage() {
         }}
       />
       <TemporaryPasswordDialog data={tempPassword} onClose={() => setTempPassword(null)} />
+      <UserAccessDialog user={accessOf} onClose={() => setAccessOf(null)} onSaved={() => void load()} />
 
       <AlertDialog open={!!confirm} onOpenChange={(o) => !o && !busy && setConfirm(null)}>
         <AlertDialogContent>

@@ -1,4 +1,4 @@
-import type { RoleCode } from '@prisma/client';
+import type { Budget, RoleCode } from '@prisma/client';
 import type { PermissionCode } from '../config/permissions';
 
 /** Utilisateur authentifié attaché à la requête par le middleware `authenticate`. */
@@ -10,6 +10,8 @@ export interface AuthUser {
   role: RoleCode;
   roleName: string;
   permissions: Set<PermissionCode>;
+  /** Espaces budgétaires accessibles (les deux pour un Super Administrateur) */
+  budgets: Budget[];
   mustChangePassword: boolean;
   sessionId: string;
 }

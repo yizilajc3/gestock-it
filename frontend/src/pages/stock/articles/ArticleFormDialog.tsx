@@ -13,7 +13,8 @@ import { Separator } from '@/components/ui/separator';
 import { useReferentialOptions } from '@/hooks/useReferentialOptions';
 import { api, getErrorMessage } from '@/lib/api';
 import { useCurrentBudget } from '@/contexts/BudgetContext';
-import { BUDGET_INFO, BUDGETS } from '@/lib/budget';
+import { BUDGET_INFO } from '@/lib/budget';
+import { useAllowedBudgets } from '@/hooks/useAllowedBudgets';
 import { NATURE_LABELS, type Article, type ArticleNature } from '@/types/stock';
 
 const NONE = '__none__';
@@ -78,6 +79,7 @@ function RefSelect({
 export function ArticleFormDialog({ open, onOpenChange, article, onSaved }: Props) {
   const editing = !!article;
   const currentBudget = useCurrentBudget();
+  const allowed = useAllowedBudgets();
   const options = useReferentialOptions(open);
   const { register, handleSubmit, reset, control, setValue, watch, formState: { errors, isSubmitting } } = useForm<Values, unknown, Output>({
     resolver: zodResolver(schema),
@@ -185,7 +187,7 @@ export function ArticleFormDialog({ open, onOpenChange, article, onSaved }: Prop
                 <Select value={field.value} onValueChange={field.onChange}>
                   <SelectTrigger id="budget" className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {BUDGETS.map((b) => <SelectItem key={b} value={b}>{BUDGET_INFO[b].code} · {BUDGET_INFO[b].label}</SelectItem>)}
+                    {allowed.map((b) => <SelectItem key={b} value={b}>{BUDGET_INFO[b].code} · {BUDGET_INFO[b].label}</SelectItem>)}
                   </SelectContent>
                 </Select>
               )} />
