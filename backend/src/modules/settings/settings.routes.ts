@@ -60,8 +60,8 @@ const generalSchema = z
   });
 
 // Paramètres généraux du formulaire (la clôture des exercices a ses propres routes)
-type GeneralKey = Exclude<SettingKey, 'stock.closedThroughYear'>;
-const KEYS = (Object.keys(SETTING_DEFAULTS) as SettingKey[]).filter((k): k is GeneralKey => k !== 'stock.closedThroughYear');
+type GeneralKey = Exclude<SettingKey, 'stock.closedThroughYear' | `backup.${string}`>;
+const KEYS = (Object.keys(SETTING_DEFAULTS) as SettingKey[]).filter((k): k is GeneralKey => k !== 'stock.closedThroughYear' && !k.startsWith('backup.'));
 
 /** Lecture des paramètres : ouverte à tous (nom de l'organisation, seuils proposés...) ; modification réservée. */
 settingsRouter.get('/general', async (_req, res) => {

@@ -64,11 +64,13 @@ describe('Enveloppes budgétaires', () => {
     const before = (await request(app).get('/api/budget-envelopes').query({ year, budget: 'EXPLOITATION' }).set(bearer(sa))).body.data;
     await entry([{ articleId: a.id, quantity: 4, unitPrice: 25 }], `${year}-03-10T10:00:00Z`);
     await entry([{ articleId: a.id, quantity: 1 }], `${year}-05-10T10:00:00Z`); // sans prix : signalée
-    expect((await request(app).put('/api/budget-envelopes').set(bearer(gesmat)).send({ year, budget: 'EXPLOITATION', amount: 1000, note: 'Dotation de test' })).status).toBe(200);
+    // Montant propre à cette exécution : la base de test est conservée d'une exécution à l'autre
+    const amount = 1000 + Math.floor(Math.random() * 100_000);
+    expect((await request(app).put('/api/budget-envelopes').set(bearer(gesmat)).send({ year, budget: 'EXPLOITATION', amount, note: 'Dotation de test' })).status).toBe(200);
     const r = (await request(app).get('/api/budget-envelopes').query({ year, budget: 'EXPLOITATION' }).set(bearer(sa))).body.data;
-    expect(r.envelope.amount).toBe(1000);
+    expect(r.envelope.amount).toBe(amount);
     expect(r.spent).toBe(before.spent + 100);
-    expect(r.remaining).toBe(1000 - r.spent);
+    expect(r.remaining).toBe(amount - r.spent);
     expect(r.unpricedLines).toBeGreaterThanOrEqual(1);
     expect(r.byMonth[2]).toBeGreaterThanOrEqual(100);
     // L'Administrateur consulte mais ne fixe pas la dotation

@@ -21,7 +21,11 @@ function Read-DotEnv([string]$Path) {
   return $vars
 }
 
-$running = @(docker compose ps --status running --services)
+# Docker absent ou arrêté (installation XAMPP) : mode local, sans erreur
+$running = @()
+if (Get-Command docker -ErrorAction SilentlyContinue) {
+  try { $running = @(docker compose ps --status running --services 2>$null) } catch { $running = @() }
+}
 if ($running -contains 'db') {
   $script:DbMode = 'docker'
   $rootEnv = Read-DotEnv '.env'

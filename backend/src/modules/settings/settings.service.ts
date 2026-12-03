@@ -19,6 +19,10 @@ export const SETTING_DEFAULTS = {
   'app.timezone': 'Africa/Kinshasa',
   /** Dernier exercice clos (0 : aucun) ; géré à part, par le Super Administrateur */
   'stock.closedThroughYear': 0,
+  /** Sauvegarde automatique quotidienne (base + pièces justificatives) ; gérée à part */
+  'backup.enabled': true as boolean,
+  'backup.time': '02:30' as string,
+  'backup.retentionDays': 30 as number,
 } as const;
 
 export type SettingKey = keyof typeof SETTING_DEFAULTS;

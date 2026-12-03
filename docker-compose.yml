@@ -62,6 +62,7 @@ services:
       SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-30}
       LOGIN_RATE_LIMIT: ${LOGIN_RATE_LIMIT:-20}
       UPLOAD_DIR: uploads
+      BACKUP_DIR: backups
       UPLOAD_MAX_SIZE_MB: ${UPLOAD_MAX_SIZE_MB:-5}
       MAIL_TRANSPORT: ${MAIL_TRANSPORT:-smtp}
       JOBS_ENABLED: "true"
@@ -75,6 +76,8 @@ services:
       - "4000"
     volumes:
       - uploads:/app/uploads
+      # Sauvegardes automatiques (Administration > Sauvegardes) : dossier de l'hôte
+      - ${BACKUP_HOST_DIR:-./backups}:/app/backups
 
   frontend:
     build: ./frontend

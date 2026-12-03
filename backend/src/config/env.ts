@@ -22,6 +22,10 @@ const envSchema = z.object({
   SESSION_IDLE_MINUTES: z.coerce.number().int().positive().default(30),
   UPLOAD_DIR: z.string().default('uploads'),
   UPLOAD_MAX_SIZE_MB: z.coerce.number().positive().default(5),
+  /** Dossier des sauvegardes automatiques (relatif au dossier de l'API) */
+  BACKUP_DIR: z.string().default('../backups'),
+  /** Outil de sauvegarde MariaDB ; détecté automatiquement (XAMPP, mariadb-dump, mysqldump) si absent */
+  MYSQLDUMP_PATH: z.string().optional(),
   /** Clé de chiffrement des secrets stockés en base (mot de passe SMTP). Dérivée de JWT_REFRESH_SECRET si absente. */
   SETTINGS_ENCRYPTION_KEY: z.string().min(32, 'SETTINGS_ENCRYPTION_KEY doit contenir au moins 32 caractères').optional(),
   /** smtp = envoi réel ; json = aucun envoi, message conservé (tests, démonstration) */

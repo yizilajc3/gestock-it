@@ -4,6 +4,7 @@ import { prisma } from '../config/prisma';
 import { checkHighConsumption, checkLicenseExpiry, checkStockAlerts } from '../modules/alerts/alerts.service';
 import { generatePeriodicReport } from '../modules/alerts/report.service';
 import { getSetting } from '../modules/settings/settings.service';
+import { runScheduledBackupIfDue } from '../modules/backups/backups.service';
 
 /**
  * Tâches planifiées (node-cron), une par règle d'alerte, selon son expression cron
@@ -11,6 +12,7 @@ import { getSetting } from '../modules/settings/settings.service';
  */
 const tasks = new Map<AlertType, ScheduledTask>();
 const running = new Set<AlertType>();
+let backupTask: ScheduledTask | null = null;
 
 export const JOBS: Record<AlertType, () => Promise<unknown>> = {
   STOCK_FAIBLE: () => checkStockAlerts(),
@@ -50,10 +52,16 @@ export async function reloadScheduler() {
     }
     tasks.set(rule.type, cron.schedule(rule.cronSchedule, () => void runJob(rule.type).catch(() => undefined), { timezone, name: `gestock-${rule.type}` }));
   }
+  // Sauvegarde quotidienne : vérifiée toutes les 10 minutes (rattrapage si le serveur était éteint)
+  backupTask?.stop();
+  backupTask = cron.schedule('*/10 * * * *', () => void runScheduledBackupIfDue().catch((e) => console.error('[SAUVEGARDE] Échec', e)), { timezone, name: 'gestock-backup' });
+  setTimeout(() => void runScheduledBackupIfDue().catch((e) => console.error('[SAUVEGARDE] Échec', e)), 60_000).unref();
   console.log(`[TÂCHES] ${tasks.size} tâche(s) planifiée(s) : ${[...tasks.keys()].join(', ') || 'aucune'}`);
 }
 
 export function stopScheduler() {
   tasks.forEach((t) => void t.stop());
+  void backupTask?.stop();
+  backupTask = null;
   tasks.clear();
 }

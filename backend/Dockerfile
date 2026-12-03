@@ -15,8 +15,8 @@ FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production \
     NPM_CONFIG_UPDATE_NOTIFIER=false
-# openssl : moteur Prisma ; tzdata : heure locale dans les journaux
-RUN apk add --no-cache openssl tzdata && addgroup -S app && adduser -S app -G app
+# openssl : moteur Prisma ; tzdata : heure locale dans les journaux ; mariadb-client : sauvegardes automatiques
+RUN apk add --no-cache openssl tzdata mariadb-client && addgroup -S app && adduser -S app -G app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/prisma ./prisma
@@ -24,7 +24,7 @@ COPY --from=build /app/prisma ./prisma
 COPY --from=build /app/src ./src
 COPY package.json tsconfig.json docker-entrypoint.sh ./
 RUN sed -i 's/\r$//' docker-entrypoint.sh && chmod +x docker-entrypoint.sh \
-  && mkdir -p uploads && chown -R app:app /app
+  && mkdir -p uploads backups && chown -R app:app /app
 USER app
 EXPOSE 4000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \

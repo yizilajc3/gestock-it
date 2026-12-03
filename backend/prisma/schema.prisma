@@ -232,6 +232,7 @@ model User {
   createdPurchaseOrders PurchaseOrder[]       @relation("PurchaseOrderCreatedBy")
   closedPurchaseOrders  PurchaseOrder[]       @relation("PurchaseOrderClosedBy")
   passwordResets        PasswordResetToken[]
+  backupRuns            BackupRun[]           @relation("BackupRunUser")
 
   @@index([roleId])
   @@index([status])
@@ -1155,4 +1156,36 @@ model AuditLogTruncateGuard {
 
   @@index([auditLogId])
   @@map("audit_logs_truncate_guard")
+}
+
+enum BackupStatus {
+  EN_COURS
+  REUSSIE
+  ECHEC
+}
+
+enum BackupTrigger {
+  AUTOMATIQUE
+  MANUELLE
+}
+
+/// Historique des sauvegardes (base + pièces justificatives), automatiques ou manuelles
+model BackupRun {
+  id            String        @id @default(uuid()) @db.Char(36)
+  trigger       BackupTrigger
+  status        BackupStatus  @default(EN_COURS)
+  startedAt     DateTime      @default(now()) @map("started_at") @db.DateTime(3)
+  finishedAt    DateTime?     @map("finished_at") @db.DateTime(3)
+  /// Nom du fichier SQL (dans le dossier de sauvegarde du serveur)
+  fileName      String?       @map("file_name") @db.VarChar(200)
+  sizeBytes     BigInt?       @map("size_bytes")
+  uploadsFile   String?       @map("uploads_file") @db.VarChar(200)
+  sha256        String?       @db.Char(64)
+  message       String?       @db.Text
+  triggeredById String?       @map("triggered_by_id") @db.Char(36)
+
+  triggeredBy User? @relation("BackupRunUser", fields: [triggeredById], references: [id], onDelete: SetNull, onUpdate: Restrict)
+
+  @@index([startedAt])
+  @@map("backup_runs")
 }

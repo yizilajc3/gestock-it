@@ -38,6 +38,17 @@ Une nouvelle route ajoutée sans contrôle de permission fait donc échouer la s
 
 ## 4. Sauvegarde et restauration
 
+### Sauvegardes automatiques (dans l'application)
+
+L'API fait elle-même une sauvegarde chaque jour (**Administration > Paramètres > Sauvegardes**, Super Administrateur) :
+
+- heure et durée de conservation réglables (02:30 et 30 jours par défaut) ; si le serveur était éteint à l'heure prévue, la sauvegarde est faite dès son redémarrage (une tentative par jour) ;
+- mêmes fichiers que les scripts ci-dessous (`gestock_AAAAMMJJ_HHMMSS.sql`, pièces justificatives, `.sha256`), dans le dossier `BACKUP_DIR` (par défaut `backups/` à la racine du projet ; `./backups` de l'hôte en Docker, variable `BACKUP_HOST_DIR`) ;
+- bouton « Sauvegarder maintenant », historique des 30 dernières, alerte si aucune sauvegarde réussie depuis 48 h ; un échec est notifié aux administrateurs et tracé dans le journal d'audit ;
+- outil d'export : `MYSQLDUMP_PATH` si défini, sinon `C:\xampp\mysql\bin\mysqldump.exe`, sinon `mariadb-dump` (installé dans l'image Docker). Le compte de `DATABASE_URL` doit pouvoir lire les triggers et les fonctions.
+
+Les fichiers ne sont jamais téléchargeables depuis l'application (ils contiennent les empreintes des mots de passe) : copiez le dossier hors du serveur et vérifiez-les avec `restore --verify` ci-dessous. Les scripts restent utiles pour une sauvegarde ponctuelle ou une restauration.
+
 Les scripts sont dans `scripts/`, en version Bash (Linux, Git Bash) et PowerShell (Windows).
 Ils détectent le mode automatiquement :
 

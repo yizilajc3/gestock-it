@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Package, Tags, Award, Ruler, Truck, Warehouse,
+  LayoutDashboard, DatabaseBackup, Package, Tags, Award, Ruler, Truck, Warehouse,
   ArrowDownToLine, ArrowUpFromLine, History, FileInput, FileOutput, SlidersHorizontal,
   Building2, Landmark, Boxes, Network, Users,
   ClipboardList, TrendingUp, PieChart, BarChart3, FileClock, CalendarRange,
@@ -119,6 +119,7 @@ export const navigation: NavSection[] = [
       { label: 'Utilisateurs', path: '/admin/utilisateurs', icon: UserCog, phase: 3, permission: 'users.view', description: 'Comptes utilisateurs.' },
       { label: 'Rôles et permissions', path: '/admin/roles', icon: ShieldCheck, phase: 3, permission: 'users.view', description: 'Rôles et matrice des permissions.' },
       { label: 'Paramètres généraux', path: '/admin/parametres', icon: Settings, phase: 11, permission: 'settings.manage', description: 'Seuils, notifications, application.' },
+      { label: 'Sauvegardes', path: '/admin/sauvegardes', icon: DatabaseBackup, phase: 21, permission: 'settings.manage', description: 'Sauvegarde quotidienne de la base et historique.' },
       { label: 'Configuration email', path: '/admin/email', icon: Mail, phase: 11, permission: 'email.manage', description: 'Serveur SMTP et destinataires.' },
     ],
   },
@@ -191,7 +192,7 @@ export const TAB_GROUPS = {
   },
   parametres: {
     label: 'Paramètres', icon: Settings,
-    tabs: [{ path: '/admin/parametres', label: 'Paramètres généraux' }, { path: '/admin/email', label: 'Configuration email' }],
+    tabs: [{ path: '/admin/parametres', label: 'Paramètres généraux' }, { path: '/admin/email', label: 'Configuration email' }, { path: '/admin/sauvegardes', label: 'Sauvegardes' }],
   },
 } satisfies Record<string, TabGroup>;
 

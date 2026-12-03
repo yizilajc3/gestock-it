@@ -43,6 +43,7 @@ import { PurchaseOrdersPage } from '@/pages/purchases/PurchaseOrdersPage';
 import { PurchaseOrderDetailPage } from '@/pages/purchases/PurchaseOrderDetailPage';
 import { ReplenishmentPage } from '@/pages/purchases/ReplenishmentPage';
 import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/auth/PasswordResetPages';
+import { BackupsPage } from '@/pages/admin/BackupsPage';
 
 /** Écrans déjà livrés ; les autres modules du menu affichent une page d'attente. */
 const IMPLEMENTED: Record<string, ReactElement> = {
@@ -80,6 +81,7 @@ const IMPLEMENTED: Record<string, ReactElement> = {
   '/audit/connexions': <AuditPage key="connexions" view="connexions" />,
   '/audit/modifications': <AuditPage key="modifications" view="modifications" />,
   '/admin/email': <EmailSettingsPage />,
+  '/admin/sauvegardes': <BackupsPage />,
   '/rapports/top-articles': <ConsumptionPage key="articles" focus="articles" />,
   '/rapports/consommation-departements': <ConsumptionPage key="departments" focus="departments" />,
   '/rapports/consommation-services': <ConsumptionPage key="services" focus="services" />,
