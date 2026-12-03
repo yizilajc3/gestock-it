@@ -118,6 +118,21 @@ describe('Transferts entre emplacements', () => {
     expect(list.body.data.map((x: { id: string }) => x.id)).toEqual([t.id]);
   });
 
+  it('produit le bon de transfert en PDF', async () => {
+    const a = await articleAt(4, magA.id);
+    const t = (await post(gesmat, 'transfers', { fromLocationId: magA.id, toLocationId: magB.id, reason: 'Bon PDF', lines: [{ articleId: a.id, quantity: 2 }] })).body.data;
+    const res = await request(app).get(`/api/transfers/${t.id}/pdf`).set(bearer(admin)).buffer(true).parse((r, cb) => {
+      const chunks: Buffer[] = [];
+      r.on('data', (c: Buffer) => chunks.push(c));
+      r.on('end', () => cb(null, Buffer.concat(chunks)));
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toBe('application/pdf');
+    expect(res.headers['content-disposition']).toContain(`${t.number}.pdf`);
+    expect((res.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
+    expect((await request(app).get(`/api/transfers/${t.id}/pdf`)).status).toBe(401);
+  });
+
   it("refuse un transfert supérieur au stock d'origine, vers le même emplacement, ou sans permission", async () => {
     const a = await articleAt(2, magA.id);
     const short = await post(gesmat, 'transfers', { fromLocationId: magA.id, toLocationId: magB.id, lines: [{ articleId: a.id, quantity: 3 }] });

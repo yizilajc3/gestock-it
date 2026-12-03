@@ -87,6 +87,7 @@ API : `GET/POST /api/adjustments`, `GET /api/adjustments/:id`, `/pdf`, `/cancel`
   deux emplacements calculées par la base, audit par article. Un transfert n'est ni modifié ni
   supprimé ; son annulation renvoie le stock à l'origine, et elle est refusée si la destination
   en a déjà utilisé une partie.
+  Bon PDF : `GET /api/transfers/:id/pdf` (permission `vouchers.view`), mention ANNULÉ si annulé.
 - Un emplacement qui contient du stock, ou l'emplacement par défaut, ne peut être ni désactivé
   ni supprimé : transférez d'abord son stock. L'emplacement par défaut se change dans
   Référentiels › Emplacements (« Définir par défaut »).

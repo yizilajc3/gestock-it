@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Ban, Loader2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Ban, FileDown, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Can } from '@/components/auth/RouteGuards';
 import { PageHeader } from '@/components/PageHeader';
@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { BUDGET_INFO } from '@/lib/budget';
 import { api, getErrorCode, getErrorMessage } from '@/lib/api';
+import { openProtectedFile } from '@/lib/files';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { fmtDateTime } from '@/types/movements';
 import type { Transfer } from '@/types/transfers';
@@ -72,11 +73,18 @@ export function TransferDetailPage() {
       <PageHeader
         title={`Transfert ${t.number}`}
         description={`${BUDGET_INFO[t.budget].label} · ${fmtDateTime(t.transferDate)} · enregistré par ${t.createdBy.firstName} ${t.createdBy.lastName}`}
-        actions={t.status === 'VALIDE' && (
-          <Can permission="movements.cancel">
-            <Button variant="outline" className="text-destructive" onClick={() => setCancelOpen(true)}><Ban /> Annuler le transfert</Button>
-          </Can>
-        )}
+        actions={
+          <>
+            <Can permission="vouchers.view">
+              <Button variant="outline" onClick={() => void openProtectedFile(`/transfers/${t.id}/pdf`)}><FileDown /> Bon PDF</Button>
+            </Can>
+            {t.status === 'VALIDE' && (
+              <Can permission="movements.cancel">
+                <Button variant="outline" className="text-destructive" onClick={() => setCancelOpen(true)}><Ban /> Annuler le transfert</Button>
+              </Can>
+            )}
+          </>
+        }
       />
 
       {t.status === 'ANNULE' && (
