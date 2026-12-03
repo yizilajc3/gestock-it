@@ -133,7 +133,7 @@ export function MovementDetailPage() {
             )}
             {m.type === 'SORTIE' && m.beneficiary && (
               <>
-                <Info label="Bénéficiaire">{`${fullName(m.beneficiary)} · ${m.beneficiary.matricule}`}</Info>
+                <Info label="Bénéficiaire">{fullName(m.beneficiary)}</Info>
                 <Info label="Fonction">{m.beneficiary.jobTitle}</Info>
                 <Info label="Département">{m.department?.name ?? '—'}</Info>
                 <Info label="Unité / Service">{`${m.unit?.name ?? ''} / ${m.service?.name ?? ''}`}</Info>

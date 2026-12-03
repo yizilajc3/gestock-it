@@ -76,18 +76,18 @@ describe('Import en masse', () => {
   });
 
   it('importe des bénéficiaires depuis le département, l’unité et le service', async () => {
-    const headers = ['Matricule *', 'Nom *', 'Prénom *', 'Fonction', 'Département *', 'Unité *', 'Service *'];
+    const headers = ['Nom *', 'Prénom *', 'Fonction', 'Département *', 'Unité *', 'Service *'];
     const file = await workbook(headers, [
-      [`IM1${fx.s}`, 'mbuyi', 'paul', 'Comptable', fx.dep.name, fx.unit.name, fx.service.name],
-      [`IM2${fx.s}`, 'tshala', 'anne', '', fx.dep.name.toUpperCase(), fx.unit.name, fx.service.name],
+      [`mbuyi${fx.s}`, 'paul', 'Comptable', fx.dep.name, fx.unit.name, fx.service.name],
+      [`tshala${fx.s}`, 'anne', '', fx.dep.name.toUpperCase(), fx.unit.name, fx.service.name],
     ]);
-    const wrong = await send('beneficiaries', await workbook(headers, [[`IM3${fx.s}`, 'a', 'b', '', fx.dep.name, 'Unité inconnue', fx.service.name]]), true);
+    const wrong = await send('beneficiaries', await workbook(headers, [[`a${fx.s}`, 'b', '', fx.dep.name, 'Unité inconnue', fx.service.name]]), true);
     expect(wrong.body.data.rows[0].errors.join()).toMatch(/introuvable ou inactif dans l'unité « Unité inconnue »/);
     const res = await send('beneficiaries', file, false);
     expect(res.status).toBe(201);
     expect(res.body.data.created).toBe(2);
-    const b = await prisma.beneficiary.findUniqueOrThrow({ where: { matricule: `IM1${fx.s}` } });
-    expect(b).toMatchObject({ lastName: 'MBUYI', firstName: 'Paul', serviceId: fx.service.id, unitId: fx.unit.id, departmentId: fx.dep.id });
+    const b = await prisma.beneficiary.findFirstOrThrow({ where: { lastName: `MBUYI${fx.s}`, serviceId: fx.service.id } });
+    expect(b).toMatchObject({ firstName: 'Paul', serviceId: fx.service.id, unitId: fx.unit.id, departmentId: fx.dep.id });
     expect((await send('beneficiaries', file, true)).body.data.invalid).toBe(2);
   });
 

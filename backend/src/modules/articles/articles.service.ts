@@ -139,7 +139,7 @@ export async function get(id: string) {
         select: {
           id: true, number: true, type: true, status: true, movementDate: true, reason: true,
           supplier: { select: { name: true } },
-          beneficiary: { select: { lastName: true, firstName: true, matricule: true } },
+          beneficiary: { select: { lastName: true, firstName: true } },
           service: { select: { name: true } },
           department: { select: { name: true } },
           location: true,

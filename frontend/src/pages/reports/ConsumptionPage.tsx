@@ -24,7 +24,7 @@ interface ConsumptionData {
   topArticles: { byQuantity: TopArticle[]; byMovements: TopArticle[] };
   topConsumables: TopArticle[];
   byOrg: Record<OrgLevel, OrgRow[]>;
-  topBeneficiaries: { id: string; matricule: string; name: string; service: string; quantity: number; movements: number; articles: number }[];
+  topBeneficiaries: { id: string; name: string; service: string; quantity: number; movements: number; articles: number }[];
   evolution15d: { date: string; quantity: number; movements: number }[];
   rising: {
     params: { periodDays: number; increasePercent: number; minQuantity: number };
@@ -261,7 +261,7 @@ export function ConsumptionPage({ focus = 'articles' }: { focus?: ConsumptionFoc
                   {data.topBeneficiaries.map((b, i) => (
                     <TableRow key={b.id}>
                       <TableCell className="pl-4 text-muted-foreground tabular-nums">{i + 1}</TableCell>
-                      <TableCell><div className="font-medium">{b.name}</div><div className="font-mono text-xs text-muted-foreground">{b.matricule}</div></TableCell>
+                      <TableCell><div className="font-medium">{b.name}</div></TableCell>
                       <TableCell className="text-sm text-muted-foreground">{b.service}</TableCell>
                       <TableCell className="text-right font-semibold tabular-nums">{b.quantity}</TableCell>
                       <TableCell className="text-right tabular-nums">{b.movements}</TableCell>

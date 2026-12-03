@@ -21,8 +21,8 @@ interface ExitsSituation {
   byArticle: { articleId: string; designation: string; category: string; unit: string; quantity: number; vouchers: number; beneficiaries: number }[];
   byDepartment: OrgRow[];
   byService: OrgRow[];
-  byBeneficiary: { beneficiaryId: string; matricule: string; name: string; service: string; quantity: number; vouchers: number; articles: number }[];
-  lines: { movementId: string; number: string; date: string; beneficiary: string; matricule: string; department: string; service: string; articleId: string; designation: string; unit: string; quantity: number; reason: string }[];
+  byBeneficiary: { beneficiaryId: string; name: string; service: string; quantity: number; vouchers: number; articles: number }[];
+  lines: { movementId: string; number: string; date: string; beneficiary: string; department: string; service: string; articleId: string; designation: string; unit: string; quantity: number; reason: string }[];
   truncated: boolean;
 }
 
@@ -184,7 +184,7 @@ export function ExitsSituationPage() {
                     <TableCell className="pr-4 text-right tabular-nums">{r.beneficiaries}</TableCell>
                   </TableRow>
                 ))}
-                {!data.byArticle.length && <Empty colSpan={6} />}
+                {!data.byArticle.length && <Empty colSpan={5} />}
               </TableBody>
               {t && data.byArticle.length > 0 && (
                 <TableFooter>
@@ -205,7 +205,7 @@ export function ExitsSituationPage() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
-                  <TableHead className="pl-4">Matricule</TableHead><TableHead>Bénéficiaire</TableHead><TableHead>Service</TableHead>
+                  <TableHead className="pl-4">Bénéficiaire</TableHead><TableHead>Service</TableHead>
                   <TableHead className="text-right">Quantité reçue</TableHead><TableHead className="text-right">Bons</TableHead>
                   <TableHead className="pr-4 text-right">Articles différents</TableHead>
                 </TableRow>
@@ -213,15 +213,14 @@ export function ExitsSituationPage() {
               <TableBody>
                 {data.byBeneficiary.map((r) => (
                   <TableRow key={r.beneficiaryId}>
-                    <TableCell className="pl-4 font-mono text-xs">{r.matricule}</TableCell>
-                    <TableCell className="font-medium">{r.name}</TableCell>
+                    <TableCell className="pl-4 font-medium">{r.name}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{r.service}</TableCell>
                     <TableCell className="text-right tabular-nums">{fmtInt(r.quantity)}</TableCell>
                     <TableCell className="text-right tabular-nums">{r.vouchers}</TableCell>
                     <TableCell className="pr-4 text-right tabular-nums">{r.articles}</TableCell>
                   </TableRow>
                 ))}
-                {!data.byBeneficiary.length && <Empty colSpan={6} />}
+                {!data.byBeneficiary.length && <Empty colSpan={5} />}
               </TableBody>
             </Table>
           ) : data ? (
@@ -238,7 +237,7 @@ export function ExitsSituationPage() {
                   <TableRow key={`${l.movementId}-${l.articleId}-${i}`}>
                     <TableCell className="pl-4 text-sm whitespace-nowrap">{frDateTime(l.date)}</TableCell>
                     <TableCell className="font-mono text-xs"><Link to={`/mouvements/${l.movementId}`} className="hover:underline">{l.number}</Link></TableCell>
-                    <TableCell className="text-sm">{l.beneficiary}{l.matricule && <span className="text-xs text-muted-foreground"> ({l.matricule})</span>}</TableCell>
+                    <TableCell className="text-sm">{l.beneficiary}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{l.service}</TableCell>
                     <TableCell>{l.designation}</TableCell>
                     <TableCell className="text-right text-destructive tabular-nums">−{fmtInt(l.quantity)} <span className="text-xs text-muted-foreground">{l.unit}</span></TableCell>

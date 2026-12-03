@@ -9,7 +9,6 @@ import { fullName, type OrgRef } from '@/types/organization';
 
 export interface BeneficiaryLookup {
   id: string;
-  matricule: string;
   lastName: string;
   middleName: string | null;
   firstName: string;
@@ -25,7 +24,7 @@ interface Props {
   invalid?: boolean;
 }
 
-/** Recherche d'un bénéficiaire actif (matricule, nom, postnom, prénom) avec son rattachement. */
+/** Recherche d'un bénéficiaire actif (nom, postnom, prénom) avec son rattachement. */
 export function BeneficiaryPicker({ value, onChange, invalid }: Props) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<BeneficiaryLookup[]>([]);
@@ -58,7 +57,7 @@ export function BeneficiaryPicker({ value, onChange, invalid }: Props) {
         <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><UserRound className="size-4.5" /></div>
         <div className="min-w-0 flex-1">
           <div className="font-medium">{fullName(value)}</div>
-          <div className="text-xs text-muted-foreground">Matricule {value.matricule}{value.jobTitle ? ` · ${value.jobTitle}` : ''}</div>
+          <div className="text-xs text-muted-foreground">{[value.jobTitle, value.service?.name].filter(Boolean).join(' · ') || '—'}</div>
         </div>
         <Button type="button" variant="ghost" size="icon-sm" onClick={() => { onChange(null); setTimeout(() => inputRef.current?.focus()); }} aria-label="Changer de bénéficiaire">
           <X />
@@ -88,7 +87,7 @@ export function BeneficiaryPicker({ value, onChange, invalid }: Props) {
           else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((i) => (i - 1 + results.length) % results.length); }
           else if (e.key === 'Enter') { e.preventDefault(); choose(results[active]); }
         }}
-        placeholder="Matricule, nom, postnom ou prénom..."
+        placeholder="Nom, postnom ou prénom..."
         aria-label="Rechercher un bénéficiaire"
         aria-invalid={invalid}
         className="h-10 pl-8"
@@ -109,7 +108,7 @@ export function BeneficiaryPicker({ value, onChange, invalid }: Props) {
                     onMouseEnter={() => setActive(i)}
                     className={cn('w-full px-3 py-2 text-left', i === active && 'bg-accent')}
                   >
-                    <div className="text-sm font-medium">{fullName(b)} <span className="font-mono text-xs font-normal text-muted-foreground">{b.matricule}</span></div>
+                    <div className="text-sm font-medium">{fullName(b)}</div>
                     <div className="truncate text-xs text-muted-foreground">{b.service.name} · {b.unit.name} · {b.department.name}</div>
                   </button>
                 </li>

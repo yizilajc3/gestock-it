@@ -15,7 +15,7 @@ export async function createContext(prisma: PrismaClient) {
   const service = await prisma.service.create({ data: { name: `Service ${s}`, unitId: unit.id } });
   const beneficiary = await prisma.beneficiary.create({
     data: {
-      matricule: `M-${s}`, lastName: 'NOM', firstName: 'Prénom',
+      lastName: `NOM ${s}`, firstName: 'Prénom',
       departmentId: department.id, unitId: unit.id, serviceId: service.id,
     },
   });

@@ -34,7 +34,6 @@ const org = {
 };
 
 export const createBeneficiarySchema = z.object({
-  matricule: z.string().trim().toUpperCase().min(1, 'Le matricule est requis').max(50, 'Matricule trop long'),
   lastName: upperName('Nom'),
   middleName: optionalText(100, 'Le postnom').transform((v) => v?.toUpperCase() ?? null),
   firstName: capitalized('Prénom'),
@@ -52,7 +51,7 @@ export const listBeneficiariesQuery = paginationSchema.extend({
   departmentId: optionalUuid,
   unitId: optionalUuid,
   serviceId: optionalUuid,
-  sort: z.enum(['lastName', 'matricule', 'createdAt']).default('lastName'),
+  sort: z.enum(['lastName', 'createdAt']).default('lastName'),
   order: z.enum(['asc', 'desc']).default('asc'),
 });
 

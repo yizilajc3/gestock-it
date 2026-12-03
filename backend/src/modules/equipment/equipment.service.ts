@@ -63,8 +63,8 @@ const include = {
   article: { select: { id: true, designation: true, budget: true, unitOfMeasure: { select: { abbreviation: true } }, category: { select: { name: true } } } },
   exitMovement: { select: { id: true, number: true, movementDate: true } },
   returnMovement: { select: { id: true, number: true, movementDate: true } },
-  beneficiary: { select: { id: true, matricule: true, lastName: true, middleName: true, firstName: true } },
-  responsible: { select: { id: true, matricule: true, lastName: true, firstName: true } },
+  beneficiary: { select: { id: true, lastName: true, middleName: true, firstName: true } },
+  responsible: { select: { id: true, lastName: true, firstName: true } },
   department: { select: { id: true, name: true } },
   unit: { select: { id: true, name: true } },
   service: { select: { id: true, name: true } },
@@ -76,14 +76,14 @@ type Row = Prisma.EquipmentAssignmentGetPayload<{ include: typeof include }>;
 
 /** Destinataire en clair. */
 export function targetLabel(a: Pick<Row, 'target' | 'beneficiary' | 'department' | 'service' | 'location'>) {
-  if (a.target === 'AGENT' && a.beneficiary) return `${[a.beneficiary.lastName, a.beneficiary.middleName, a.beneficiary.firstName].filter(Boolean).join(' ')} (${a.beneficiary.matricule})`;
+  if (a.target === 'AGENT' && a.beneficiary) return `${[a.beneficiary.lastName, a.beneficiary.middleName, a.beneficiary.firstName].filter(Boolean).join(' ')}`;
   if (a.target === 'SERVICE') return orgName('Service', a.service?.name ?? '');
   if (a.target === 'LIEU') return `${a.location} (${a.service ? orgName('Service', a.service.name) : orgName('Département', a.department.name)})`;
   return orgName('Département', a.department.name);
 }
 const present = (a: Row) => ({
   ...a, targetLabel: targetLabel(a), nextId: a.next?.id ?? null, next: undefined,
-  responsibleLabel: a.responsible ? `${a.responsible.lastName} ${a.responsible.firstName} (${a.responsible.matricule})` : null,
+  responsibleLabel: a.responsible ? `${a.responsible.lastName} ${a.responsible.firstName}` : null,
 });
 
 /**
@@ -213,8 +213,7 @@ export async function listEquipment(q: z.infer<typeof listEquipmentQuery>) {
               { serialNumber: { contains: q.search } }, { inventoryNumber: { contains: q.search } }, { location: { contains: q.search } },
               { article: { designation: { contains: q.search } } },
               { beneficiary: { lastName: { contains: q.search } } }, { beneficiary: { firstName: { contains: q.search } } },
-              { responsible: { lastName: { contains: q.search } } },
-              { beneficiary: { matricule: { contains: q.search } } }, { exitMovement: { number: { contains: q.search } } },
+              { responsible: { lastName: { contains: q.search } } }, { exitMovement: { number: { contains: q.search } } },
             ],
           }]
         : []),

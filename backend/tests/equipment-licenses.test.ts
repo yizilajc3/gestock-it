@@ -21,7 +21,7 @@ beforeAll(async () => {
   dep2 = await post('departments', { name: `Département 2 ${fx.s}` });
   const unit2 = await post('units', { name: `Unité 2 ${fx.s}`, parentId: dep2.id });
   const serv2 = await post('services', { name: `Service 2 ${fx.s}`, parentId: unit2.id });
-  agent2 = await post('beneficiaries', { matricule: `M2${fx.s}`, lastName: 'MUTOMBO', firstName: 'Paul', departmentId: dep2.id, unitId: unit2.id, serviceId: serv2.id });
+  agent2 = await post('beneficiaries', { lastName: `MUTOMBO ${fx.s}`, firstName: 'Paul', departmentId: dep2.id, unitId: unit2.id, serviceId: serv2.id });
 });
 afterAll(() => prisma.$disconnect());
 

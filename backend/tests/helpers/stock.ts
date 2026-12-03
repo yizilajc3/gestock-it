@@ -20,7 +20,7 @@ export async function stockFixture(app: Express, saToken: string) {
   const unit = await post('units', { name: `Unité ${s}`, parentId: dep.id });
   const service = await post('services', { name: `Service ${s}`, parentId: unit.id });
   const beneficiary = await post('beneficiaries', {
-    matricule: `M${s}`, lastName: 'KALALA', firstName: 'Jean',
+    lastName: `KALALA ${s}`, firstName: 'Jean',
     departmentId: dep.id, unitId: unit.id, serviceId: service.id,
   });
   const article = (initialStock: number, designation = `Article ${uid()}`) =>

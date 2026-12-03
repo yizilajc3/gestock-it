@@ -162,7 +162,7 @@ export async function exitsSituation(q: ExitsSituationQuery) {
       movement: {
         select: {
           id: true, number: true, movementDate: true, reason: true, location: true,
-          beneficiary: { select: { id: true, matricule: true, lastName: true, middleName: true, firstName: true } },
+          beneficiary: { select: { id: true, lastName: true, middleName: true, firstName: true } },
           department: ref, service: ref,
         },
       },
@@ -175,7 +175,7 @@ export async function exitsSituation(q: ExitsSituationQuery) {
     return {
       movementId: m.id, number: m.number, date: m.movementDate, reason: m.reason ?? '',
       // Sortie vers un département, un service ou un lieu : pas d'agent, destinataire en clair
-      beneficiaryId: m.beneficiary?.id ?? '', matricule: m.beneficiary?.matricule ?? '', beneficiary: m.beneficiary ? fullName(m.beneficiary) : exitDestination(m),
+      beneficiaryId: m.beneficiary?.id ?? '', beneficiary: m.beneficiary ? fullName(m.beneficiary) : exitDestination(m),
       departmentId: m.department?.id ?? '', department: m.department?.name ?? '',
       serviceId: m.service?.id ?? '', service: m.service?.name ?? '',
       articleId: i.article.id, designation: i.article.designation,
@@ -203,7 +203,7 @@ export async function exitsSituation(q: ExitsSituationQuery) {
 
   const byBeneficiary = group(
     lines.filter((l) => l.beneficiaryId), (l) => l.beneficiaryId,
-    (l) => ({ beneficiaryId: l.beneficiaryId, matricule: l.matricule, name: l.beneficiary, service: l.service, quantity: 0, vouchers: new Set<string>(), articles: new Set<string>() }),
+    (l) => ({ beneficiaryId: l.beneficiaryId, name: l.beneficiary, service: l.service, quantity: 0, vouchers: new Set<string>(), articles: new Set<string>() }),
     (a, l) => { a.quantity += l.quantity; a.vouchers.add(l.movementId); a.articles.add(l.articleId); },
   )
     .map(({ vouchers, articles, ...a }) => ({ ...a, vouchers: vouchers.size, articles: articles.size }))
@@ -253,7 +253,7 @@ export async function articleCard(articleId: string, q: z.infer<typeof articleCa
         select: {
           id: true, number: true, type: true, movementDate: true, createdAt: true, reason: true, invoiceNumber: true,
           supplier: { select: { name: true } },
-          beneficiary: { select: { matricule: true, lastName: true, middleName: true, firstName: true } },
+          beneficiary: { select: { lastName: true, middleName: true, firstName: true } },
           service: { select: { name: true } }, department: { select: { name: true } }, location: true,
         },
       },
@@ -272,7 +272,7 @@ export async function articleCard(articleId: string, q: z.infer<typeof articleCa
     balance += delta(i);
     const party =
       m.type === 'ENTREE' ? (m.supplier ? [m.supplier.name, m.invoiceNumber && `facture ${m.invoiceNumber}`].filter(Boolean).join(', ') : `${RETURN_LABEL}${m.department ? ` - ${m.department.name}` : ''}`)
-      : m.type === 'SORTIE' && m.beneficiary ? `${fullName(m.beneficiary)} (${m.beneficiary.matricule})${m.service ? ` - ${m.service.name}` : ''}`
+      : m.type === 'SORTIE' && m.beneficiary ? `${fullName(m.beneficiary)}${m.service ? ` - ${m.service.name}` : ''}`
       : m.type === 'SORTIE' ? exitDestination(m)
       : m.reason ?? '';
     return {

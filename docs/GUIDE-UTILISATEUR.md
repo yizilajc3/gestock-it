@@ -32,7 +32,7 @@ Chaque graphique peut être affiché sous forme de tableau. Cliquer sur un indic
 ## 4. Préparer les données (Super Administrateur, puis GESMAT)
 
 1. **Organisation** : départements › unités › services. Chaque niveau dépend du précédent.
-2. **Bénéficiaires** : agents qui reçoivent du matériel (matricule, nom, rattachement).
+2. **Bénéficiaires** : agents qui reçoivent du matériel (nom, postnom, prénom et rattachement ; pas de matricule).
 3. **Référentiels** : catégories (nature par défaut : consommable ou durable), unités de mesure, marques, fournisseurs, emplacements.
 4. **Articles** :
    - La désignation identifie l'article : elle doit être unique dans son budget.

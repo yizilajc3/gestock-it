@@ -73,18 +73,18 @@ const ORGANIZATION = [
 ];
 
 const BENEFICIARIES = [
-  { matricule: 'MAT-0001', lastName: 'MBUYI', middleName: 'KALONJI', firstName: 'Patrick', jobTitle: 'Chef de service Paie', service: 'S-PAIE' },
-  { matricule: 'MAT-0002', lastName: 'KABONGO', middleName: 'TSHIMANGA', firstName: 'Grâce', jobTitle: 'Gestionnaire RH', service: 'S-CARR' },
-  { matricule: 'MAT-0003', lastName: 'MUKENDI', middleName: 'NGALULA', firstName: 'Sarah', jobTitle: 'Comptable', service: 'S-CG' },
-  { matricule: 'MAT-0004', lastName: 'ILUNGA', middleName: 'MWAMBA', firstName: 'Joseph', jobTitle: 'Trésorier', service: 'S-TRES' },
-  { matricule: 'MAT-0005', lastName: 'LUKUSA', middleName: 'BANZA', firstName: 'David', jobTitle: 'Ingénieur réseaux', service: 'S-RES' },
-  { matricule: 'MAT-0006', lastName: 'NSIMBA', middleName: 'MAKIESE', firstName: 'Christelle', jobTitle: 'Technicienne support', service: 'S-SUP' },
-  { matricule: 'MAT-0007', lastName: 'TSHIBANDA', middleName: 'KAZADI', firstName: 'Eric', jobTitle: 'Technicien support', service: 'S-SUP' },
-  { matricule: 'MAT-0008', lastName: 'KAPINGA', middleName: 'MUJINGA', firstName: 'Ruth', jobTitle: 'Développeuse', service: 'S-APP' },
-  { matricule: 'MAT-0009', lastName: 'MAKAMBO', middleName: 'LUZOLO', firstName: 'Jean', jobTitle: 'Agent approvisionnement', service: 'S-APPRO' },
-  { matricule: 'MAT-0010', lastName: 'BOLAMBA', middleName: 'ENGEMBE', firstName: 'Nadine', jobTitle: 'Chargée de clientèle', service: 'S-CLI' },
-  { matricule: 'MAT-0011', lastName: 'NGOY', middleName: 'KASONGO', firstName: 'Michel', jobTitle: 'Responsable marketing', service: 'S-MKT' },
-  { matricule: 'MAT-0012', lastName: 'KAYEMBE', middleName: 'MULUMBA', firstName: 'Esther', jobTitle: 'Assistante de direction', service: 'S-CG' },
+  { key: 1, lastName: 'MBUYI', middleName: 'KALONJI', firstName: 'Patrick', jobTitle: 'Chef de service Paie', service: 'S-PAIE' },
+  { key: 2, lastName: 'KABONGO', middleName: 'TSHIMANGA', firstName: 'Grâce', jobTitle: 'Gestionnaire RH', service: 'S-CARR' },
+  { key: 3, lastName: 'MUKENDI', middleName: 'NGALULA', firstName: 'Sarah', jobTitle: 'Comptable', service: 'S-CG' },
+  { key: 4, lastName: 'ILUNGA', middleName: 'MWAMBA', firstName: 'Joseph', jobTitle: 'Trésorier', service: 'S-TRES' },
+  { key: 5, lastName: 'LUKUSA', middleName: 'BANZA', firstName: 'David', jobTitle: 'Ingénieur réseaux', service: 'S-RES' },
+  { key: 6, lastName: 'NSIMBA', middleName: 'MAKIESE', firstName: 'Christelle', jobTitle: 'Technicienne support', service: 'S-SUP' },
+  { key: 7, lastName: 'TSHIBANDA', middleName: 'KAZADI', firstName: 'Eric', jobTitle: 'Technicien support', service: 'S-SUP' },
+  { key: 8, lastName: 'KAPINGA', middleName: 'MUJINGA', firstName: 'Ruth', jobTitle: 'Développeuse', service: 'S-APP' },
+  { key: 9, lastName: 'MAKAMBO', middleName: 'LUZOLO', firstName: 'Jean', jobTitle: 'Agent approvisionnement', service: 'S-APPRO' },
+  { key: 10, lastName: 'BOLAMBA', middleName: 'ENGEMBE', firstName: 'Nadine', jobTitle: 'Chargée de clientèle', service: 'S-CLI' },
+  { key: 11, lastName: 'NGOY', middleName: 'KASONGO', firstName: 'Michel', jobTitle: 'Responsable marketing', service: 'S-MKT' },
+  { key: 12, lastName: 'KAYEMBE', middleName: 'MULUMBA', firstName: 'Esther', jobTitle: 'Assistante de direction', service: 'S-CG' },
 ];
 
 const CATEGORIES: { code: string; name: string; nature: ArticleNature; description: string }[] = [
@@ -189,13 +189,14 @@ export async function seedDemo(prisma: PrismaClient, opts: { demoPassword: strin
 
   for (const b of BENEFICIARIES) {
     const org = serviceIds.get(b.service)!;
-    await prisma.beneficiary.upsert({
-      where: { matricule: b.matricule },
-      update: {},
-      create: {
-        matricule: b.matricule, lastName: b.lastName, middleName: b.middleName, firstName: b.firstName, jobTitle: b.jobTitle,
+    // Sans matricule : un agent est retrouvé par son nom complet et son service
+    const exists = await prisma.beneficiary.findFirst({ where: { lastName: b.lastName, middleName: b.middleName, firstName: b.firstName, serviceId: org.serviceId } });
+    if (exists) continue;
+    await prisma.beneficiary.create({
+      data: {
+        lastName: b.lastName, middleName: b.middleName, firstName: b.firstName, jobTitle: b.jobTitle,
         email: `${b.firstName.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')}.${b.lastName.toLowerCase()}@organisation.example`,
-        phone: `+243 81${b.matricule.slice(-4)} ${between(100, 999)}`,
+        phone: `+243 81${String(b.key).padStart(4, '0')} ${between(100, 999)}`,
         ...org,
       },
     });
@@ -379,7 +380,7 @@ async function seedMovements(prisma: PrismaClient, gesmat: User) {
   ], { reason: 'Inventaire mensuel : 3 classeurs endommagés (humidité) retirés du stock', observation: 'Constat signé par le chef de magasin' });
 
   // Situations d'alerte réalistes pour la démonstration
-  const support = beneficiaries.find((b) => b.matricule === 'MAT-0006')!;
+  const support = beneficiaries.find((b) => b.lastName === 'NSIMBA' && b.firstName === 'Christelle')!;
   const toner = await balance('ART-0002');
   if (toner > 0) {
     await createMovement('SORTIE', daysAgo(1, 10), [{ articleCode: 'ART-0002', quantity: toner }], {

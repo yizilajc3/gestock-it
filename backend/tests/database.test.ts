@@ -192,7 +192,7 @@ describe('Règles de données', () => {
     await expectRule(
       prisma.beneficiary.create({
         data: {
-          matricule: `M-INC-${Date.now()}`, lastName: 'X', firstName: 'Y',
+          lastName: `X${Date.now()}`, firstName: 'Y',
           departmentId: other.id, unitId: ctx.unit.id, serviceId: ctx.service.id,
         },
       }),

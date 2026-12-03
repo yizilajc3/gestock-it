@@ -26,7 +26,7 @@ export interface EquipmentAssignment {
   article: { id: string; designation: string; budget: Budget; unitOfMeasure: { abbreviation: string }; category: { name: string } };
   exitMovement: { id: string; number: string; movementDate: string };
   returnMovement: { id: string; number: string; movementDate: string } | null;
-  beneficiary: { id: string; matricule: string; lastName: string; middleName: string | null; firstName: string } | null;
+  beneficiary: { id: string; lastName: string; middleName: string | null; firstName: string } | null;
   department: Ref;
   unit: Ref | null;
   service: Ref | null;
@@ -54,7 +54,7 @@ export interface MovementEquipment {
   assignedAt: string;
   endedAt: string | null;
   article: { designation: string };
-  beneficiary: { matricule: string; lastName: string; firstName: string } | null;
+  beneficiary: { lastName: string; firstName: string } | null;
   department: { name: string };
   service: { name: string } | null;
 }
@@ -69,10 +69,10 @@ export function orgName(kind: 'Service' | 'Département', name: string) {
 
 /** Destinataire d'un équipement ou d'un bon de sortie en clair. */
 export function destinationLabel(m: {
-  beneficiary?: { matricule: string; lastName: string; middleName?: string | null; firstName: string } | null;
+  beneficiary?: { lastName: string; middleName?: string | null; firstName: string } | null;
   location?: string | null; service?: { name: string } | null; department?: { name: string } | null;
 }) {
-  if (m.beneficiary) return `${[m.beneficiary.lastName, m.beneficiary.middleName, m.beneficiary.firstName].filter(Boolean).join(' ')} (${m.beneficiary.matricule})`;
+  if (m.beneficiary) return `${[m.beneficiary.lastName, m.beneficiary.middleName, m.beneficiary.firstName].filter(Boolean).join(' ')}`;
   if (m.location) return `${m.location}${m.service ? ` · ${orgName('Service', m.service.name)}` : m.department ? ` · ${orgName('Département', m.department.name)}` : ''}`;
   if (m.service) return orgName('Service', m.service.name);
   return m.department ? orgName('Département', m.department.name) : '—';

@@ -129,7 +129,7 @@ describe('Structure organisationnelle', () => {
 
 describe('Bénéficiaires', () => {
   const benef = (chain: Awaited<ReturnType<typeof createChain>>, extra: object = {}) => ({
-    matricule: `mat-${uid()}`, lastName: 'mbuyi', middleName: 'kalonji', firstName: 'patrick', jobTitle: 'Comptable',
+    lastName: 'mbuyi', middleName: 'kalonji', firstName: 'patrick', jobTitle: 'Comptable',
     email: 'P.Mbuyi@Exemple.cd', phone: '+243 810 000 000',
     departmentId: chain.dep.id, unitId: chain.unit.id, serviceId: chain.service.id,
     ...extra,
@@ -143,7 +143,7 @@ describe('Bénéficiaires', () => {
       lastName: 'MBUYI', middleName: 'KALONJI', firstName: 'Patrick', email: 'p.mbuyi@exemple.cd',
       service: { id: chain.service.id }, department: { id: chain.dep.id },
     });
-    expect(res.body.data.matricule).toMatch(/^MAT-/);
+    expect(res.body.data).not.toHaveProperty('matricule');
   });
 
   it("l'Administrateur ne peut pas créer de bénéficiaire", async () => {
@@ -168,12 +168,16 @@ describe('Bénéficiaires', () => {
     expect(res.body.message).toMatch(/désactivé/);
   });
 
-  it('refuse un matricule déjà attribué et valide les champs', async () => {
+  it('refuse le même agent deux fois dans un service (sans casse ni accents) et valide les champs', async () => {
     const chain = await createChain();
-    const body = benef(chain);
+    const body = benef(chain, { firstName: 'Zoé' });
     expect((await request(app).post('/api/beneficiaries').set(bearer(gesmat)).send(body)).status).toBe(201);
-    const dup = await request(app).post('/api/beneficiaries').set(bearer(gesmat)).send({ ...body, matricule: body.matricule.toUpperCase() });
+    const dup = await request(app).post('/api/beneficiaries').set(bearer(gesmat)).send({ ...body, lastName: 'MBUYI', firstName: 'zoe' });
     expect(dup.status).toBe(409);
+    expect(dup.body.message).toMatch(/existe déjà dans le service/);
+    // Homonyme dans un autre service : accepté
+    const other = await createChain();
+    expect((await request(app).post('/api/beneficiaries').set(bearer(gesmat)).send(benef(other, { firstName: 'Zoé' }))).status).toBe(201);
     const invalid = await request(app).post('/api/beneficiaries').set(bearer(gesmat)).send({ ...benef(chain), email: 'pas-un-email', serviceId: 'x' });
     expect(invalid.status).toBe(400);
   });
@@ -202,13 +206,13 @@ describe('Bénéficiaires', () => {
     expect(list.status).toBe(200);
     expect(list.body.data.map((b: { id: string }) => b.id)).toEqual([created.id]);
 
-    const lookup = await request(app).get(`/api/beneficiaries/lookup?q=${created.matricule}`).set(bearer(gesmat));
+    const lookup = await request(app).get(`/api/beneficiaries/lookup?q=${encodeURIComponent('zéphyrin mbuyi')}`).set(bearer(gesmat));
     expect(lookup.status).toBe(200);
     expect(lookup.body.data[0]).toMatchObject({ id: created.id, unit: { id: chain.unit.id }, department: { id: chain.dep.id } });
 
     // Un bénéficiaire désactivé n'apparaît plus dans la recherche rapide
     await request(app).patch(`/api/beneficiaries/${created.id}/status`).set(bearer(gesmat)).send({ status: 'INACTIF' });
-    expect((await request(app).get(`/api/beneficiaries/lookup?q=${created.matricule}`).set(bearer(gesmat))).body.data).toHaveLength(0);
+    expect((await request(app).get(`/api/beneficiaries/lookup?q=${encodeURIComponent('zéphyrin mbuyi')}`).set(bearer(gesmat))).body.data.map((b: { id: string }) => b.id)).not.toContain(created.id);
   });
 
   it('supprime un bénéficiaire sans sortie', async () => {

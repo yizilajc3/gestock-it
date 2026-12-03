@@ -126,7 +126,7 @@ export function MovementsListPage({ type, vouchers, title, description }: Props)
           <SearchInput
             value={search}
             onChange={setSearch}
-            placeholder={type === 'SORTIE' ? 'N° de bon, bénéficiaire, matricule, motif, article...' : type === 'ENTREE' ? 'N° de bon, facture, fournisseur, article...' : 'N° de bon, motif, article...'}
+            placeholder={type === 'SORTIE' ? 'N° de bon, bénéficiaire, motif, article...' : type === 'ENTREE' ? 'N° de bon, facture, fournisseur, article...' : 'N° de bon, motif, article...'}
           />
           {showType && (
             <Select value={typeFilter} onValueChange={setTypeFilter}>

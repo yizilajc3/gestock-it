@@ -37,7 +37,6 @@ export const EMPTY_SELECTION: OrgSelection = { departmentId: '', unitId: '', ser
 
 export interface Beneficiary {
   id: string;
-  matricule: string;
   lastName: string;
   middleName: string | null;
   firstName: string;

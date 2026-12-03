@@ -186,16 +186,16 @@ export function previousPeriod(p: Period): Period {
 export async function topBeneficiaries(p: Period, limit = 10) {
   const rows = await prisma.$queryRaw<Record<string, unknown>[]>`
     WITH ${exitsCte(p)}
-    SELECT b.id, b.matricule, b.last_name, b.middle_name, b.first_name, s.name AS service,
+    SELECT b.id, b.last_name, b.middle_name, b.first_name, s.name AS service,
            SUM(e.quantity) AS quantity, count(DISTINCT e.movement_id) AS movements, count(DISTINCT e.article_id) AS articles
       FROM exits e
       JOIN beneficiaries b ON b.id = e.beneficiary_id
       JOIN services s ON s.id = b.service_id
-     GROUP BY b.id, b.matricule, b.last_name, b.middle_name, b.first_name, s.name
+     GROUP BY b.id, b.last_name, b.middle_name, b.first_name, s.name
      ORDER BY quantity DESC, movements DESC, b.last_name
      LIMIT ${limit}`;
   return rows.map((r) => ({
-    id: String(r.id), matricule: String(r.matricule),
+    id: String(r.id),
     name: [r.last_name, r.middle_name, r.first_name].filter(Boolean).join(' '),
     service: String(r.service), quantity: num(r.quantity), movements: num(r.movements), articles: num(r.articles),
   }));

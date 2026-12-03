@@ -21,7 +21,7 @@ const beneficiaryInclude = {
 type BeneficiaryFull = Prisma.BeneficiaryGetPayload<{ include: typeof beneficiaryInclude }>;
 
 const snapshot = (b: BeneficiaryFull) => ({
-  matricule: b.matricule, lastName: b.lastName, middleName: b.middleName, firstName: b.firstName,
+  lastName: b.lastName, middleName: b.middleName, firstName: b.firstName,
   jobTitle: b.jobTitle, email: b.email, phone: b.phone, status: b.status,
   department: b.department.name, unit: b.unit.name, service: b.service.name,
 });
@@ -54,11 +54,16 @@ async function assertHierarchy(ids: { departmentId: string; unitId: string; serv
   }
 }
 
-async function assertMatriculeFree(matricule: string, excludeId?: string) {
-  const existing = await prisma.beneficiary.findUnique({ where: { matricule } });
-  if (existing && existing.id !== excludeId) {
-    throw AppError.conflict(`Le matricule « ${matricule} » est déjà attribué à ${fullName(existing)}`);
-  }
+/**
+ * Pas de doublon : un même nom complet ne figure qu'une fois dans un service
+ * (comparaison sans casse ni accents, selon la collation de la base).
+ */
+async function assertNotDuplicate(b: { lastName: string; middleName?: string | null; firstName: string; serviceId: string }, excludeId?: string) {
+  const existing = await prisma.beneficiary.findFirst({
+    where: { lastName: b.lastName, middleName: b.middleName ?? null, firstName: b.firstName, serviceId: b.serviceId, id: excludeId ? { not: excludeId } : undefined },
+    include: { service: { select: { name: true } } },
+  });
+  if (existing) throw AppError.conflict(`L'agent ${fullName(existing)} existe déjà dans le service « ${existing.service.name} »`);
 }
 
 async function getFull(id: string) {
@@ -79,7 +84,6 @@ export async function list(q: z.infer<typeof listBeneficiariesQuery>) {
     // Chaque mot doit apparaître dans au moins un champ (« mbuyi patrick » fonctionne)
     AND: terms.map((t) => ({
       OR: [
-        { matricule: { contains: t } },
         { lastName: { contains: t } },
         { middleName: { contains: t } },
         { firstName: { contains: t } },
@@ -108,8 +112,7 @@ export async function lookup(q: string, limit: number) {
       status: 'ACTIF',
       AND: terms.map((t) => ({
         OR: [
-          { matricule: { contains: t } },
-          { lastName: { contains: t } },
+            { lastName: { contains: t } },
           { middleName: { contains: t } },
           { firstName: { contains: t } },
         ],
@@ -122,14 +125,14 @@ export async function lookup(q: string, limit: number) {
 }
 
 export async function create(input: z.infer<typeof createBeneficiarySchema>, actor: AuthUser, client: ClientInfo) {
-  await assertMatriculeFree(input.matricule);
   await assertHierarchy(input);
+  await assertNotDuplicate(input);
 
   return prisma.$transaction(async (tx) => {
     const b = await tx.beneficiary.create({ data: input, include: beneficiaryInclude });
     await writeAudit({
       actor, client, action: 'CREATION', category: 'ORGANISATION',
-      description: `Création du bénéficiaire ${b.matricule} - ${fullName(b)}`,
+      description: `Création du bénéficiaire ${fullName(b)}`,
       entityType: 'Beneficiary', entityId: b.id, newData: snapshot(b),
     }, tx);
     return b;
@@ -138,7 +141,6 @@ export async function create(input: z.infer<typeof createBeneficiarySchema>, act
 
 export async function update(id: string, input: z.infer<typeof updateBeneficiarySchema>, actor: AuthUser, client: ClientInfo) {
   const before = await getFull(id);
-  if (input.matricule && input.matricule !== before.matricule) await assertMatriculeFree(input.matricule, id);
 
   const orgChanged = ['departmentId', 'unitId', 'serviceId'].some((k) => k in input);
   if (orgChanged) {
@@ -148,6 +150,14 @@ export async function update(id: string, input: z.infer<typeof updateBeneficiary
       serviceId: input.serviceId ?? before.serviceId,
     });
   }
+  if (['lastName', 'middleName', 'firstName', 'serviceId'].some((k) => k in input)) {
+    await assertNotDuplicate({
+      lastName: input.lastName ?? before.lastName,
+      middleName: 'middleName' in input ? input.middleName : before.middleName,
+      firstName: input.firstName ?? before.firstName,
+      serviceId: input.serviceId ?? before.serviceId,
+    }, id);
+  }
 
   return prisma.$transaction(async (tx) => {
     const after = await tx.beneficiary.update({ where: { id }, data: input, include: beneficiaryInclude });
@@ -155,8 +165,8 @@ export async function update(id: string, input: z.infer<typeof updateBeneficiary
     await writeAudit({
       actor, client, action: 'MODIFICATION', category: 'ORGANISATION',
       description: movedService
-        ? `Mutation du bénéficiaire ${after.matricule} : ${before.service.name} → ${after.service.name}`
-        : `Modification du bénéficiaire ${after.matricule} - ${fullName(after)}`,
+        ? `Mutation du bénéficiaire ${fullName(after)} : ${before.service.name} → ${after.service.name}`
+        : `Modification du bénéficiaire ${fullName(after)}`,
       entityType: 'Beneficiary', entityId: id, oldData: snapshot(before), newData: snapshot(after),
     }, tx);
     return after;
@@ -167,14 +177,14 @@ export async function setStatus(id: string, status: RecordStatus, reason: string
   const before = await getFull(id);
   if (before.status === status) return before;
   if (status === 'ACTIF') await assertHierarchy(before); // rattachement encore actif ?
-  if (status === 'INACTIF') await assertNothingHeld({ beneficiaryId: id }, `${fullName(before)} (${before.matricule})`);
+  if (status === 'INACTIF') await assertNothingHeld({ beneficiaryId: id }, fullName(before));
 
   return prisma.$transaction(async (tx) => {
     const after = await tx.beneficiary.update({ where: { id }, data: { status }, include: beneficiaryInclude });
     await writeAudit({
       actor, client, reason, category: 'ORGANISATION',
       action: status === 'ACTIF' ? 'ACTIVATION' : 'DESACTIVATION',
-      description: `${status === 'ACTIF' ? 'Réactivation' : 'Désactivation'} du bénéficiaire ${after.matricule} - ${fullName(after)}`,
+      description: `${status === 'ACTIF' ? 'Réactivation' : 'Désactivation'} du bénéficiaire ${fullName(after)}`,
       entityType: 'Beneficiary', entityId: id, oldData: { status: before.status }, newData: { status },
     }, tx);
     return after;
@@ -193,7 +203,7 @@ export async function remove(id: string, actor: AuthUser, client: ClientInfo) {
     await tx.beneficiary.delete({ where: { id } });
     await writeAudit({
       actor, client, action: 'SUPPRESSION', category: 'ORGANISATION',
-      description: `Suppression du bénéficiaire ${b.matricule} - ${fullName(b)}`,
+      description: `Suppression du bénéficiaire ${fullName(b)}`,
       entityType: 'Beneficiary', entityId: id, oldData: snapshot(b),
     }, tx);
   });

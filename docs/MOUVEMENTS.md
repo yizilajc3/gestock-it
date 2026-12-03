@@ -41,7 +41,7 @@ détail du bon, **Bons d'entrée** (accès direct aux PDF).
 
 ## Sorties
 
-Champs : date, bénéficiaire (recherche par matricule, nom, postnom, prénom), motif (liste de motifs
+Champs : date, bénéficiaire (recherche par nom, postnom, prénom), motif (liste de motifs
 courants ou saisie libre), observation, lignes (article actif, quantité entière > 0).
 
 - Le **département, l'unité et le service** sont repris automatiquement de la fiche du
@@ -116,7 +116,7 @@ Stock disponible = Stock initial + Entrées − Sorties ± Ajustements
 ## Historique des mouvements
 
 `/mouvements` : toutes les entrées, sorties et régularisations (validées ou annulées), filtres
-type, statut, période, recherche (n°, facture, fournisseur, bénéficiaire, matricule, article).
+type, statut, période, recherche (n°, facture, fournisseur, bénéficiaire, article).
 
 ## Pièces justificatives
 

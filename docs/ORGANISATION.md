@@ -20,15 +20,17 @@ parent, une description et un statut (actif / désactivé).
 
 ## Bénéficiaires
 
-Champs : matricule (unique), nom, postnom, prénom, fonction, email, téléphone, département, direction,
-unité, service, statut. Les noms et postnoms sont enregistrés en majuscules, le prénom avec une
+Champs : nom, postnom, prénom, fonction, email, téléphone, département, unité, service, statut.
+Il n'y a pas de matricule : un agent est identifié par son nom complet et son rattachement. Les noms et postnoms sont enregistrés en majuscules, le prénom avec une
 majuscule initiale, l'email en minuscules.
 
+- Deux agents du même service ne peuvent pas porter le même nom complet (comparaison sans tenir
+  compte des majuscules ni des accents) ; des homonymes dans des services différents sont acceptés.
 - Le rattachement est vérifié par l'API (message précis) **et** par un trigger MariaDB.
 - Une mutation (changement de service) est tracée avec l'ancien et le nouveau rattachement.
 - Un bénéficiaire ayant reçu des sorties ne peut pas être supprimé, seulement désactivé.
 - Un bénéficiaire désactivé n'est plus proposé pour les sorties.
-- La recherche accepte plusieurs mots (« mbuyi patrick ») sur matricule, noms, fonction et email.
+- La recherche accepte plusieurs mots (« mbuyi patrick ») sur les noms, la fonction et l'email.
 
 ## Listes déroulantes dépendantes
 

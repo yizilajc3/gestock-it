@@ -257,7 +257,7 @@ exportRoute('/consumption', ['statistics.view'], async (req, res) => {
     {
       name: 'Bénéficiaires', title: "Bénéficiaires ayant reçu le plus d'articles", subtitle,
       columns: [
-        { header: 'Matricule', key: 'matricule', width: 12 }, { header: 'Bénéficiaire', key: 'name', width: 30 },
+        { header: 'Bénéficiaire', key: 'name', width: 34 },
         { header: 'Service', key: 'service', width: 28 }, { header: 'Quantité reçue', key: 'quantity', width: 14, type: 'int' },
         { header: 'Sorties', key: 'movements', width: 10, type: 'int' }, { header: 'Articles différents', key: 'articles', width: 16, type: 'int' },
       ],
@@ -370,18 +370,18 @@ exportRoute('/situations/exits', ['stock.view'], async (req, res) => {
     {
       name: 'Par bénéficiaire', title: 'Situation des sorties par bénéficiaire', subtitle,
       columns: [
-        { header: 'Matricule', key: 'matricule', width: 12 }, { header: 'Bénéficiaire', key: 'name', width: 30 },
+        { header: 'Bénéficiaire', key: 'name', width: 34 },
         { header: 'Service', key: 'service', width: 26 }, { header: 'Quantité reçue', key: 'quantity', width: 14, type: 'int' },
         { header: 'Bons', key: 'vouchers', width: 8, type: 'int' }, { header: 'Articles différents', key: 'articles', width: 16, type: 'int' },
       ],
       rows: s.byBeneficiary,
-      totals: { matricule: 'TOTAL', name: `${t.beneficiaries} bénéficiaire(s)`, quantity: t.quantity, vouchers: t.vouchers },
+      totals: { name: `TOTAL : ${t.beneficiaries} bénéficiaire(s)`, quantity: t.quantity, vouchers: t.vouchers },
     },
     {
       name: 'Détail', title: 'Détail des sorties', subtitle,
       columns: [
         { header: 'Date', key: 'date', width: 15, type: 'datetime' }, { header: 'N° de bon', key: 'number', width: 17 },
-        { header: 'Bénéficiaire', key: 'beneficiary', width: 26 }, { header: 'Matricule', key: 'matricule', width: 11 },
+        { header: 'Bénéficiaire', key: 'beneficiary', width: 30 },
         { header: 'Département', key: 'department', width: 22 }, { header: 'Service', key: 'service', width: 22 },
         { header: 'Article', key: 'designation', width: 28 },
         { header: 'Quantité', key: 'quantity', width: 9, type: 'int' }, { header: 'Unité', key: 'unit', width: 7 },
@@ -472,7 +472,7 @@ exportRoute('/licenses', ['licenses.view'], async (req, res) => {
     where: { licenseId: { in: ids }, releasedAt: null },
     include: {
       license: { select: { code: true, software: true } },
-      beneficiary: { select: { matricule: true, lastName: true, firstName: true } },
+      beneficiary: { select: { lastName: true, firstName: true } },
       department: { select: { name: true } }, service: { select: { name: true } },
     },
     orderBy: [{ license: { software: 'asc' } }, { assignedAt: 'asc' }],
@@ -513,7 +513,7 @@ exportRoute('/licenses', ['licenses.view'], async (req, res) => {
       ],
       rows: assignments.map((a) => ({
         license: `${a.license.code} - ${a.license.software}`, kind: TARGET[a.target],
-        to: a.beneficiary ? `${a.beneficiary.lastName} ${a.beneficiary.firstName} (${a.beneficiary.matricule})` : a.department?.name ?? a.service?.name ?? a.device ?? '',
+        to: a.beneficiary ? `${a.beneficiary.lastName} ${a.beneficiary.firstName}` : a.department?.name ?? a.service?.name ?? a.device ?? '',
         seats: a.seats, assignedAt: a.assignedAt, note: a.note ?? '',
       })),
     },

@@ -68,7 +68,7 @@ describe("Journal d'audit (consultation)", () => {
     expect(res.body.data.every((l: { action: string; userId: string }) => ['SORTIE_STOCK', 'ENTREE_STOCK'].includes(l.action) && l.userId === gesmatId)).toBe(true);
     expect((await get('from=2000-01-01&to=2000-01-02')).body.data).toHaveLength(0);
     expect((await get('action=INCONNUE')).status).toBe(400);
-    const search = await get(`search=${fx.beneficiary.matricule}`);
+    const search = await get(`search=${encodeURIComponent(fx.beneficiary.lastName)}`);
     expect(search.status).toBe(200);
   });
 

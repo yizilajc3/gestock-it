@@ -41,7 +41,6 @@ const COLUMNS: Record<ImportKind, Column[]> = {
     { key: 'location', label: 'Emplacement', help: "Nom d'un emplacement existant", example: '' },
   ],
   beneficiaries: [
-    { key: 'matricule', label: 'Matricule', required: true, help: 'Unique', example: 'AG-0001' },
     { key: 'lastName', label: 'Nom', required: true, help: 'Mis en majuscules', example: 'KABONGO' },
     { key: 'middleName', label: 'Postnom', help: 'Mis en majuscules', example: 'MUKENDI' },
     { key: 'firstName', label: 'Prénom', required: true, help: 'Texte libre', example: 'Marie' },
@@ -265,8 +264,11 @@ async function check(kind: ImportKind, rows: { line: number; values: Record<stri
     return results;
   }
 
-  const matricules = rows.map((r) => r.values.matricule?.toUpperCase()).filter(Boolean) as string[];
-  const taken = new Set((await prisma.beneficiary.findMany({ where: { matricule: { in: matricules } }, select: { matricule: true } })).map((b) => b.matricule.toUpperCase()));
+  // Doublons : même nom complet dans le même service (en base ou dans le fichier)
+  const person = (last: unknown, middle: unknown, first: unknown, serviceId: string) =>
+    [last, middle, first].map((x) => norm(String(x ?? ''))).join('|') + `|${serviceId}`;
+  const taken = new Set((await prisma.beneficiary.findMany({ select: { lastName: true, middleName: true, firstName: true, serviceId: true } }))
+    .map((b) => person(b.lastName, b.middleName, b.firstName, b.serviceId)));
   const services = new Map((await activeServices()).map((s) => [serviceKey(s.unit.department.name, s.unit.name, s.name), s]));
   for (const { line, values: v } of rows) {
     const errors: string[] = [];
@@ -277,7 +279,7 @@ async function check(kind: ImportKind, rows: { line: number; values: Record<stri
     }
     const serviceId = s?.id;
     const raw = {
-      matricule: v.matricule, lastName: v.lastName, middleName: v.middleName || null, firstName: v.firstName,
+      lastName: v.lastName, middleName: v.middleName || null, firstName: v.firstName,
       jobTitle: v.jobTitle || null, email: v.email || null, phone: v.phone || null,
       departmentId: s?.unit.departmentId ?? '00000000-0000-4000-8000-000000000000',
       unitId: s?.unit.id ?? '00000000-0000-4000-8000-000000000000',
@@ -285,11 +287,11 @@ async function check(kind: ImportKind, rows: { line: number; values: Record<stri
     };
     const parsed = createBeneficiarySchema.safeParse(raw);
     if (!parsed.success) errors.push(...zodErrors(kind, parsed.error).filter((e) => !['Département', 'Unité', 'Service'].some((l) => e.startsWith(l))));
-    const m = v.matricule?.trim().toUpperCase();
-    if (m) {
-      if (taken.has(m)) errors.push(`Matricule : « ${m} » déjà attribué à un bénéficiaire existant`);
-      const k = `mat:${m}`;
-      if (seen.has(k)) errors.push(`Matricule : « ${m} » en double dans le fichier (ligne ${seen.get(k)})`);
+    if (serviceId && v.lastName && v.firstName) {
+      const name = [v.lastName, v.middleName, v.firstName].filter(Boolean).join(' ');
+      const k = `agent:${person(v.lastName, v.middleName, v.firstName, serviceId)}`;
+      if (taken.has(k.slice(6))) errors.push(`Agent : « ${name} » existe déjà dans le service « ${v.service} »`);
+      if (seen.has(k)) errors.push(`Agent : « ${name} » en double dans le fichier (ligne ${seen.get(k)})`);
       else seen.set(k, line);
     }
     results.push({ line, label: [v.lastName, v.firstName].filter(Boolean).join(' ') || '(sans nom)', errors: [...new Set(errors)], input: parsed.success ? parsed.data : undefined });

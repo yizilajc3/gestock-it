@@ -44,7 +44,7 @@ export interface LicenseAssignment {
   assignedAt: string;
   releasedAt: string | null;
   releaseReason: string | null;
-  beneficiary: { id: string; matricule: string; lastName: string; middleName: string | null; firstName: string; service: { name: string } } | null;
+  beneficiary: { id: string; lastName: string; middleName: string | null; firstName: string; service: { name: string } } | null;
   department: { id: string; name: string } | null;
   service: { id: string; name: string } | null;
   equipment: { id: string; inventoryNumber: string | null; serialNumber: string | null; status: string; article: { designation: string } } | null;
@@ -69,6 +69,6 @@ export const TARGET_LABELS: Record<LicenseTarget, string> = { AGENT: 'Agent', DE
 
 /** Bénéficiaire d'une attribution en clair */
 export function assignmentTarget(a: LicenseAssignment) {
-  if (a.beneficiary) return `${[a.beneficiary.lastName, a.beneficiary.middleName, a.beneficiary.firstName].filter(Boolean).join(' ')} (${a.beneficiary.matricule})`;
+  if (a.beneficiary) return `${[a.beneficiary.lastName, a.beneficiary.middleName, a.beneficiary.firstName].filter(Boolean).join(' ')}`;
   return a.department?.name ?? a.service?.name ?? a.device ?? '';
 }

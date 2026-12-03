@@ -41,7 +41,7 @@ export interface Movement {
   cancelledAt: string | null;
   cancelReason: string | null;
   supplier: { id: string; name: string; contactPerson: string | null; phone: string | null } | null;
-  beneficiary: { id: string; matricule: string; lastName: string; middleName: string | null; firstName: string; jobTitle: string | null } | null;
+  beneficiary: { id: string; lastName: string; middleName: string | null; firstName: string; jobTitle: string | null } | null;
   department: OrgRef | null;
   unit: OrgRef | null;
   service: OrgRef | null;

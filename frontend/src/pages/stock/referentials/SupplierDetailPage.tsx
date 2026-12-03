@@ -43,7 +43,7 @@ interface MovementLine {
   movement: {
     id: string; number: string; type: 'ENTREE' | 'SORTIE' | 'REGULARISATION'; status: 'VALIDE' | 'ANNULE'; movementDate: string;
     reason: string | null; invoiceNumber: string | null; supplier: { id: string; name: string } | null;
-    beneficiary: { lastName: string; firstName: string; matricule: string } | null; service: { name: string } | null; department: { name: string } | null;
+    beneficiary: { lastName: string; firstName: string } | null; service: { name: string } | null; department: { name: string } | null;
   };
 }
 type MoveTab = 'TOUS' | 'LIVRAISONS' | 'ENTREE' | 'SORTIE' | 'REGULARISATION';

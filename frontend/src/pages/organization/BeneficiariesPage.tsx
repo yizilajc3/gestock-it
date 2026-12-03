@@ -107,7 +107,7 @@ export function BeneficiariesPage() {
       <Card className="gap-0 overflow-hidden py-0">
         <div className="space-y-2 border-b p-3">
           <div className="flex flex-wrap gap-2">
-            <SearchInput value={search} onChange={setSearch} placeholder="Matricule, nom, postnom, prénom, fonction, email..." />
+            <SearchInput value={search} onChange={setSearch} placeholder="Nom, postnom, prénom, fonction, email..." />
             <Select value={status} onValueChange={setStatus}>
               <SelectTrigger className="w-40" aria-label="Filtrer par statut"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -124,8 +124,7 @@ export function BeneficiariesPage() {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="pl-4">Matricule</TableHead>
-                <TableHead>Bénéficiaire</TableHead>
+                <TableHead className="pl-4">Bénéficiaire</TableHead>
                 <TableHead>Rattachement</TableHead>
                 <TableHead>Contact</TableHead>
                 <TableHead className="text-right">Sorties</TableHead>
@@ -140,8 +139,7 @@ export function BeneficiariesPage() {
                   ))
                 : result?.data.map((b) => (
                     <TableRow key={b.id} className={cn(b.status === 'INACTIF' && 'opacity-60')}>
-                      <TableCell className="pl-4 font-mono text-xs font-medium">{b.matricule}</TableCell>
-                      <TableCell>
+                      <TableCell className="pl-4">
                         <div className="font-medium">{fullName(b)}</div>
                         <div className="text-xs text-muted-foreground">{b.jobTitle ?? '—'}</div>
                       </TableCell>

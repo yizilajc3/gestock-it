@@ -55,7 +55,7 @@ export async function renderVoucherPdf(m: MovementFull): Promise<Buffer> {
     }
   } else if (m.type === 'SORTIE' && m.beneficiary) {
     const b = m.beneficiary;
-    info.push(['Bénéficiaire', `${[b.lastName, b.middleName, b.firstName].filter(Boolean).join(' ')} - Mat. ${b.matricule}`]);
+    info.push(['Bénéficiaire', `${[b.lastName, b.middleName, b.firstName].filter(Boolean).join(' ')}`]);
     info.push(['Fonction', b.jobTitle ?? '-']);
     info.push(['Rattachement', [m.department?.name, m.unit?.name, m.service?.name].filter(Boolean).join(' > ')]);
     info.push(['Motif', m.reason ?? '']);

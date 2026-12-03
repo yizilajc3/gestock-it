@@ -14,7 +14,6 @@ import { api, getErrorMessage } from '@/lib/api';
 import { EMPTY_SELECTION, type Beneficiary, type OrgSelection } from '@/types/organization';
 
 const schema = z.object({
-  matricule: z.string().trim().min(1, 'Le matricule est requis').max(50),
   lastName: z.string().trim().min(1, 'Le nom est requis').max(100),
   middleName: z.string().trim().max(100),
   firstName: z.string().trim().min(1, 'Le prénom est requis').max(100),
@@ -47,7 +46,7 @@ export function BeneficiaryFormDialog({ open, onOpenChange, beneficiary, onSaved
     if (!open) return;
     const b = beneficiary;
     reset({
-      matricule: b?.matricule ?? '', lastName: b?.lastName ?? '', middleName: b?.middleName ?? '',
+      lastName: b?.lastName ?? '', middleName: b?.middleName ?? '',
       firstName: b?.firstName ?? '', jobTitle: b?.jobTitle ?? '', email: b?.email ?? '', phone: b?.phone ?? '',
     });
     setOrg(b ? { departmentId: b.departmentId, unitId: b.unitId, serviceId: b.serviceId } : EMPTY_SELECTION);
@@ -89,15 +88,10 @@ export function BeneficiaryFormDialog({ open, onOpenChange, beneficiary, onSaved
           </DialogDescription>
         </DialogHeader>
         <form id="beneficiary-form" onSubmit={onSubmit} className="space-y-5" noValidate>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <FormField id="matricule" label="Matricule" required error={errors.matricule?.message}>
-              <Input id="matricule" className="uppercase" aria-invalid={!!errors.matricule} {...register('matricule')} />
+          <div className="grid gap-4">
+            <FormField id="jobTitle" label="Fonction" error={errors.jobTitle?.message}>
+              <Input id="jobTitle" {...register('jobTitle')} />
             </FormField>
-            <div className="sm:col-span-2">
-              <FormField id="jobTitle" label="Fonction" error={errors.jobTitle?.message}>
-                <Input id="jobTitle" {...register('jobTitle')} />
-              </FormField>
-            </div>
             <FormField id="lastName" label="Nom" required error={errors.lastName?.message}>
               <Input id="lastName" className="uppercase" aria-invalid={!!errors.lastName} {...register('lastName')} />
             </FormField>

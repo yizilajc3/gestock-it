@@ -192,7 +192,7 @@ export async function getLicense(id: string) {
     prisma.licenseAssignment.findMany({
       where: { licenseId: id },
       include: {
-        beneficiary: { select: { id: true, matricule: true, lastName: true, middleName: true, firstName: true, service: { select: { name: true } } } },
+        beneficiary: { select: { id: true, lastName: true, middleName: true, firstName: true, service: { select: { name: true } } } },
         department: { select: { id: true, name: true } },
         service: { select: { id: true, name: true } },
         equipment: { select: { id: true, inventoryNumber: true, serialNumber: true, status: true, article: { select: { designation: true } } } },
@@ -331,7 +331,7 @@ export async function assignLicense(id: string, input: z.infer<typeof assignSche
     if (!b) throw AppError.badRequest('Bénéficiaire introuvable');
     if (b.status !== 'ACTIF') throw AppError.badRequest(`Le bénéficiaire ${b.lastName} ${b.firstName} est désactivé`);
     target.beneficiaryId = b.id;
-    label = `${b.lastName} ${b.firstName} (${b.matricule})`;
+    label = `${b.lastName} ${b.firstName}`;
   } else if (input.target === 'DEPARTEMENT') {
     const d = await prisma.department.findUnique({ where: { id: input.departmentId! } });
     if (!d) throw AppError.badRequest('Département introuvable');
@@ -389,7 +389,7 @@ export async function releaseAssignment(assignmentId: string, reason: string, ac
   if (!a) throw AppError.notFound('Attribution introuvable');
   assertBudget(actor, a.license.budget);
   if (a.releasedAt) throw AppError.conflict('Cette attribution est déjà libérée');
-  const label = a.beneficiary ? `${a.beneficiary.lastName} ${a.beneficiary.firstName} (${a.beneficiary.matricule})`
+  const label = a.beneficiary ? `${a.beneficiary.lastName} ${a.beneficiary.firstName}`
     : a.department?.name ?? a.service?.name ?? `poste ${a.device}`;
   return prisma.$transaction(async (tx) => {
     const updated = await tx.licenseAssignment.update({ where: { id: assignmentId }, data: { releasedAt: new Date(), releasedById: actor.id, releaseReason: reason } });

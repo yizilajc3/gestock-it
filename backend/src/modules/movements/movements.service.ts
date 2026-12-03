@@ -23,7 +23,7 @@ const orgRef = { select: { id: true, name: true } } as const;
 
 export const movementInclude = {
   supplier: { select: { id: true, name: true, contactPerson: true, phone: true } },
-  beneficiary: { select: { id: true, matricule: true, lastName: true, middleName: true, firstName: true, jobTitle: true } },
+  beneficiary: { select: { id: true, lastName: true, middleName: true, firstName: true, jobTitle: true } },
   department: orgRef,
   unit: orgRef,
   service: orgRef,
@@ -323,7 +323,7 @@ export async function getMovement(id: string, type?: MovementType) {
     select: {
       id: true, status: true, serialNumber: true, inventoryNumber: true, target: true, location: true, assignedAt: true, endedAt: true,
       article: { select: { designation: true } },
-      beneficiary: { select: { matricule: true, lastName: true, firstName: true } },
+      beneficiary: { select: { lastName: true, firstName: true } },
       department: { select: { name: true } },
       service: { select: { name: true } },
     },
@@ -352,7 +352,6 @@ export async function movementWhere(q: Omit<z.infer<typeof listMovementsQuery>, 
           { reason: { contains: q.search } },
           { supplier: { name: { contains: q.search } } },
           { beneficiary: { lastName: { contains: q.search } } },
-          { beneficiary: { matricule: { contains: q.search } } },
           { items: { some: { article: { designation: { contains: q.search } } } } },
           ]
       : undefined,

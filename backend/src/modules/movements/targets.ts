@@ -85,7 +85,7 @@ export async function resolveTarget(input: TargetInput): Promise<ResolvedTarget>
       if (off) throw AppError.badRequest(`Le rattachement du bénéficiaire est désactivé (${off.name}) : mettez sa fiche à jour`);
       return {
         target: 'AGENT', beneficiaryId: b.id, departmentId: b.departmentId, unitId: b.unitId, serviceId: b.serviceId,
-        location: null, label: `${b.lastName} ${b.firstName} (${b.matricule})`,
+        location: null, label: `${b.lastName} ${b.firstName}`,
       };
     }
     case 'SERVICE': {
@@ -117,10 +117,10 @@ export async function resolveTarget(input: TargetInput): Promise<ResolvedTarget>
 type NameRef = { name: string } | null | undefined;
 /** Destinataire d'un bon de sortie en clair (agent, lieu, service ou département). */
 export function exitDestination(m: {
-  beneficiary?: { matricule: string; lastName: string; middleName?: string | null; firstName: string } | null;
+  beneficiary?: { lastName: string; middleName?: string | null; firstName: string } | null;
   location?: string | null; service?: NameRef; department?: NameRef;
 }) {
-  if (m.beneficiary) return `${[m.beneficiary.lastName, m.beneficiary.middleName, m.beneficiary.firstName].filter(Boolean).join(' ')} (${m.beneficiary.matricule})`;
+  if (m.beneficiary) return `${[m.beneficiary.lastName, m.beneficiary.middleName, m.beneficiary.firstName].filter(Boolean).join(' ')}`;
   if (m.location) return `${m.location}${m.service ? ` - ${orgName('Service', m.service.name)}` : m.department ? ` - ${orgName('Département', m.department.name)}` : ''}`;
   if (m.service) return orgName('Service', m.service.name);
   return m.department ? orgName('Département', m.department.name) : '';
