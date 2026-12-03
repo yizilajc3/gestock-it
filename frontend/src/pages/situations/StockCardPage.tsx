@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { BookOpenText, Printer, RefreshCw } from 'lucide-react';
+import { BookOpenText, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { ExportMenu } from '@/components/data/ExportMenu';
 import { PageHeader } from '@/components/PageHeader';
@@ -64,8 +64,7 @@ export function StockCardPage() {
           id && (
             <div className="flex gap-2 print:hidden">
               <Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={cn(loading && 'animate-spin')} /> Actualiser</Button>
-              <ExportMenu path={`/reports/situations/article/${id}`} fileName="fiche-de-stock" params={{ from, to }} />
-              <Button variant="outline" onClick={() => window.print()}><Printer /> Imprimer</Button>
+              <ExportMenu print path={`/reports/situations/article/${id}`} fileName="fiche-de-stock" params={{ from, to }} />
             </div>
           )
         }

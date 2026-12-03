@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ChevronRight, Loader2, PackageCheck, Pencil, Plus, Printer, RefreshCw, Trash2, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, Loader2, PackageCheck, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Can } from '@/components/auth/RouteGuards';
 import { ConfirmDialog } from '@/components/data/ConfirmDialog';
@@ -99,8 +99,7 @@ export function AllocationsPage() {
         actions={
           <div className="flex gap-2 print:hidden">
             <Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={cn(loading && 'animate-spin')} /> Actualiser</Button>
-            <ExportMenu path="/reports/allocations" fileName="affectations" params={params} />
-            <Button variant="outline" onClick={() => window.print()}><Printer /> Imprimer</Button>
+            <ExportMenu print path="/reports/allocations" fileName="affectations" params={params} />
             <Can permission="allocations.manage">
               <Button onClick={() => setAdding(true)}><Plus /> Ajouter au plan</Button>
             </Can>

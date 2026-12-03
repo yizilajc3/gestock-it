@@ -35,6 +35,34 @@ export async function downloadProtectedFile(url: string, filename: string) {
   }
 }
 
+/**
+ * Imprime un document PDF protégé (rapport mis en forme par le serveur) et non la page affichée.
+ * Le PDF est chargé dans un cadre invisible puis la boîte d'impression du navigateur s'ouvre ;
+ * si le navigateur refuse, le PDF s'ouvre dans un nouvel onglet pour être imprimé depuis la visionneuse.
+ */
+export async function printProtectedFile(url: string) {
+  try {
+    const { data } = await api.get<Blob>(url, { responseType: 'blob' });
+    const blobUrl = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+    frame.src = blobUrl;
+    frame.onload = () => {
+      try {
+        frame.contentWindow?.focus();
+        frame.contentWindow?.print();
+      } catch {
+        window.open(blobUrl, '_blank');
+      }
+      // Laisse le temps à la boîte d'impression de lire le document
+      setTimeout(() => { frame.remove(); URL.revokeObjectURL(blobUrl); }, 120_000);
+    };
+    document.body.appendChild(frame);
+  } catch (e) {
+    toast.error(await blobErrorMessage(e));
+  }
+}
+
 /** Les erreurs d'une requête « blob » arrivent sous forme de Blob JSON. */
 async function blobErrorMessage(e: unknown) {
   const data = (e as { response?: { data?: unknown } }).response?.data;

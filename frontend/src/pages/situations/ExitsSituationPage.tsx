@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Printer, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { ExportMenu } from '@/components/data/ExportMenu';
 import { PageHeader } from '@/components/PageHeader';
@@ -110,8 +110,7 @@ export function ExitsSituationPage() {
         actions={
           <div className="flex gap-2 print:hidden">
             <Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={cn(loading && 'animate-spin')} /> Actualiser</Button>
-            <ExportMenu path="/reports/situations/exits" fileName="situation-des-sorties" params={params} />
-            <Button variant="outline" onClick={() => window.print()}><Printer /> Imprimer</Button>
+            <ExportMenu print path="/reports/situations/exits" fileName="situation-des-sorties" params={params} />
           </div>
         }
       />

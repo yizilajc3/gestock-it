@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Printer, RefreshCw, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, RefreshCw, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { DataPagination } from '@/components/data/DataPagination';
 import { ExportMenu } from '@/components/data/ExportMenu';
@@ -132,12 +132,11 @@ export function StockStatePage() {
         actions={
           <div className="flex gap-2 print:hidden">
             <Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={cn(loading && 'animate-spin')} /> Actualiser</Button>
-            <ExportMenu
+            <ExportMenu print
               path="/reports/stock-state"
               fileName="situation-du-stock"
               params={{ search: debounced, categoryId: category === ALL ? undefined : category, nature: nature === ALL ? undefined : nature, stockState: state === ALL ? undefined : state, status, year: free ? undefined : year, from: free ? from : undefined, to: free ? to : undefined }}
             />
-            <Button variant="outline" onClick={() => window.print()}><Printer /> Imprimer</Button>
           </div>
         }
       />
