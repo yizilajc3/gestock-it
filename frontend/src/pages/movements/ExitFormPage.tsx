@@ -99,7 +99,7 @@ export function ExitFormPage() {
 
   async function submit() {
     const next: typeof errors = {};
-    const tp = targetProblem(target);
+    const tp = targetProblem(target, durables.length > 0);
     if (tp) next.target = tp;
     if (reason.trim().length < 3) next.reason = 'Indiquez le motif de la sortie';
     if (!lines.length) next.lines = 'Ajoutez au moins un article';
@@ -214,7 +214,7 @@ export function ExitFormPage() {
           <Card>
             <CardHeader><CardTitle>Destinataire</CardTitle></CardHeader>
             <CardContent>
-              <TargetPicker value={target} onChange={(v) => { setTarget(v); setErrors((e) => ({ ...e, target: undefined })); }} error={errors.target} lockedDirectionId={planDirection} />
+              <TargetPicker value={target} onChange={(v) => { setTarget(v); setErrors((e) => ({ ...e, target: undefined })); }} error={errors.target} lockedDirectionId={planDirection} needsResponsible={durables.length > 0} />
             </CardContent>
           </Card>
 

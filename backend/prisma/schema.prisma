@@ -227,6 +227,7 @@ model User {
   releasedLicenses  LicenseAssignment[]   @relation("LicenseReleasedBy")
   assignedEquipment EquipmentAssignment[] @relation("EquipmentAssignedBy")
   endedEquipment    EquipmentAssignment[] @relation("EquipmentEndedBy")
+  renewedLicenses   LicenseRenewal[]      @relation("LicenseRenewedBy")
 
   @@index([roleId])
   @@index([status])
@@ -371,6 +372,7 @@ model Beneficiary {
   service              Service               @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   movements            StockMovement[]
   equipmentAssignments EquipmentAssignment[]
+  responsibleFor       EquipmentAssignment[] @relation("EquipmentResponsible")
 
   licenseAssignments LicenseAssignment[]
 
@@ -678,6 +680,7 @@ model SoftwareLicense {
   updatedBy   User?               @relation("LicenseUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: Restrict)
   assignments LicenseAssignment[]
   alertLogs   AlertLog[]
+  renewals    LicenseRenewal[]
 
   @@index([budget, status])
   @@index([expiryDate])
@@ -696,6 +699,8 @@ model LicenseAssignment {
   serviceId     String?       @map("service_id") @db.Char(36)
   /// Poste informatique : nom ou numéro de série
   device        String?       @db.VarChar(100)
+  /// Poste choisi dans le registre des équipements affectés
+  equipmentId   String?       @map("equipment_id") @db.Char(36)
   /// Places occupées (contrainte CHECK > 0)
   seats         Int           @default(1)
   note          String?       @db.Text
@@ -705,14 +710,16 @@ model LicenseAssignment {
   releasedById  String?       @map("released_by_id") @db.Char(36)
   releaseReason String?       @map("release_reason") @db.Text
 
-  license     SoftwareLicense @relation(fields: [licenseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  beneficiary Beneficiary?    @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  direction   Direction?      @relation(fields: [directionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  service     Service?        @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  assignedBy  User            @relation("LicenseAssignedBy", fields: [assignedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  releasedBy  User?           @relation("LicenseReleasedBy", fields: [releasedById], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  license     SoftwareLicense      @relation(fields: [licenseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  equipment   EquipmentAssignment? @relation(fields: [equipmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  beneficiary Beneficiary?         @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  direction   Direction?           @relation(fields: [directionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  service     Service?             @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  assignedBy  User                 @relation("LicenseAssignedBy", fields: [assignedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  releasedBy  User?                @relation("LicenseReleasedBy", fields: [releasedById], references: [id], onDelete: SetNull, onUpdate: Restrict)
 
   @@index([licenseId, releasedAt])
+  @@index([equipmentId])
   @@index([beneficiaryId])
   @@index([directionId])
   @@index([serviceId])
@@ -724,6 +731,13 @@ enum AssignmentTarget {
   DIRECTION
   SERVICE
   LIEU
+}
+
+/// État d'un équipement constaté à sa restitution
+enum EquipmentCondition {
+  BON
+  USAGE
+  DEFECTUEUX
 }
 
 enum AssignmentStatus {
@@ -743,50 +757,59 @@ enum AssignmentStatus {
 /// Une réaffectation clôt la ligne (REAFFECTE) et en ouvre une nouvelle liée par previousId.
 /// Lignes jamais supprimées (trigger) ; toute affectation relève d'une direction.
 model EquipmentAssignment {
-  id               String           @id @default(uuid()) @db.Char(36)
-  articleId        String           @map("article_id") @db.Char(36)
+  id               String              @id @default(uuid()) @db.Char(36)
+  articleId        String              @map("article_id") @db.Char(36)
   /// Bon de sortie d'origine de l'unité (conservé de réaffectation en réaffectation)
-  exitMovementId   String           @map("exit_movement_id") @db.Char(36)
-  serialNumber     String?          @map("serial_number") @db.VarChar(100)
-  inventoryNumber  String?          @map("inventory_number") @db.VarChar(50)
+  exitMovementId   String              @map("exit_movement_id") @db.Char(36)
+  serialNumber     String?             @map("serial_number") @db.VarChar(100)
+  inventoryNumber  String?             @map("inventory_number") @db.VarChar(50)
   target           AssignmentTarget
-  beneficiaryId    String?          @map("beneficiary_id") @db.Char(36)
-  departmentId     String           @map("department_id") @db.Char(36)
-  directionId      String           @map("direction_id") @db.Char(36)
-  unitId           String?          @map("unit_id") @db.Char(36)
-  serviceId        String?          @map("service_id") @db.Char(36)
-  location         String?          @db.VarChar(150)
-  status           AssignmentStatus @default(AFFECTE)
-  note             String?          @db.Text
-  assignedAt       DateTime         @map("assigned_at") @db.DateTime(3)
-  assignedById     String           @map("assigned_by_id") @db.Char(36)
-  endedAt          DateTime?        @map("ended_at") @db.DateTime(3)
-  endedById        String?          @map("ended_by_id") @db.Char(36)
-  endReason        String?          @map("end_reason") @db.Text
+  beneficiaryId    String?             @map("beneficiary_id") @db.Char(36)
+  departmentId     String              @map("department_id") @db.Char(36)
+  directionId      String              @map("direction_id") @db.Char(36)
+  unitId           String?             @map("unit_id") @db.Char(36)
+  serviceId        String?             @map("service_id") @db.Char(36)
+  location         String?             @db.VarChar(150)
+  /// Agent responsable de l'équipement quand il est affecté à une direction, un service ou un lieu
+  responsibleId    String?             @map("responsible_id") @db.Char(36)
+  /// Fin de garantie de l'unité (facultatif)
+  warrantyUntil    DateTime?           @map("warranty_until") @db.Date
+  /// État constaté à la restitution en stock
+  returnCondition  EquipmentCondition? @map("return_condition")
+  status           AssignmentStatus    @default(AFFECTE)
+  note             String?             @db.Text
+  assignedAt       DateTime            @map("assigned_at") @db.DateTime(3)
+  assignedById     String              @map("assigned_by_id") @db.Char(36)
+  endedAt          DateTime?           @map("ended_at") @db.DateTime(3)
+  endedById        String?             @map("ended_by_id") @db.Char(36)
+  endReason        String?             @map("end_reason") @db.Text
   /// Bon d'entrée de retour (restitution)
-  returnMovementId String?          @map("return_movement_id") @db.Char(36)
-  previousId       String?          @unique @map("previous_id") @db.Char(36)
-  createdAt        DateTime         @default(now()) @map("created_at") @db.DateTime(3)
-  updatedAt        DateTime         @updatedAt @map("updated_at") @db.DateTime(3)
+  returnMovementId String?             @map("return_movement_id") @db.Char(36)
+  previousId       String?             @unique @map("previous_id") @db.Char(36)
+  createdAt        DateTime            @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt        DateTime            @updatedAt @map("updated_at") @db.DateTime(3)
 
-  article        Article              @relation(fields: [articleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  exitMovement   StockMovement        @relation("AssignmentExit", fields: [exitMovementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  returnMovement StockMovement?       @relation("AssignmentReturn", fields: [returnMovementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  beneficiary    Beneficiary?         @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  department     Department           @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  direction      Direction            @relation(fields: [directionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  unit           Unit?                @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  service        Service?             @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  assignedBy     User                 @relation("EquipmentAssignedBy", fields: [assignedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  endedBy        User?                @relation("EquipmentEndedBy", fields: [endedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  previous       EquipmentAssignment? @relation("AssignmentChain", fields: [previousId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  next           EquipmentAssignment? @relation("AssignmentChain")
+  article            Article              @relation(fields: [articleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  exitMovement       StockMovement        @relation("AssignmentExit", fields: [exitMovementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  returnMovement     StockMovement?       @relation("AssignmentReturn", fields: [returnMovementId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  beneficiary        Beneficiary?         @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  responsible        Beneficiary?         @relation("EquipmentResponsible", fields: [responsibleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  licenseAssignments LicenseAssignment[]
+  department         Department           @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  direction          Direction            @relation(fields: [directionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  unit               Unit?                @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  service            Service?             @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  assignedBy         User                 @relation("EquipmentAssignedBy", fields: [assignedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  endedBy            User?                @relation("EquipmentEndedBy", fields: [endedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  previous           EquipmentAssignment? @relation("AssignmentChain", fields: [previousId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  next               EquipmentAssignment? @relation("AssignmentChain")
 
   @@index([status, articleId])
   @@index([articleId])
   @@index([exitMovementId])
   @@index([returnMovementId])
   @@index([beneficiaryId])
+  @@index([responsibleId])
   @@index([departmentId])
   @@index([directionId])
   @@index([unitId])
@@ -816,6 +839,25 @@ model UserPermissionOverride {
   @@index([permissionId])
   @@index([createdById])
   @@map("user_permission_overrides")
+}
+
+/// Renouvellement d'une licence : ancienne et nouvelle échéance, coût du renouvellement.
+model LicenseRenewal {
+  id             String    @id @default(uuid()) @db.Char(36)
+  licenseId      String    @map("license_id") @db.Char(36)
+  previousExpiry DateTime? @map("previous_expiry") @db.Date
+  newExpiry      DateTime  @map("new_expiry") @db.Date
+  cost           Decimal?  @db.Decimal(14, 2)
+  contractRef    String?   @map("contract_ref") @db.VarChar(100)
+  renewedAt      DateTime  @default(now()) @map("renewed_at") @db.DateTime(3)
+  renewedById    String    @map("renewed_by_id") @db.Char(36)
+
+  license   SoftwareLicense @relation(fields: [licenseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  renewedBy User            @relation("LicenseRenewedBy", fields: [renewedById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([licenseId, renewedAt])
+  @@index([renewedById])
+  @@map("license_renewals")
 }
 
 /// Pièces justificatives (factures, bons de livraison...)

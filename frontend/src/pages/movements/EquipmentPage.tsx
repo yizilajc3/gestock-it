@@ -26,6 +26,7 @@ import { STATUS_META, type AssignmentStatus, type EquipmentAssignment, type Equi
 import { localDateTimeValue, toApiDate } from './dates';
 
 type Tab = AssignmentStatus | 'TOUS';
+const CONDITION_LABELS = { BON: 'bon état', USAGE: 'usagé, réutilisable', DEFECTUEUX: 'défectueux, à réparer' } as const;
 const ALL = 'TOUS';
 const fmtDate = (d: string | null) => (d ? new Date(d).toLocaleDateString('fr-FR') : '—');
 const fmtDateTime = (d: string) => new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
@@ -174,7 +175,11 @@ export function EquipmentPage() {
                           {ids(e) ? <> · {ids(e)}</> : <> · <span className="text-warning">à identifier</span></>}
                         </div>
                       </TableCell>
-                      <TableCell><div className="flex items-center gap-1.5 text-sm"><TargetIcon target={e.target} /> {e.targetLabel}</div></TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1.5 text-sm"><TargetIcon target={e.target} /> {e.targetLabel}</div>
+                        {e.responsibleLabel && <div className="text-xs text-muted-foreground">Responsable : {e.responsibleLabel}</div>}
+                        {e.warrantyUntil && <div className={cn('text-xs', new Date(e.warrantyUntil) < new Date() ? 'text-muted-foreground' : 'text-success')}>Garantie jusqu'au {fmtDate(e.warrantyUntil)}</div>}
+                      </TableCell>
                       <TableCell className="text-sm text-muted-foreground">{e.direction.name}</TableCell>
                       <TableCell className="text-sm whitespace-nowrap">
                         {fmtDate(e.assignedAt)}
@@ -268,6 +273,8 @@ function DetailDialog({ id, onClose, onAction, canManage }: {
                       : <span className="font-mono">{h.returnMovement.number}</span>}</>}
                   </div>
                 )}
+                {h.responsibleLabel && <div className="mt-1 text-xs text-muted-foreground">Responsable : {h.responsibleLabel}</div>}
+                {h.returnCondition && <div className="mt-1 text-xs">État au retour : {CONDITION_LABELS[h.returnCondition]}</div>}
                 {h.note && <div className="mt-1 text-xs text-muted-foreground">Note : {h.note}</div>}
               </li>
             ))}
@@ -311,9 +318,9 @@ function useSubmit(onDone: () => void) {
 
 function IdentifyDialog({ item: current, onClose, onDone }: { item: EquipmentAssignment | null; onClose: () => void; onDone: () => void }) {
   const item = useLast(current);
-  const [f, setF] = useState({ inventoryNumber: '', serialNumber: '', note: '' });
+  const [f, setF] = useState({ inventoryNumber: '', serialNumber: '', warrantyUntil: '', note: '' });
   const { saving, run } = useSubmit(onDone);
-  useEffect(() => { if (current) setF({ inventoryNumber: current.inventoryNumber ?? '', serialNumber: current.serialNumber ?? '', note: current.note ?? '' }); }, [current]);
+  useEffect(() => { if (current) setF({ inventoryNumber: current.inventoryNumber ?? '', serialNumber: current.serialNumber ?? '', warrantyUntil: current.warrantyUntil?.slice(0, 10) ?? '', note: current.note ?? '' }); }, [current]);
   return (
     <Dialog open={!!current} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-md">
@@ -324,6 +331,7 @@ function IdentifyDialog({ item: current, onClose, onDone }: { item: EquipmentAss
         <div className="space-y-3">
           <FormField id="eq-inv" label="N° d'inventaire"><Input id="eq-inv" value={f.inventoryNumber} maxLength={50} onChange={(e) => setF({ ...f, inventoryNumber: e.target.value })} /></FormField>
           <FormField id="eq-sn" label="N° de série"><Input id="eq-sn" className="font-mono" value={f.serialNumber} maxLength={100} onChange={(e) => setF({ ...f, serialNumber: e.target.value })} /></FormField>
+          <FormField id="eq-warranty" label="Fin de garantie"><Input id="eq-warranty" type="date" value={f.warrantyUntil} onChange={(e) => setF({ ...f, warrantyUntil: e.target.value })} /></FormField>
           <FormField id="eq-note" label="Note"><textarea id="eq-note" rows={2} maxLength={1000} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} className={textareaClass} /></FormField>
         </div>
         <DialogFooter>
@@ -340,6 +348,7 @@ function IdentifyDialog({ item: current, onClose, onDone }: { item: EquipmentAss
 function ReturnDialog({ item: current, onClose, onDone }: { item: EquipmentAssignment | null; onClose: () => void; onDone: () => void }) {
   const item = useLast(current);
   const [outcome, setOutcome] = useState<'STOCK' | 'REBUT'>('STOCK');
+  const [condition, setCondition] = useState<'BON' | 'USAGE' | 'DEFECTUEUX'>('BON');
   const [reason, setReason] = useState('');
   const [date, setDate] = useState(localDateTimeValue(new Date()));
   const [error, setError] = useState('');
@@ -348,7 +357,7 @@ function ReturnDialog({ item: current, onClose, onDone }: { item: EquipmentAssig
   const submit = () => {
     if (reason.trim().length < 5) { setError('Indiquez le motif (5 caractères au moins)'); return; }
     void run(
-      () => api.post(`/equipment/${item!.id}/return`, { outcome, reason: reason.trim(), date: toApiDate(date) }),
+      () => api.post(`/equipment/${item!.id}/return`, { outcome, condition: outcome === 'STOCK' ? condition : undefined, reason: reason.trim(), date: toApiDate(date) }),
       outcome === 'STOCK' ? 'Équipement restitué : bon de retour créé, stock mis à jour' : 'Équipement mis au rebut',
     );
   };
@@ -372,6 +381,18 @@ function ReturnDialog({ item: current, onClose, onDone }: { item: EquipmentAssig
               </button>
             ))}
           </div>
+          {outcome === 'STOCK' && (
+            <FormField id="ret-condition" label="État constaté" required>
+              <Select value={condition} onValueChange={(v) => setCondition(v as typeof condition)}>
+                <SelectTrigger id="ret-condition" className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="BON">Bon état</SelectItem>
+                  <SelectItem value="USAGE">Usagé, réutilisable</SelectItem>
+                  <SelectItem value="DEFECTUEUX">Défectueux, à réparer</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormField>
+          )}
           <FormField id="ret-reason" label="Motif" required error={error}>
             <Input id="ret-reason" value={reason} maxLength={1000} onChange={(e) => { setReason(e.target.value); setError(''); }} placeholder={outcome === 'STOCK' ? "Ex. départ de l'agent, fin de mission" : 'Ex. écran cassé, irréparable'} />
           </FormField>
@@ -399,7 +420,7 @@ function ReassignDialog({ item: current, onClose, onDone }: { item: EquipmentAss
   const { saving, run } = useSubmit(onDone);
   useEffect(() => { if (current) { setTarget(emptyTarget()); setReason(''); setDate(localDateTimeValue(new Date())); setErrors({}); } }, [current]);
   const submit = () => {
-    const e = { target: targetProblem(target) ?? undefined, reason: reason.trim().length < 5 ? 'Indiquez le motif (5 caractères au moins)' : undefined };
+    const e = { target: targetProblem(target, true) ?? undefined, reason: reason.trim().length < 5 ? 'Indiquez le motif (5 caractères au moins)' : undefined };
     setErrors(e);
     if (e.target || e.reason) return;
     void run(() => api.post(`/equipment/${item!.id}/reassign`, { ...targetPayload(target), reason: reason.trim(), date: toApiDate(date) }), 'Équipement réaffecté');
@@ -412,7 +433,7 @@ function ReassignDialog({ item: current, onClose, onDone }: { item: EquipmentAss
           <DialogDescription>{item?.article.designation}, actuellement affecté à {item?.targetLabel}. Il passe directement au nouveau destinataire, sans retour en stock ; l'historique est conservé.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <TargetPicker value={target} onChange={(v) => { setTarget(v); setErrors((x) => ({ ...x, target: undefined })); }} error={errors.target} />
+          <TargetPicker value={target} onChange={(v) => { setTarget(v); setErrors((x) => ({ ...x, target: undefined })); }} error={errors.target} needsResponsible />
           <FormField id="re-reason" label="Motif" required error={errors.reason}>
             <Input id="re-reason" value={reason} maxLength={1000} onChange={(e) => { setReason(e.target.value); setErrors((x) => ({ ...x, reason: undefined })); }} placeholder="Ex. mutation de l'agent, nouveau poste" />
           </FormField>

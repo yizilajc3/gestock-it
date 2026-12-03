@@ -57,7 +57,7 @@ export async function allocationIndicator(q: z.infer<typeof allocationQuery>) {
 
   // Sorties validées de l'exercice par article et direction, moins les équipements
   // restitués en stock par la direction (bons d'entrée de retour)
-  const exits = (await prisma.$queryRaw<{ article_id: string; direction_id: string; quantity: unknown; vouchers: unknown }[]>`
+  const rawExits = (await prisma.$queryRaw<{ article_id: string; direction_id: string; quantity: unknown; vouchers: unknown }[]>`
     SELECT i.article_id, m.direction_id,
            SUM(CASE WHEN m.type = 'SORTIE' THEN i.quantity ELSE -i.quantity END) AS quantity,
            COUNT(DISTINCT CASE WHEN m.type = 'SORTIE' THEN m.id END) AS vouchers
@@ -69,9 +69,29 @@ export async function allocationIndicator(q: z.infer<typeof allocationQuery>) {
        AND m.movement_date BETWEEN ${range.gte} AND ${range.lte}
        ${q.budget ? Prisma.sql`AND a.budget = ${q.budget}` : Prisma.empty}
        ${q.directionId ? Prisma.sql`AND m.direction_id = ${q.directionId}` : Prisma.empty}
-     GROUP BY i.article_id, m.direction_id`).filter((e) => Number(e.quantity) > 0);
+     GROUP BY i.article_id, m.direction_id`);
   const key = (articleId: string, directionId: string) => `${articleId}|${directionId}`;
-  const done = new Map(exits.map((e) => [key(e.article_id, e.direction_id), { quantity: Number(e.quantity), vouchers: Number(e.vouchers) }]));
+  const net = new Map(rawExits.map((e) => [key(e.article_id, e.direction_id), { article_id: e.article_id, direction_id: e.direction_id, quantity: Number(e.quantity), vouchers: Number(e.vouchers) }]));
+  // Équipements réaffectés d'une direction à une autre pendant l'exercice : comptés chez la nouvelle
+  const transfers = await prisma.$queryRaw<{ article_id: string; from_dir: string; to_dir: string; n: unknown }[]>`
+    SELECT e.article_id, p.direction_id AS from_dir, e.direction_id AS to_dir, COUNT(*) AS n
+      FROM equipment_assignments e
+      JOIN equipment_assignments p ON p.id = e.previous_id
+      JOIN articles a ON a.id = e.article_id
+     WHERE p.direction_id <> e.direction_id AND e.status <> 'ANNULE'
+       AND e.assigned_at BETWEEN ${range.gte} AND ${range.lte}
+       ${q.budget ? Prisma.sql`AND a.budget = ${q.budget}` : Prisma.empty}
+     GROUP BY e.article_id, p.direction_id, e.direction_id`;
+  for (const t of transfers) {
+    for (const [dir, delta] of [[t.to_dir, Number(t.n)], [t.from_dir, -Number(t.n)]] as const) {
+      if (q.directionId && dir !== q.directionId) continue;
+      const k = key(t.article_id, dir);
+      const cur = net.get(k) ?? { article_id: t.article_id, direction_id: dir, quantity: 0, vouchers: 0 };
+      net.set(k, { ...cur, quantity: cur.quantity + delta });
+    }
+  }
+  const exits = [...net.values()].filter((e) => e.quantity > 0);
+  const done = new Map(exits.map((e) => [key(e.article_id, e.direction_id), { quantity: e.quantity, vouchers: e.vouchers }]));
   const planned = new Set(plans.map((p) => key(p.articleId, p.directionId)));
 
   const line = (p: PlanRow) => {

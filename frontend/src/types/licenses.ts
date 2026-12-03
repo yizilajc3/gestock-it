@@ -47,11 +47,22 @@ export interface LicenseAssignment {
   beneficiary: { id: string; matricule: string; lastName: string; middleName: string | null; firstName: string; service: { name: string } } | null;
   direction: { id: string; name: string } | null;
   service: { id: string; name: string } | null;
+  equipment: { id: string; inventoryNumber: string | null; serialNumber: string | null; status: string; article: { code: string; designation: string } } | null;
   assignedBy: UserRef;
   releasedBy: UserRef | null;
 }
 
-export type LicenseDetail = License & { assignments: LicenseAssignment[] };
+export interface LicenseRenewal {
+  id: string;
+  previousExpiry: string | null;
+  newExpiry: string;
+  cost: number | null;
+  contractRef: string | null;
+  renewedAt: string;
+  renewedBy: UserRef;
+}
+
+export type LicenseDetail = License & { assignments: LicenseAssignment[]; renewals: LicenseRenewal[] };
 
 export const LICENSE_TYPE_LABELS: Record<LicenseType, string> = { PERPETUELLE: 'Perpétuelle', ABONNEMENT: 'Abonnement' };
 export const TARGET_LABELS: Record<LicenseTarget, string> = { AGENT: 'Agent', DIRECTION: 'Direction', SERVICE: 'Service', POSTE: 'Poste informatique' };

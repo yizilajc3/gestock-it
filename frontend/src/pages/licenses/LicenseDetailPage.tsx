@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { assignmentTarget, LICENSE_TYPE_LABELS, TARGET_LABELS, type LicenseAssignment, type LicenseDetail, type LicenseTarget } from '@/types/licenses';
 import { LicenseFormDialog } from './LicenseFormDialog';
 import { ExpiryBadge, SeatsGauge, frDay, money } from './licenseUi';
+import { EquipmentPicker, type PickedEquipment } from '@/components/stock/EquipmentPicker';
 
 const fmtDateTime = (iso: string) => new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
@@ -165,6 +166,33 @@ export function LicenseDetailPage() {
         )}
       </Card>
 
+      {l.renewals.length > 0 && (
+        <Card className="mt-4 gap-0 overflow-hidden py-0">
+          <CardHeader className="py-4"><CardTitle>Renouvellements ({l.renewals.length})</CardTitle></CardHeader>
+          <div className="overflow-x-auto border-t">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/40 hover:bg-muted/40">
+                  <TableHead className="pl-4">Date</TableHead><TableHead>Ancienne échéance</TableHead><TableHead>Nouvelle échéance</TableHead>
+                  <TableHead className="text-right">Coût</TableHead><TableHead className="pr-4">Contrat · par</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {l.renewals.map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell className="pl-4 text-sm whitespace-nowrap">{new Date(r.renewedAt).toLocaleDateString('fr-FR')}</TableCell>
+                    <TableCell className="text-sm">{frDay(r.previousExpiry)}</TableCell>
+                    <TableCell className="text-sm font-medium">{frDay(r.newExpiry)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{money(r.cost)}</TableCell>
+                    <TableCell className="pr-4 text-sm text-muted-foreground">{[r.contractRef, `${r.renewedBy.firstName} ${r.renewedBy.lastName}`].filter(Boolean).join(' · ')}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </Card>
+      )}
+
       <LicenseFormDialog open={editing} onOpenChange={setEditing} license={l} onSaved={() => void load()} />
       <AssignDialog open={assigning} onOpenChange={setAssigning} license={l} onSaved={() => void load()} />
       <ReleaseDialog assignment={releasing} onOpenChange={(o) => !o && setReleasing(null)} onSaved={() => void load()} />
@@ -240,13 +268,14 @@ function AssignDialog({ open, onOpenChange, license, onSaved }: { open: boolean;
   const [directionId, setDirectionId] = useState('');
   const [serviceId, setServiceId] = useState('');
   const [device, setDevice] = useState('');
+  const [equipment, setEquipment] = useState<PickedEquipment | null>(null);
   const [seats, setSeats] = useState('1');
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!open) return;
-    setTarget('AGENT'); setBeneficiary(null); setDirectionId(''); setServiceId(''); setDevice(''); setSeats('1'); setNote('');
+    setTarget('AGENT'); setBeneficiary(null); setDirectionId(''); setServiceId(''); setDevice(''); setEquipment(null); setSeats('1'); setNote('');
   }, [open]);
 
   const directions = useMemo(() => (tree ?? []).flatMap((d) => d.directions.map((x) => ({ id: x.id, name: x.name, parent: d.name }))).sort((a, b) => a.name.localeCompare(b.name, 'fr')), [tree]);
@@ -256,7 +285,7 @@ function AssignDialog({ open, onOpenChange, license, onSaved }: { open: boolean;
   );
 
   async function save() {
-    const missing = target === 'AGENT' ? !beneficiary : target === 'DIRECTION' ? !directionId : target === 'SERVICE' ? !serviceId : !device.trim();
+    const missing = target === 'AGENT' ? !beneficiary : target === 'DIRECTION' ? !directionId : target === 'SERVICE' ? !serviceId : !device.trim() && !equipment;
     if (missing) { toast.error("Choisissez à qui attribuer la licence"); return; }
     setSaving(true);
     try {
@@ -265,7 +294,8 @@ function AssignDialog({ open, onOpenChange, license, onSaved }: { open: boolean;
         beneficiaryId: target === 'AGENT' ? beneficiary!.id : undefined,
         directionId: target === 'DIRECTION' ? directionId : undefined,
         serviceId: target === 'SERVICE' ? serviceId : undefined,
-        device: target === 'POSTE' ? device : undefined,
+        device: target === 'POSTE' ? device || undefined : undefined,
+        equipmentId: target === 'POSTE' ? equipment?.id : undefined,
       });
       toast.success('Licence attribuée');
       onSaved();
@@ -315,9 +345,16 @@ function AssignDialog({ open, onOpenChange, license, onSaved }: { open: boolean;
             </FormField>
           )}
           {target === 'POSTE' && (
-            <FormField id="as-device" label="Poste informatique" required hint="Nom de la machine ou numéro de série">
-              <Input id="as-device" value={device} maxLength={100} onChange={(e) => setDevice(e.target.value)} placeholder="Ex. PC-COMPTA-02 ou SN 5CG1234XYZ" />
-            </FormField>
+            <>
+              <FormField id="as-equipment" label="Poste du registre des équipements" hint="Recommandé : la licence suit l'équipement réel">
+                <EquipmentPicker value={equipment} onChange={setEquipment} />
+              </FormField>
+              {!equipment && (
+                <FormField id="as-device" label="Ou poste hors registre" hint="Nom de la machine ou numéro de série">
+                  <Input id="as-device" value={device} maxLength={100} onChange={(e) => setDevice(e.target.value)} placeholder="Ex. PC-COMPTA-02 ou SN 5CG1234XYZ" />
+                </FormField>
+              )}
+            </>
           )}
           <div className="grid gap-4 sm:grid-cols-[140px_minmax(0,1fr)]">
             <FormField id="as-seats" label="Postes occupés" required>

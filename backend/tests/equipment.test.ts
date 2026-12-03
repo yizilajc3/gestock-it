@@ -65,7 +65,7 @@ describe('Équipements durables : suivi nominatif', () => {
     const pc = await article('DURABLE');
     const inv = `INV-${uid()}`;
     const r = await exit({
-      target: 'LIEU', location: 'Bureau 104', serviceId: fx.service.id,
+      target: 'LIEU', location: 'Bureau 104', serviceId: fx.service.id, responsibleId: fx.beneficiary.id,
       lines: [{ articleId: pc.id, quantity: 3, equipment: [{ serialNumber: `SN-${inv}`, inventoryNumber: inv }, { inventoryNumber: `${inv}-B` }] }],
     });
     expect(r.status).toBe(201);
@@ -76,7 +76,7 @@ describe('Équipements durables : suivi nominatif', () => {
     expect(r.body.data.equipment).toHaveLength(3);
 
     // Même n° d'inventaire déjà en service : refusé
-    const dup = await exit({ target: 'DIRECTION', directionId: fx.dir.id, lines: [{ articleId: pc.id, quantity: 1, equipment: [{ inventoryNumber: inv }] }] });
+    const dup = await exit({ target: 'DIRECTION', directionId: fx.dir.id, responsibleId: fx.beneficiary.id, lines: [{ articleId: pc.id, quantity: 1, equipment: [{ inventoryNumber: inv }] }] });
     expect(dup.status).toBe(409);
     // Identification complétée plus tard
     const blank = rows.find((x) => !x.inventoryNumber)!;
@@ -100,7 +100,7 @@ describe('Équipements durables : suivi nominatif', () => {
     expect(await fx.stock(pc.id)).toBe(7);
 
     // Retour en stock
-    const back = await request(app).post(`/api/equipment/${a.id}/return`).set(bearer(gesmat)).send({ outcome: 'STOCK', reason: "Départ de l'agent" });
+    const back = await request(app).post(`/api/equipment/${a.id}/return`).set(bearer(gesmat)).send({ outcome: 'STOCK', condition: 'USAGE', reason: "Départ de l'agent" });
     expect(back.status).toBe(200);
     expect(back.body.data).toMatchObject({ status: 'RESTITUE', returnMovement: { number: expect.any(String) } });
     expect(await fx.stock(pc.id)).toBe(8);
@@ -120,12 +120,12 @@ describe('Équipements durables : suivi nominatif', () => {
     expect(await fx.stock(pc.id)).toBe(8);
 
     // Réaffectation vers une direction : nouvelle ligne liée, historique complet
-    const re = await request(app).post(`/api/equipment/${c.id}/reassign`).set(bearer(gesmat)).send({ target: 'DIRECTION', directionId: fx.dir.id, reason: 'Poste partagé de la direction' });
+    const re = await request(app).post(`/api/equipment/${c.id}/reassign`).set(bearer(gesmat)).send({ target: 'DIRECTION', directionId: fx.dir.id, responsibleId: fx.beneficiary.id, reason: 'Poste partagé de la direction' });
     expect(re.status).toBe(201);
     expect(re.body.data).toMatchObject({ status: 'AFFECTE', target: 'DIRECTION', previousId: c.id });
     expect(re.body.data.history.map((h: { status: string }) => h.status)).toEqual(['REAFFECTE', 'AFFECTE']);
     expect(await fx.stock(pc.id)).toBe(8);
-    expect((await request(app).post(`/api/equipment/${re.body.data.id}/reassign`).set(bearer(gesmat)).send({ target: 'DIRECTION', directionId: fx.dir.id, reason: 'Même destinataire' })).status).toBe(400);
+    expect((await request(app).post(`/api/equipment/${re.body.data.id}/reassign`).set(bearer(gesmat)).send({ target: 'DIRECTION', directionId: fx.dir.id, responsibleId: fx.beneficiary.id, reason: 'Même destinataire' })).status).toBe(400);
 
     // Le bon de sortie ne s'annule plus : des équipements ont déjà changé de situation
     const late = await request(app).post(`/api/exits/${r.body.data.id}/cancel`).set(bearer(gesmat)).send({ reason: 'Annulation tardive du bon' });
@@ -138,7 +138,7 @@ describe('Équipements durables : suivi nominatif', () => {
 
   it("annule les affectations avec le bon de sortie tant qu'elles sont intactes", async () => {
     const pc = await article('DURABLE', 5);
-    const r = await exit({ target: 'SERVICE', serviceId: fx.service.id, lines: [{ articleId: pc.id, quantity: 2 }] });
+    const r = await exit({ target: 'SERVICE', serviceId: fx.service.id, responsibleId: fx.beneficiary.id, lines: [{ articleId: pc.id, quantity: 2 }] });
     const c = await request(app).post(`/api/exits/${r.body.data.id}/cancel`).set(bearer(gesmat)).send({ reason: 'Erreur de destinataire' });
     expect(c.status).toBe(200);
     expect((await assignments(r.body.data.id)).map((x) => x.status)).toEqual(['ANNULE', 'ANNULE']);
@@ -149,7 +149,7 @@ describe('Équipements durables : suivi nominatif', () => {
     const pc = await article('DURABLE', 2);
     const r = await exit({ beneficiaryId: fx.beneficiary.id, lines: [{ articleId: pc.id, quantity: 1 }] });
     const [a] = await assignments(r.body.data.id);
-    expect((await request(app).post(`/api/equipment/${a.id}/return`).set(bearer(admin)).send({ outcome: 'STOCK', reason: 'Essai sans droit' })).status).toBe(403);
+    expect((await request(app).post(`/api/equipment/${a.id}/return`).set(bearer(admin)).send({ outcome: 'STOCK', condition: 'BON', reason: 'Essai sans droit' })).status).toBe(403);
     expect((await request(app).get(`/api/equipment/${a.id}`).set(bearer(admin))).status).toBe(200);
   });
 });

@@ -74,10 +74,12 @@ export const assignSchema = z
     directionId: optionalUuid,
     serviceId: optionalUuid,
     device: optionalText(100, 'Le poste'),
+    /** Poste choisi dans le registre des équipements affectés */
+    equipmentId: optionalUuid,
     seats: seats('Le nombre de places').default(1),
     note: optionalText(500, 'La note'),
   })
-  .refine((d) => (d.target === 'AGENT' ? !!d.beneficiaryId : d.target === 'DIRECTION' ? !!d.directionId : d.target === 'SERVICE' ? !!d.serviceId : !!d.device), {
+  .refine((d) => (d.target === 'AGENT' ? !!d.beneficiaryId : d.target === 'DIRECTION' ? !!d.directionId : d.target === 'SERVICE' ? !!d.serviceId : !!(d.device || d.equipmentId)), {
     message: 'Choisissez le bénéficiaire de l’attribution', path: ['target'],
   });
 export const releaseSchema = z.object({ reason: z.string().trim().min(3, 'Indiquez le motif de la libération').max(500) });
@@ -193,13 +195,18 @@ export async function getLicense(id: string) {
         beneficiary: { select: { id: true, matricule: true, lastName: true, middleName: true, firstName: true, service: { select: { name: true } } } },
         direction: { select: { id: true, name: true } },
         service: { select: { id: true, name: true } },
+        equipment: { select: { id: true, inventoryNumber: true, serialNumber: true, status: true, article: { select: { code: true, designation: true } } } },
         assignedBy: userRef,
         releasedBy: userRef,
       },
       orderBy: [{ releasedAt: { sort: 'asc', nulls: 'first' } }, { assignedAt: 'desc' }],
     }),
   ]);
-  return { ...present(l, ctx), assignments };
+  const renewals = await prisma.licenseRenewal.findMany({ where: { licenseId: id }, orderBy: { renewedAt: 'desc' }, include: { renewedBy: userRef } });
+  return {
+    ...present(l, ctx), assignments,
+    renewals: renewals.map((r) => ({ ...r, previousExpiry: day(r.previousExpiry), newExpiry: day(r.newExpiry), cost: r.cost === null ? null : Number(r.cost) })),
+  };
 }
 
 export async function createLicense(input: z.infer<typeof createLicenseSchema>, actor: AuthUser, client: ClientInfo) {
@@ -254,6 +261,12 @@ export async function updateLicense(id: string, input: z.infer<typeof updateLice
       },
       include: licenseInclude,
     });
+    // Échéance repoussée : renouvellement historisé (ancienne et nouvelle échéance, coût)
+    if (l.expiryDate && (!before.expiryDate || l.expiryDate > before.expiryDate) && l.type === 'ABONNEMENT' && before.type === 'ABONNEMENT') {
+      await tx.licenseRenewal.create({
+        data: { licenseId: id, previousExpiry: before.expiryDate, newExpiry: l.expiryDate, cost: l.cost, contractRef: l.contractRef, renewedById: actor.id },
+      });
+    }
     const keyChange = licenseKey === undefined ? '' : licenseKey ? ', clé remplacée' : ', clé effacée';
     const renewed = before.expiryDate && l.expiryDate && l.expiryDate > before.expiryDate ? `, renouvelée jusqu'au ${day(l.expiryDate)!.split('-').reverse().join('/')}` : '';
     await writeAudit({
@@ -311,7 +324,7 @@ export async function assignLicense(id: string, input: z.infer<typeof assignSche
   if (lic.expiryDate && day(lic.expiryDate)! < ctx.today) throw AppError.badRequest(`La licence ${lic.code} est expirée : renouvelez-la avant de l'attribuer`);
 
   // Cible : contrôlée et décrite (jamais reprise du client sans vérification)
-  const target = { beneficiaryId: null as string | null, directionId: null as string | null, serviceId: null as string | null, device: null as string | null };
+  const target = { beneficiaryId: null as string | null, directionId: null as string | null, serviceId: null as string | null, device: null as string | null, equipmentId: null as string | null };
   let label: string;
   if (input.target === 'AGENT') {
     const b = await prisma.beneficiary.findUnique({ where: { id: input.beneficiaryId! } });
@@ -331,6 +344,13 @@ export async function assignLicense(id: string, input: z.infer<typeof assignSche
     if (s.status !== 'ACTIF') throw AppError.badRequest(`Le service « ${s.name} » est désactivé`);
     target.serviceId = s.id;
     label = s.name;
+  } else if (input.equipmentId) {
+    // Poste du registre : équipement en service, désigné par son inventaire ou son numéro de série
+    const e = await prisma.equipmentAssignment.findUnique({ where: { id: input.equipmentId }, include: { article: { select: { designation: true } } } });
+    if (!e || e.status !== 'AFFECTE') throw AppError.badRequest("Ce poste n'est plus en service dans le registre des équipements");
+    target.equipmentId = e.id;
+    target.device = input.device || e.inventoryNumber || e.serialNumber || e.article.designation;
+    label = `poste ${target.device}`;
   } else {
     target.device = input.device!;
     label = `poste ${input.device}`;

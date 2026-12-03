@@ -15,6 +15,9 @@ export interface EquipmentAssignment {
   target: TargetKind;
   targetLabel: string;
   location: string | null;
+  responsibleLabel: string | null;
+  warrantyUntil: string | null;
+  returnCondition: 'BON' | 'USAGE' | 'DEFECTUEUX' | null;
   assignedAt: string;
   endedAt: string | null;
   endReason: string | null;

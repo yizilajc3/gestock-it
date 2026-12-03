@@ -14,7 +14,11 @@ export async function assertNothingHeld(holder: Holder, label: string) {
     : holder.serviceId ? { serviceId: holder.serviceId }
     : null;
   const [equipment, licenses] = await Promise.all([
-    prisma.equipmentAssignment.count({ where: { status: 'AFFECTE', ...holder } }),
+    prisma.equipmentAssignment.count({
+      where: holder.beneficiaryId
+        ? { status: 'AFFECTE', OR: [{ beneficiaryId: holder.beneficiaryId }, { responsibleId: holder.beneficiaryId }] }
+        : { status: 'AFFECTE', ...holder },
+    }),
     licenseWhere ? prisma.licenseAssignment.count({ where: { releasedAt: null, ...licenseWhere } }) : Promise.resolve(0),
   ]);
   if (!equipment && !licenses) return;

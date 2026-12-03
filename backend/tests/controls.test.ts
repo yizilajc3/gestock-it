@@ -71,7 +71,7 @@ describe('Procédure de départ', () => {
     expect((await request(app).patch(`/api/directions/${fx.dir.id}/status`).set(bearer(sa)).send({ status: 'INACTIF' })).status).toBe(409);
 
     // Restitution et libération : la désactivation passe
-    await request(app).post(`/api/equipment/${eq.id}/return`).set(bearer(gesmat)).send({ outcome: 'STOCK', reason: "Départ de l'agent" });
+    await request(app).post(`/api/equipment/${eq.id}/return`).set(bearer(gesmat)).send({ outcome: 'STOCK', condition: 'BON', reason: "Départ de l'agent" });
     await request(app).post(`/api/licenses/assignments/${as.body.data.id}/release`).set(bearer(sa)).send({ reason: 'Fin de mission' });
     expect(await prisma.equipmentAssignment.count({ where: { status: 'AFFECTE', beneficiaryId: fx.beneficiary.id } })).toBe(0);
   });
