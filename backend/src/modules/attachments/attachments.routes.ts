@@ -9,6 +9,7 @@ import { requireAnyPermission, requirePermission } from '../../middlewares/autho
 import { AppError } from '../../utils/AppError';
 import { currentUser } from '../../utils/request';
 import { idParam } from '../../utils/schemas';
+import { assertBudget } from '../access/access';
 
 export const UPLOAD_ROOT = path.resolve(process.cwd(), env.UPLOAD_DIR);
 
@@ -73,10 +74,23 @@ attachmentsRouter.post('/', requireAnyPermission('entries.create', 'exits.create
   res.status(201).json({ success: true, data: attachment });
 });
 
-/** Téléchargement (contrôle d'accès ; le chemin vient de la base, jamais de la requête). */
+/**
+ * Téléchargement (le chemin vient de la base, jamais de la requête). La pièce suit les
+ * droits de son bon : budget du bon contrôlé ; une pièce pas encore rattachée n'est
+ * lisible que par la personne qui l'a déposée. Réponse identique (404) dans tous les refus.
+ */
 attachmentsRouter.get('/:id', requirePermission('movements.view'), async (req, res) => {
-  const a = await prisma.attachment.findUnique({ where: { id: idParam.parse(req.params).id } });
+  const user = currentUser(req);
+  const a = await prisma.attachment.findUnique({ where: { id: idParam.parse(req.params).id }, include: { movement: { select: { budget: true } } } });
   if (!a) throw AppError.notFound('Pièce justificative introuvable');
+  if (!a.movement && a.uploadedById !== user.id) throw AppError.notFound('Pièce justificative introuvable');
+  if (a.movement) {
+    try {
+      assertBudget(user, a.movement.budget);
+    } catch {
+      throw AppError.notFound('Pièce justificative introuvable');
+    }
+  }
   const absolute = path.resolve(UPLOAD_ROOT, a.storedName);
   if (!absolute.startsWith(UPLOAD_ROOT + path.sep)) throw AppError.notFound('Pièce justificative introuvable');
   res.setHeader('Content-Type', a.mimeType);

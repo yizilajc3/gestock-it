@@ -5,11 +5,11 @@
 | Domaine | Mesure |
 |---|---|
 | Mots de passe | Argon2id ; politique 10 caractères, majuscule, minuscule, chiffre (identique côté API et interface) ; changement imposé à la première connexion |
-| Connexion | Limitation de débit sur `/auth/login` ; verrouillage du compte après 5 échecs ; messages d'erreur génériques (pas d'énumération des comptes) |
+| Connexion | Limitation de débit sur `/auth/login` ; blocage progressif après 5 échecs (1, 2, 4, 8 puis 15 min au plus), appliqué aussi aux emails inconnus : mêmes réponses que le compte existe ou non (pas d'énumération des comptes) ; « mot de passe oublié » répond immédiatement, l'email part en arrière-plan (aucun indice par le temps de réponse) |
 | Sessions | Jeton d'accès JWT de 15 min gardé en mémoire (jamais dans `localStorage`) ; jeton de rafraîchissement en cookie `httpOnly`, `SameSite=Strict`, limité à `/api/auth`, stocké haché, à rotation avec détection de réutilisation, attribut `Secure` en production (`COOKIE_SECURE`) ; déconnexion après 30 min d'inactivité |
 | Autorisations | Contrôle **côté API** de chaque route d'écriture (`requirePermission`) ; le rôle ADMIN est strictement en lecture seule ; l'interface masque les actions mais ne fait jamais foi |
 | Entrées | Validation Zod de tous les corps et paramètres ; requêtes Prisma paramétrées (pas d'injection SQL) ; corps JSON limité à 1 Mo (413 au-delà) ; JSON malformé → 400 |
-| Fichiers | Type vérifié par les octets magiques (PDF, JPEG, PNG) et non par l'extension ; taille limitée ; noms aléatoires ; servis uniquement après authentification |
+| Fichiers | Type vérifié par les octets magiques (PDF, JPEG, PNG) et non par l'extension ; taille limitée ; noms aléatoires ; servis uniquement après authentification, selon le budget du bon (une pièce non rattachée n'est lisible que par son déposant) ; import Excel : archive décompressée avec un plafond de 50 Mo avant lecture (protection contre les « bombes ZIP ») |
 | Intégrité | Déclencheurs MariaDB : soldes calculés en base sous verrou, mouvements et journal d'audit non modifiables, stock initial figé ; vue de contrôle `v_stock_state` |
 | Erreurs | Aucune pile ni message interne renvoyé au client (code + message en français) |
 | En-têtes HTTP | API : Helmet. Interface (nginx) : CSP stricte `script-src 'self'` (le script de thème est un fichier, plus aucun script en ligne), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `server_tokens off` |
@@ -18,7 +18,7 @@
 ## 2. Tests automatisés
 
 ```bash
-cd backend && npm test      # 160 tests (API + base MariaDB de test)
+cd backend && npm test      # 245 tests (API + base MariaDB de test)
 cd frontend && npm test     # 11 tests (logique pure de l'interface)
 ```
 

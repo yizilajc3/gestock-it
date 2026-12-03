@@ -16,7 +16,7 @@ Requête    ──► Authorization: Bearer <jeton d'accès>
 |---|---|
 | Hachage | Argon2id (19 Mio, 2 itérations) |
 | Politique de mot de passe | 10 caractères min., une majuscule, une minuscule, un chiffre |
-| Verrouillage du compte | 5 échecs → verrouillé 15 min (`LOGIN_MAX_ATTEMPTS`, `LOGIN_WINDOW_MINUTES`) |
+| Verrouillage du compte | à partir de 5 échecs (`LOGIN_MAX_ATTEMPTS`) : blocage de 1 min, puis 2, 4, 8... plafonné à `LOGIN_WINDOW_MINUTES` (15) ; remis à zéro par une connexion réussie. Un email inconnu reçoit exactement les mêmes réponses (échecs comptés dans le journal d'audit) |
 | Limitation par IP | 20 tentatives / 15 min sur `/auth/login` (`LOGIN_RATE_LIMIT`) |
 | Message d'échec | identique que l'email existe ou non (pas d'énumération des comptes) |
 | Jeton d'accès | HS256, émetteur et audience vérifiés, 15 min, jamais stocké dans le navigateur |

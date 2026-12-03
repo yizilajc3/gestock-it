@@ -1,3 +1,4 @@
+import { inflateRawSync } from 'node:zlib';
 import ExcelJS from 'exceljs';
 import type { Budget } from '@prisma/client';
 import { z } from 'zod';
@@ -146,11 +147,63 @@ function cellText(cell: ExcelJS.Cell): string {
   return String(cell.text ?? '').trim();
 }
 
+/** Taille décompressée maximale d'un classeur importé (un modèle rempli de 2 000 lignes fait moins de 2 Mo). */
+const MAX_UNZIPPED_BYTES = 50 * 1024 * 1024;
+const MAX_ZIP_ENTRIES = 500;
+
+/**
+ * Protection contre les « bombes ZIP » : avant qu'ExcelJS ne décompresse tout en mémoire,
+ * chaque fichier de l'archive est décompressé avec un plafond global (taille réelle, pas
+ * celle annoncée). Archive mal formée, ZIP64 ou méthode inconnue : refusée.
+ */
+export function assertZipWithinLimits(buffer: Buffer) {
+  const invalid = () => AppError.badRequest('Fichier invalide : utilisez le modèle Excel (.xlsx) fourni');
+  const tooBig = () => AppError.badRequest('Classeur trop volumineux une fois décompressé (50 Mo au maximum)');
+  // Fin du répertoire central : dans les 22 + 65 535 derniers octets
+  let eocd = -1;
+  for (let i = buffer.length - 22; i >= Math.max(0, buffer.length - 22 - 0xffff); i--) {
+    if (buffer.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw invalid();
+  const entries = buffer.readUInt16LE(eocd + 10);
+  const cdSize = buffer.readUInt32LE(eocd + 12);
+  const cdOffset = buffer.readUInt32LE(eocd + 16);
+  if (entries === 0xffff || cdOffset === 0xffffffff || cdOffset + cdSize > eocd) throw invalid();
+  if (entries > MAX_ZIP_ENTRIES) throw AppError.badRequest('Classeur trop complexe : utilisez le modèle Excel fourni');
+  let total = 0;
+  let pos = cdOffset;
+  for (let n = 0; n < entries; n++) {
+    if (pos + 46 > eocd || buffer.readUInt32LE(pos) !== 0x02014b50) throw invalid();
+    const method = buffer.readUInt16LE(pos + 10);
+    const compressed = buffer.readUInt32LE(pos + 20);
+    const local = buffer.readUInt32LE(pos + 42);
+    if (compressed === 0xffffffff || local === 0xffffffff || local + 30 > cdOffset || buffer.readUInt32LE(local) !== 0x04034b50) throw invalid();
+    const start = local + 30 + buffer.readUInt16LE(local + 26) + buffer.readUInt16LE(local + 28);
+    if (start + compressed > cdOffset) throw invalid();
+    // Taille réelle, mesurée en décompressant avec un plafond (les tailles annoncées peuvent mentir)
+    const remaining = MAX_UNZIPPED_BYTES - total;
+    let size: number;
+    if (method === 0) size = compressed;
+    else if (method === 8) {
+      try {
+        size = inflateRawSync(buffer.subarray(start, start + compressed), { maxOutputLength: remaining + 1 }).length;
+      } catch (e) {
+        if (e instanceof RangeError) throw tooBig();
+        throw invalid();
+      }
+    } else throw invalid();
+    total += size;
+    if (total > MAX_UNZIPPED_BYTES) throw tooBig();
+    pos += 46 + buffer.readUInt16LE(pos + 28) + buffer.readUInt16LE(pos + 30) + buffer.readUInt16LE(pos + 32);
+  }
+}
+
 async function readRows(kind: ImportKind, buffer: Buffer) {
   // Un classeur .xlsx est une archive ZIP : signature vérifiée avant toute lecture
   if (buffer.length < 4 || buffer.readUInt32LE(0) !== 0x04034b50) {
     throw AppError.badRequest('Fichier invalide : utilisez le modèle Excel (.xlsx) fourni');
   }
+  assertZipWithinLimits(buffer);
   const wb = new ExcelJS.Workbook();
   try {
     await wb.xlsx.load(buffer as unknown as ExcelJS.Buffer);

@@ -13,7 +13,7 @@ Le menu n'affiche que les écrans autorisés. Les droits sont aussi contrôlés 
 ## 2. Connexion et compte
 
 - Connectez-vous avec votre adresse email. À la **première connexion**, choisissez un mot de passe personnel : 10 caractères minimum, avec une majuscule, une minuscule et un chiffre.
-- Après **5 tentatives erronées**, le compte est verrouillé pendant 15 minutes. Une réinitialisation du mot de passe par un Super Administrateur le déverrouille aussitôt.
+- Après **5 tentatives erronées**, la connexion est bloquée 1 minute, puis de plus en plus longtemps (2, 4, 8 minutes, 15 au plus) à chaque nouvel échec. Une réinitialisation du mot de passe par un Super Administrateur le déverrouille aussitôt.
 - Sans activité pendant 30 minutes (durée réglable), la session se ferme d'elle-même.
 - **Mot de passe oublié** : demandez à un Super Administrateur de le réinitialiser. Vous devrez le changer à la connexion suivante.
 - Barre supérieure : thème clair ou sombre ; menu du compte pour changer son mot de passe ou se déconnecter.

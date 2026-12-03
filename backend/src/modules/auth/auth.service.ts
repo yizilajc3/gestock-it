@@ -52,42 +52,59 @@ function refreshExpiry() {
 // ---------------------------------------------------------------------------
 // Connexion
 // ---------------------------------------------------------------------------
+/**
+ * Verrouillage progressif : à partir de LOGIN_MAX_ATTEMPTS échecs, 1 minute, puis 2, 4, 8...
+ * plafonné à LOGIN_WINDOW_MINUTES. Un blocage volontaire d'un compte par un tiers reste court,
+ * et chaque nouvel échec l'allonge.
+ */
+function lockMinutes(failures: number) {
+  return failures < env.LOGIN_MAX_ATTEMPTS ? 0 : Math.min(env.LOGIN_WINDOW_MINUTES, 2 ** (failures - env.LOGIN_MAX_ATTEMPTS));
+}
+const lockedError = (until: Date, now: Date) =>
+  new AppError(423, `Trop de tentatives échouées : connexion bloquée. Réessayez dans ${Math.max(1, Math.ceil((until.getTime() - now.getTime()) / 60_000))} minute(s).`, 'COMPTE_VERROUILLE');
+
+/**
+ * Email inconnu : on reproduit le même verrouillage (échecs récents lus dans le journal d'audit),
+ * pour qu'aucune réponse ne permette de savoir si un compte existe.
+ */
+async function unknownEmailLogin(email: string, password: string, client: ClientInfo, now: Date): Promise<never> {
+  const since = new Date(now.getTime() - env.LOGIN_WINDOW_MINUTES * 60_000);
+  const recent = await prisma.auditLog.findMany({
+    where: { action: 'ECHEC_CONNEXION', createdAt: { gte: since }, userId: null, userEmail: email },
+    select: { createdAt: true }, orderBy: { createdAt: 'desc' }, take: 50,
+  });
+  const lockedUntil = recent.length ? new Date(recent[0].createdAt.getTime() + lockMinutes(recent.length) * 60_000) : null;
+  await writeAudit({ attemptedEmail: email, action: 'ECHEC_CONNEXION', category: 'AUTHENTIFICATION', description: 'Tentative de connexion avec un email inconnu', client });
+  if (lockedUntil && lockedUntil > now) throw lockedError(lockedUntil, now);
+  await verifyPassword(await getDummyHash(), password);
+  const minutes = lockMinutes(recent.length + 1);
+  if (minutes) throw lockedError(new Date(now.getTime() + minutes * 60_000), now);
+  throw new AppError(401, 'Email ou mot de passe incorrect', 'IDENTIFIANTS_INVALIDES');
+}
+
 export async function login(email: string, password: string, client: ClientInfo) {
   const user = await prisma.user.findUnique({ where: { email }, include: userWithRole });
-  const invalid = new AppError(401, 'Email ou mot de passe incorrect', 'IDENTIFIANTS_INVALIDES');
-
-  if (!user) {
-    await verifyPassword(await getDummyHash(), password);
-    await writeAudit({ attemptedEmail: email, action: 'ECHEC_CONNEXION', category: 'AUTHENTIFICATION', description: 'Tentative de connexion avec un email inconnu', client });
-    throw invalid;
-  }
-
   const now = new Date();
+  if (!user) return unknownEmailLogin(email, password, client, now);
+
   if (user.lockedUntil && user.lockedUntil > now) {
-    const minutes = Math.ceil((user.lockedUntil.getTime() - now.getTime()) / 60_000);
-    await writeAudit({ actor: actorOf(user), action: 'ECHEC_CONNEXION', category: 'AUTHENTIFICATION', description: 'Tentative de connexion sur un compte verrouillé', client });
-    throw new AppError(423, `Compte temporairement verrouillé après plusieurs échecs. Réessayez dans ${minutes} minute(s).`, 'COMPTE_VERROUILLE');
+    await writeAudit({ actor: actorOf(user), action: 'ECHEC_CONNEXION', category: 'AUTHENTIFICATION', description: 'Tentative de connexion pendant un blocage', client });
+    throw lockedError(user.lockedUntil, now);
   }
 
   if (!(await verifyPassword(user.passwordHash, password))) {
     const attempts = user.failedLoginCount + 1;
-    const lock = attempts >= env.LOGIN_MAX_ATTEMPTS;
-    await prisma.user.update({
-      where: { id: user.id },
-      data: lock
-        ? { failedLoginCount: 0, lockedUntil: new Date(now.getTime() + env.LOGIN_WINDOW_MINUTES * 60_000) }
-        : { failedLoginCount: attempts },
-    });
+    const minutes = lockMinutes(attempts);
+    const lockedUntil = minutes ? new Date(now.getTime() + minutes * 60_000) : null;
+    await prisma.user.update({ where: { id: user.id }, data: { failedLoginCount: attempts, lockedUntil } });
     await writeAudit({
       actor: actorOf(user), action: 'ECHEC_CONNEXION', category: 'AUTHENTIFICATION', client,
-      description: lock
-        ? `Mot de passe incorrect - compte verrouillé ${env.LOGIN_WINDOW_MINUTES} minutes après ${env.LOGIN_MAX_ATTEMPTS} échecs`
+      description: lockedUntil
+        ? `Mot de passe incorrect (${attempts} échecs) - connexion bloquée ${minutes} minute(s)`
         : `Mot de passe incorrect (tentative ${attempts}/${env.LOGIN_MAX_ATTEMPTS})`,
     });
-    if (lock) {
-      throw new AppError(423, `Trop de tentatives échouées : compte verrouillé pendant ${env.LOGIN_WINDOW_MINUTES} minutes.`, 'COMPTE_VERROUILLE');
-    }
-    throw invalid;
+    if (lockedUntil) throw lockedError(lockedUntil, now);
+    throw new AppError(401, 'Email ou mot de passe incorrect', 'IDENTIFIANTS_INVALIDES');
   }
 
   if (user.status !== 'ACTIF') {

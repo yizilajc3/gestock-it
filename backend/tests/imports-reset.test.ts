@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import ExcelJS from 'exceljs';
+import JSZip from 'jszip';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app';
 import { prisma } from '../src/config/prisma';
 import { hashToken } from '../src/utils/tokens';
@@ -33,6 +34,17 @@ const send = (kind: string, file: Buffer, simulate: boolean, token = gesmat) =>
   request(app).post(`/api/imports/${kind}${simulate ? '?simulation=1' : ''}`).set(bearer(token)).attach('file', file, 'import.xlsx');
 
 describe('Import en masse', () => {
+  it('refuse une « bombe ZIP » avant de la décompresser en mémoire', async () => {
+    const zip = new JSZip();
+    zip.file('[Content_Types].xml', '<Types/>');
+    zip.file('xl/worksheets/sheet1.xml', Buffer.alloc(60 * 1024 * 1024, 0x20));
+    const bomb = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 9 } });
+    expect(bomb.length).toBeLessThan(1024 * 1024);
+    const res = await send('articles', bomb, true);
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/décompressé/);
+  });
+
   it('fournit un modèle Excel avec les valeurs acceptées', async () => {
     const res = await request(app).get('/api/imports/articles/template').set(bearer(gesmat)).buffer(true)
       .parse((r, cb) => { const chunks: Buffer[] = []; r.on('data', (c: Buffer) => chunks.push(c)); r.on('end', () => cb(null, Buffer.concat(chunks))); });
@@ -106,9 +118,11 @@ describe('Mot de passe oublié', () => {
     const known = await request(app).post('/api/auth/forgot-password').send({ email: user.email });
     expect(unknown.status).toBe(200);
     expect(known.body.message).toBe(unknown.body.message);
-    expect(await prisma.passwordResetToken.count({ where: { userId: user.id, usedAt: null } })).toBe(1);
+    // Le lien est créé en arrière-plan, après la réponse
+    await vi.waitFor(async () => expect(await prisma.passwordResetToken.count({ where: { userId: user.id, usedAt: null } })).toBe(1), { timeout: 5000 });
     // Une nouvelle demande invalide la précédente
     await request(app).post('/api/auth/forgot-password').send({ email: user.email });
+    await vi.waitFor(async () => expect(await prisma.passwordResetToken.count({ where: { userId: user.id } })).toBe(2), { timeout: 5000 });
     expect(await prisma.passwordResetToken.count({ where: { userId: user.id, usedAt: null } })).toBe(1);
   });
 

@@ -37,10 +37,14 @@ const loginLimiter = rateLimit({
 
 export const authRouter = Router();
 
-/** Mot de passe oublié : réponse identique que le compte existe ou non. */
+/**
+ * Mot de passe oublié : réponse identique, et immédiate, que le compte existe ou non.
+ * Le lien est créé et envoyé en arrière-plan : le temps de réponse ne révèle pas
+ * l'existence du compte (l'envoi d'un email prend du temps).
+ */
 authRouter.post('/forgot-password', loginLimiter, async (req, res) => {
   const { email } = forgotSchema.parse(req.body);
-  await requestReset(email, clientInfo(req));
+  void requestReset(email, clientInfo(req)).catch((e: unknown) => console.error('[MOT DE PASSE OUBLIÉ]', e));
   res.json({ success: true, message: "Si un compte actif correspond à cette adresse, un lien de réinitialisation vient d'y être envoyé (valable 30 minutes)." });
 });
 

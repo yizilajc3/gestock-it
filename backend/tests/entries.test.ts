@@ -116,6 +116,20 @@ describe('Pièces justificatives', () => {
     expect(again.status).toBe(400);
   });
 
+  it("refuse une pièce d'un autre budget, ou non rattachée et déposée par un autre", async () => {
+    const up = await request(app).post('/api/attachments').set(bearer(gesmat)).attach('file', PDF_BYTES, { filename: 'f.pdf', contentType: 'application/pdf' });
+    // Pas encore rattachée : seul le déposant la lit
+    expect((await request(app).get(`/api/attachments/${up.body.data.id}`).set(bearer(admin))).status).toBe(404);
+    expect((await request(app).get(`/api/attachments/${up.body.data.id}`).set(bearer(gesmat))).status).toBe(200);
+    const a = await fx.article(0);
+    const m = (await createEntry(gesmat, { supplierId: fx.supplier.id, attachmentIds: [up.body.data.id], lines: [{ articleId: a.id, quantity: 1 }] })).body.data;
+    // Consultant limité à l'autre budget : la pièce lui est invisible
+    const other = await createTestUser('ADMIN');
+    await prisma.user.update({ where: { id: other.id }, data: { accessInvestment: m.budget !== 'INVESTISSEMENT', accessOperating: m.budget !== 'EXPLOITATION' } });
+    const { token } = await loginAs(app, other.email);
+    expect((await request(app).get(`/api/attachments/${up.body.data.id}`).set(bearer(token))).status).toBe(404);
+  });
+
   it('refuse un fichier déguisé (extension .pdf mais contenu exécutable)', async () => {
     const fake = Buffer.from('MZ\x90\x00 programme exécutable');
     const res = await request(app).post('/api/attachments').set(bearer(gesmat)).attach('file', fake, { filename: 'facture.pdf', contentType: 'application/pdf' });

@@ -53,6 +53,35 @@ describe('Connexion', () => {
     expect(good.status).toBe(423);
   });
 
+  it("bloque un email inconnu de la même façon (aucune différence de réponse)", async () => {
+    const email = `fantome-${Date.now()}@test.local`;
+    for (let i = 1; i <= 4; i++) {
+      expect((await request(app).post('/api/auth/login').send({ email, password: 'Mauvais2026x' })).status).toBe(401);
+    }
+    const fifth = await request(app).post('/api/auth/login').send({ email, password: 'Mauvais2026x' });
+    expect(fifth.status).toBe(423);
+    expect(fifth.body.code).toBe('COMPTE_VERROUILLE');
+    const u = await createTestUser('GESMAT');
+    for (let i = 1; i <= 4; i++) await request(app).post('/api/auth/login').send({ email: u.email, password: 'Mauvais2026x' });
+    const known = await request(app).post('/api/auth/login').send({ email: u.email, password: 'Mauvais2026x' });
+    expect(known.body.message).toBe(fifth.body.message);
+    expect((await request(app).post('/api/auth/login').send({ email, password: 'Mauvais2026x' })).body.message).toBe(known.body.message);
+  });
+
+  it('allonge progressivement le blocage (1, 2, 4... minutes) et le lève après connexion réussie', async () => {
+    const u = await createTestUser('GESMAT');
+    await prisma.user.update({ where: { id: u.id }, data: { failedLoginCount: 5, lockedUntil: new Date(Date.now() - 1000) } });
+    const sixth = await request(app).post('/api/auth/login').send({ email: u.email, password: 'Mauvais2026x' });
+    expect(sixth.status).toBe(423);
+    const after6 = await prisma.user.findUniqueOrThrow({ where: { id: u.id } });
+    expect(after6.failedLoginCount).toBe(6);
+    expect(Math.round((after6.lockedUntil!.getTime() - Date.now()) / 60_000)).toBe(2);
+    await prisma.user.update({ where: { id: u.id }, data: { lockedUntil: new Date(Date.now() - 1000) } });
+    expect((await request(app).post('/api/auth/login').send({ email: u.email, password: TEST_PASSWORD })).status).toBe(200);
+    const ok = await prisma.user.findUniqueOrThrow({ where: { id: u.id } });
+    expect(ok).toMatchObject({ failedLoginCount: 0, lockedUntil: null });
+  });
+
   it('refuse un compte désactivé', async () => {
     const u = await createTestUser('GESMAT', { status: 'INACTIF' });
     const res = await request(app).post('/api/auth/login').send({ email: u.email, password: TEST_PASSWORD });
