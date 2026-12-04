@@ -16,11 +16,22 @@ Permission : `reports.export` (tous les rôles, en lecture) + la permission de c
 
 ## Format
 
-- **Excel** : une feuille par tableau, titre et filtres en en-tête, ligne d'en-tête figée et
-  filtrable, **vrais nombres et vraies dates** (triables, calculables), ligne de totaux, mise en page
-  paysage ajustée à la largeur.
-- **PDF** : A4 paysage, en-tête de l'organisation, tableau paginé avec en-tête répété, totaux, pied de
-  page (date de génération, numéro de page).
+- **Excel** : une feuille **Synthèse** (critères, chiffres clés, points d'attention) puis une feuille
+  par tableau, titre et filtres en en-tête, ligne d'en-tête figée et filtrable, **vrais nombres et
+  vraies dates** (triables, calculables), ligne de totaux, mise en page paysage ajustée à la largeur.
+- **PDF** : un vrai rapport, A4 paysage :
+  - **en-tête** de l'organisation, titre, **référence unique** (`RPT-AAAAMMJJ-HHMMSS`), date d'édition
+    et auteur ;
+  - **critères** du rapport (budget, période, filtres) dans un encadré ;
+  - **chiffres clés** en vignettes (en couleur : vert = bon, orange = à surveiller, rouge = critique) ;
+  - **points d'attention** calculés (ruptures, articles critiques, licences expirées, départements en
+    retard, échecs de connexion, lignes sans prix…) ;
+  - **sections numérotées**, regroupement par catégorie / fournisseur / département avec
+    **sous-totaux**, états colorés, ligne de total ; les colonnes entièrement vides ne sont pas imprimées ;
+  - tableau paginé avec en-tête répété « (suite) », bandeau courant sur les pages suivantes ;
+  - zone de **signatures** (« Établi par » / « Visa du responsable ») ;
+  - pied de page : organisation, titre et référence, « Page x / y ».
+  Le PDF joint à l'email du rapport périodique a la même présentation (sans signatures).
 - Limite de 20 000 lignes par export.
 
 ## API

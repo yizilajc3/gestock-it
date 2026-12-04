@@ -42,7 +42,7 @@ describe('Historique des mouvements : période en journées locales', () => {
       .buffer(true).parse((res, cb) => { const chunks: Buffer[] = []; res.on('data', (c: Buffer) => chunks.push(c)); res.on('end', () => cb(null, Buffer.concat(chunks))); });
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(xlsx.body as unknown as ArrayBuffer);
-    const ws = wb.worksheets[0];
+    const ws = wb.worksheets.filter((w) => w.name !== 'Synthèse')[0];
     expect(String(ws.getCell(2, 1).value)).toMatch(new RegExp(`^Du 01/02/${year} au 28/02/${year} - Généré le`));
     expect(ws.rowCount - 4).toBe(1); // une seule ligne de données sous l'en-tête
     // Excel n'a pas de fuseau : la cellule porte l'heure de Kinshasa (01/02 00:30), pas l'heure UTC (31/01 23:30)

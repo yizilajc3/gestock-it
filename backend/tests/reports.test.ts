@@ -45,7 +45,13 @@ describe('Exports Excel et PDF', () => {
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('spreadsheetml');
     expect(res.headers['content-disposition']).toMatch(/attachment; filename="situation-du-stock-\d{4}-\d{2}-\d{2}\.xlsx"/);
-    const ws = (await workbook(res.body as Buffer)).worksheets[0];
+    const wb = await workbook(res.body as Buffer);
+    // Feuille de synthèse en tête : critères et chiffres clés
+    expect(wb.worksheets[0].name).toBe('Synthèse');
+    const synth = JSON.stringify(wb.worksheets[0].getSheetValues());
+    expect(synth).toContain('Chiffres clés');
+    expect(synth).toContain(`« Export ${fx.s} »`);
+    const ws = wb.worksheets.filter((w) => w.name !== 'Synthèse')[0];
     expect(String(ws.getCell(1, 1).value)).toMatch(/Situation du stock/);
     expect(ws.getRow(4).getCell(1).value).toBe('Désignation'); // plus de colonne Code
     expect(ws.getRow(5).getCell(1).value).toBe(`Export ${fx.s}`);
@@ -69,7 +75,7 @@ describe('Exports Excel et PDF', () => {
     })).body.data;
     const res = await download(`/api/reports/movements.xlsx?type=ENTREE&search=${m.number}`);
     expect(res.status).toBe(200);
-    const ws = (await workbook(res.body as Buffer)).worksheets[0];
+    const ws = (await workbook(res.body as Buffer)).worksheets.filter((w) => w.name !== 'Synthèse')[0];
     expect(ws.rowCount).toBe(6); // titre, sous-titre, vide, en-tête + 2 lignes
     const values = [ws.getRow(5), ws.getRow(6)].map((r) => [r.getCell(1).value, r.getCell(8).value]);
     expect(values).toEqual(expect.arrayContaining([[m.number, 5], [m.number, 3]]));
@@ -79,7 +85,7 @@ describe('Exports Excel et PDF', () => {
   it("exporte le journal d'audit et l'analyse des consommations (plusieurs feuilles)", async () => {
     const audit = await download('/api/reports/audit.xlsx?view=connexions');
     expect(audit.status).toBe(200);
-    const aws = (await workbook(audit.body as Buffer)).worksheets[0];
+    const aws = (await workbook(audit.body as Buffer)).worksheets.filter((w) => w.name !== 'Synthèse')[0];
     expect(String(aws.getCell(1, 1).value)).toMatch(/Historique des connexions/);
     // Libellés en clair (comme à l'écran), pas les codes internes
     const labels = new Set<string>();
@@ -90,12 +96,12 @@ describe('Exports Excel et PDF', () => {
     // Filtres repris en clair dans le sous-titre, période dans le nom du fichier
     const filtered = await download('/api/reports/audit.xlsx?action=SORTIE_STOCK,ANNULATION&category=MOUVEMENT&from=2026-01-01&to=2026-01-31');
     expect(filtered.headers['content-disposition']).toBe('attachment; filename="audit-operations-2026-01-01-au-2026-01-31.xlsx"');
-    expect(String((await workbook(filtered.body as Buffer)).worksheets[0].getCell(2, 1).value))
+    expect(String((await workbook(filtered.body as Buffer)).worksheets.filter((w) => w.name !== 'Synthèse')[0].getCell(2, 1).value))
       .toMatch(/^Du 01\/01\/2026 au 31\/01\/2026, actions : Sortie de stock, Annulation, types : Mouvements - Généré le/);
 
     const consumption = await download('/api/reports/consumption.xlsx?period=30d');
     expect(consumption.status).toBe(200);
-    expect((await workbook(consumption.body as Buffer)).worksheets.map((w) => w.name)).toEqual(['Articles', 'Départements', 'Services', 'Bénéficiaires', 'Forte hausse']);
+    expect((await workbook(consumption.body as Buffer)).worksheets.filter((w) => w.name !== 'Synthèse').map((w) => w.name)).toEqual(['Articles', 'Départements', 'Services', 'Bénéficiaires', 'Forte hausse']);
     expect((await download('/api/reports/consumption.pdf?period=15d')).status).toBe(200);
   });
 
@@ -129,9 +135,9 @@ describe('Exports Excel et PDF', () => {
     // Même nom que la pièce jointe, sans date de génération en plus de la période
     expect(xlsx.headers['content-disposition']).toBe(`attachment; filename="rapport-consommation-${report.period.from}-au-${report.period.to}.xlsx"`);
     const wb = await workbook(xlsx.body as Buffer);
-    expect(wb.worksheets).toHaveLength(5);
+    expect(wb.worksheets.filter((w) => w.name !== 'Synthèse')).toHaveLength(5);
     // Aucun en-tête tronqué : chaque colonne est au moins aussi large que son titre
-    for (const ws of wb.worksheets) {
+    for (const ws of wb.worksheets.filter((w) => w.name !== 'Synthèse')) {
       ws.getRow(4).eachCell((cell, col) => {
         expect(ws.getColumn(col).width ?? 0, `${ws.name} / ${String(cell.value)}`).toBeGreaterThanOrEqual(String(cell.value).length);
       });

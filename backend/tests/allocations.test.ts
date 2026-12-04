@@ -90,6 +90,6 @@ describe('Affectations : prévu / fait', () => {
     const ExcelJS = (await import('exceljs')).default;
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(res.body as Buffer);
-    expect(wb.worksheets.map((w) => w.name)).toEqual(['Par département', 'Détail', 'Hors plan']);
+    expect(wb.worksheets.filter((w) => w.name !== 'Synthèse').map((w) => w.name)).toEqual(['Par département', 'Détail', 'Hors plan']);
   });
 });

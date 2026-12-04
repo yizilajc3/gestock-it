@@ -142,7 +142,7 @@ describe('Licences : alerte de renouvellement', () => {
     const ExcelJS = (await import('exceljs')).default;
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(res.body as Buffer);
-    expect(wb.worksheets.map((w) => w.name)).toEqual(['Licences', 'Attributions']);
-    expect(JSON.stringify(wb.worksheets.map((w) => w.getSheetValues()))).not.toContain('SECRET');
+    expect(wb.worksheets.filter((w) => w.name !== 'Synthèse').map((w) => w.name)).toEqual(['Licences', 'Attributions']);
+    expect(JSON.stringify(wb.worksheets.filter((w) => w.name !== 'Synthèse').map((w) => w.getSheetValues()))).not.toContain('SECRET');
   });
 });

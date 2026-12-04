@@ -5,7 +5,7 @@ import { localDate, resolvePeriod } from '../analytics/period';
 import { configuredRecipients, emailLayout, emailTable, sendMail } from '../mail/mail.service';
 import { notifyUsersWith } from '../notifications/notifications.service';
 import { toPdf } from '../reports/export';
-import { periodicReportSheets } from '../reports/periodic.sheets';
+import { periodicReportMeta, periodicReportSheets } from '../reports/periodic.sheets';
 import { getSetting } from '../settings/settings.service';
 import { stringList } from '../../utils/json';
 
@@ -107,7 +107,7 @@ export async function generatePeriodicReport(opts: { now?: Date; force?: boolean
     const org = String(await getSetting('organization.name'));
     const to = await configuredRecipients(stringList(rule?.emailRecipients));
     // Le rapport complet est joint en PDF
-    const pdf = await toPdf(periodicReportSheets(report));
+    const pdf = await toPdf(periodicReportSheets(report), { ...periodicReportMeta(report), author: 'GESTOCK IT (envoi automatique)', signatures: false });
     const result = await sendMail({
       to, subject: `[GESTOCK IT] ${title}`, html: emailLayout(title, reportHtml(report), org), text: reportText(report, title),
       attachments: [{ filename: `rapport-consommation-${report.period.from}-au-${report.period.to}.pdf`, content: pdf, contentType: 'application/pdf' }],

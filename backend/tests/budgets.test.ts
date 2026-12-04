@@ -186,7 +186,7 @@ describe("Situations d'état", () => {
     const ExcelJS = (await import('exceljs')).default;
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(xlsx.body as Buffer);
-    const ws = wb.worksheets[0];
+    const ws = wb.worksheets.filter((w) => w.name !== 'Synthèse')[0];
     expect(String(ws.getCell(1, 1).value)).toMatch(/Situation du stock - exercice 2026$/);
     const headers = (ws.getRow(4).values as unknown[]).slice(1);
     expect(headers).toEqual(expect.arrayContaining(['Reliquat antérieur', 'Acquisitions 2026', 'Stock au 31/12/2026', "Reste de l'exercice 2026", 'Reliquat restant']));
@@ -200,7 +200,7 @@ describe("Situations d'état", () => {
     const ExcelJS = (await import('exceljs')).default;
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(res.body as Buffer);
-    expect(wb.worksheets.map((w) => w.name)).toEqual(['Par article', 'Par département', 'Par service', 'Par bénéficiaire', 'Détail']);
-    expect(String(wb.worksheets[0].getCell(2, 1).value)).toMatch(/^Budget d'exploitation, du 01\/01\/2026 au 31\/01\/2026/);
+    expect(wb.worksheets.filter((w) => w.name !== 'Synthèse').map((w) => w.name)).toEqual(['Par article', 'Par département', 'Par service', 'Par bénéficiaire', 'Détail']);
+    expect(String(wb.worksheets.filter((w) => w.name !== 'Synthèse')[0].getCell(2, 1).value)).toMatch(/^Budget d'exploitation, du 01\/01\/2026 au 31\/01\/2026/);
   });
 });
