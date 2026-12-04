@@ -45,6 +45,22 @@ npm install
 npm run dev            # http://localhost:5173
 ```
 
+## Lancement en une seule commande
+
+Une fois l'installation faite (étapes 1 à 3 ci-dessus), plus besoin de deux terminaux :
+
+| Usage | Commande (à la racine du projet) | Adresse |
+|---|---|---|
+| **Développement** | double-clic sur `demarrer.bat`, ou `npm run dev` | http://localhost:5173 (ouverte automatiquement) |
+| **Production / poste de travail** | `npm run build` (une fois, après chaque mise à jour), puis `npm start` | http://localhost:4000 |
+
+- `npm run dev` démarre l'API et l'interface ensemble, avec des journaux préfixés `[api]` et
+  `[web]`, et ouvre le navigateur dès que l'API répond. Ctrl+C arrête les deux.
+- En production, **un seul serveur** : l'API sert aussi l'interface compilée (`frontend/dist`),
+  sur la même adresse. `npm start` applique d'abord les migrations en attente. Pensez à régler
+  `APP_URL` (liens des emails) et `CORS_ORIGIN` sur cette adresse dans `backend/.env`.
+- `npm run installer` installe les dépendances des deux parties.
+
 > `DATABASE_URL` (`backend/.env`) : `mysql://gestock:gestock_dev_password@127.0.0.1:3306/gestock_it`.
 > Les données sont consultables dans phpMyAdmin (http://localhost/phpmyadmin), mais toute
 > modification du stock doit passer par l'application : les triggers refusent les écritures

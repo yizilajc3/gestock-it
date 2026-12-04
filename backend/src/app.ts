@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -15,7 +17,28 @@ export function createApp() {
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
 
-  app.use(helmet());
+  // Même politique de sécurité (CSP) que le nginx de production : l'API peut aussi servir l'interface
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          imgSrc: ["'self'", 'data:', 'blob:'],
+          fontSrc: ["'self'", 'data:'],
+          connectSrc: ["'self'"],
+          objectSrc: ["'self'", 'blob:'],
+          frameSrc: ["'self'", 'blob:'],
+          baseUri: ["'self'"],
+          formAction: ["'self'"],
+          frameAncestors: ["'none'"],
+          // Pas de passage forcé en HTTPS : l'application peut être servie en HTTP sur le réseau local
+          upgradeInsecureRequests: null,
+        },
+      },
+    }),
+  );
   app.use(
     cors({
       origin: env.CORS_ORIGIN.split(',').map((o) => o.trim()),
@@ -41,6 +64,21 @@ export function createApp() {
   );
 
   app.use('/api', apiRouter);
+
+  // Interface compilée (frontend/dist) servie par l'API : un seul serveur, une seule adresse.
+  // En développement, Vite sert l'interface sur le port 5173 et ce bloc reste inactif.
+  const web = path.resolve(process.cwd(), env.FRONTEND_DIST);
+  if (env.NODE_ENV !== 'test' && existsSync(path.join(web, 'index.html'))) {
+    app.use('/assets', express.static(path.join(web, 'assets'), { immutable: true, maxAge: '1y' }), (_req, res) => {
+      res.status(404).end();
+    });
+    app.use(express.static(web, { index: false, maxAge: '1h' }));
+    // Application monopage : toute autre page renvoie index.html (le routeur React prend le relais)
+    app.get(/^\/(?!api(\/|$)).*/, (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(path.join(web, 'index.html'));
+    });
+  }
 
   app.use(notFound);
   app.use(errorHandler);

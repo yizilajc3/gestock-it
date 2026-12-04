@@ -1,0 +1,11 @@
+{
+  "name": "gestock-it",
+  "private": true,
+  "description": "GESTOCK IT : lancement de l'API et de l'interface en une seule commande",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "installer": "npm --prefix backend install && npm --prefix frontend install",
+    "build": "npm --prefix frontend run build && npm --prefix backend run build",
+    "start": "npm --prefix backend run prisma:deploy && npm --prefix backend start"
+  }
+}

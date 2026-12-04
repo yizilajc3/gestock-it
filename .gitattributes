@@ -6,3 +6,4 @@
 *.jpg binary
 *.ico binary
 *.woff2 binary
+*.bat text eol=crlf

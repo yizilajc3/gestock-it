@@ -20,6 +20,8 @@ const envSchema = z.object({
   LOGIN_RATE_LIMIT: z.coerce.number().int().positive().default(20),
   /** Déconnexion après inactivité si aucun paramètre n'est défini en base */
   SESSION_IDLE_MINUTES: z.coerce.number().int().positive().default(30),
+  /** Interface compilée servie par l'API si ce dossier existe (relatif au dossier de l'API) */
+  FRONTEND_DIST: z.string().default('../frontend/dist'),
   UPLOAD_DIR: z.string().default('uploads'),
   UPLOAD_MAX_SIZE_MB: z.coerce.number().positive().default(5),
   /** Dossier des sauvegardes automatiques (relatif au dossier de l'API) */
