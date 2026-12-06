@@ -18,7 +18,8 @@
     "create:superadmin": "tsx prisma/create-super-admin.ts",
     "db:reset": "prisma migrate reset --force",
     "seed:base": "tsx prisma/seed.ts --base-only",
-    "seed:startup": "tsx prisma/seed.ts --startup"
+    "seed:startup": "tsx prisma/seed.ts --startup",
+    "db:vider": "tsx prisma/vider-base.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

@@ -123,3 +123,5 @@ Sauvegardes : `./scripts/backup.sh` / `./scripts/restore.sh` (voir [docs/SECURIT
 | `npm run seed:base` | Référence + Super Admin uniquement (production hors Docker) |
 | `npm run create:superadmin` | Créer le premier Super Administrateur |
 | `npm run typecheck` | Contrôle des types (code, seed, tests) |
+| `npm run db:vider` | Aperçu de la purge : ce qui serait effacé, sans rien modifier |
+| `npm run db:vider -- --oui` | **Vide la base en gardant les utilisateurs** (rôles, droits, paramètres et règles d'alerte gardés ; stock, référentiels, historique, journal d'audit et pièces jointes effacés). **Irréversible** : lancez `scripts\backup.ps1` avant |
