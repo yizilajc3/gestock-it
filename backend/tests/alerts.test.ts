@@ -103,6 +103,9 @@ describe('Alertes de stock', () => {
     expect(mail).toBeDefined();
     expect(mail!.to).toContain('magasin@test.local');
     expect(mail!.subject).toMatch(/Rupture/);
+    // Logo de l'organisation intégré au message (image jointe référencée par cid)
+    expect(mail!.html).toContain('cid:logo-sep@gestock-it');
+    expect(mail!.inlineImages).toEqual(['logo-sep@gestock-it']);
     const rupture = async () => (await alertsOf(a.id)).find((l) => l.type === 'RUPTURE');
     for (let i = 0; i < 30 && !(await rupture())?.emailSentAt; i++) await wait(100);
     expect((await rupture())!.emailSentAt).not.toBeNull();

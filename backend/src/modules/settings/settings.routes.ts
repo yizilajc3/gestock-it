@@ -10,7 +10,7 @@ import { AppError } from '../../utils/AppError';
 import { encryptSecret } from '../../utils/crypto';
 import { clientInfo, currentUser } from '../../utils/request';
 import { writeAudit } from '../audit/audit.service';
-import { sendMail } from '../mail/mail.service';
+import { emailLayout, sendMail } from '../mail/mail.service';
 import { getSettings, SETTING_DEFAULTS, type SettingKey } from './settings.service';
 import { RECEIVE_PORTS } from '../mail/smtp-errors';
 
@@ -160,7 +160,11 @@ settingsRouter.post('/email/test', requirePermission('email.manage'), async (req
   const result = await sendMail({
     to: [to],
     subject: '[GESTOCK IT] Email de test',
-    html: '<p>Ceci est un email de test envoyé depuis GESTOCK IT. La configuration SMTP fonctionne.</p>',
+    html: emailLayout(
+      'Email de test',
+      '<p>Ceci est un email de test envoyé depuis GESTOCK IT. La configuration SMTP fonctionne.</p>',
+      String((await getSettings(['organization.name']))['organization.name']),
+    ),
     text: 'Ceci est un email de test envoyé depuis GESTOCK IT. La configuration SMTP fonctionne.',
   });
   await writeAudit({
