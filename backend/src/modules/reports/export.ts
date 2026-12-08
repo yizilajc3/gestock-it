@@ -1,5 +1,6 @@
 import ExcelJS from 'exceljs';
 import PDFDocument from 'pdfkit';
+import { drawLogo } from '../../utils/pdfLogo';
 import { offsetMinutes } from '../analytics/period';
 import { getSettings } from '../settings/settings.service';
 
@@ -205,7 +206,9 @@ export async function toPdf(sheets: Sheet[], meta?: ReportMeta): Promise<Buffer>
   /** En-tête courant des pages suivantes : rappel du titre et de la référence. */
   const runningHeader = () => {
     doc.rect(0, 0, doc.page.width, 4).fill(C.navy);
-    doc.font('Helvetica-Bold').fontSize(8.5).fillColor(C.navy).text(org, left, 14, { width: width / 2, lineBreak: false, ellipsis: true });
+    const lw = drawLogo(doc, left, 8, 16);
+    const lx = left + (lw ? lw + 8 : 0);
+    doc.font('Helvetica-Bold').fontSize(8.5).fillColor(C.navy).text(org, lx, 14, { width: width / 2 - (lx - left), lineBreak: false, ellipsis: true });
     doc.font('Helvetica').fontSize(8).fillColor(C.grey).text(`${m.title} - ${reference}`, left + width / 2, 14, { width: width / 2, align: 'right', lineBreak: false, ellipsis: true });
     doc.moveTo(left, 27).lineTo(left + width, 27).lineWidth(0.5).strokeColor(C.line).stroke();
     return 36;
@@ -220,12 +223,15 @@ export async function toPdf(sheets: Sheet[], meta?: ReportMeta): Promise<Buffer>
 
   // --- En-tête de la première page
   doc.rect(0, 0, doc.page.width, 6).fill(C.navy);
-  doc.font('Helvetica-Bold').fontSize(14).fillColor(C.navy).text(org, left, 22, { width: width * 0.5 });
+  const logoW = drawLogo(doc, left, 18, 44);
+  const ox = left + (logoW ? logoW + 12 : 0);
+  const ow = width * 0.5 - (ox - left);
+  doc.font('Helvetica-Bold').fontSize(14).fillColor(C.navy).text(org, ox, 22, { width: ow });
   doc.font('Helvetica').fontSize(8.5).fillColor(C.grey);
-  if (coords['organization.address']) doc.text(String(coords['organization.address']), { width: width * 0.5 });
-  if (coords['organization.phone']) doc.text(`Tél. : ${coords['organization.phone']}`, { width: width * 0.5 });
-  doc.text('Gestion du stock informatique - GESTOCK IT', { width: width * 0.5 });
-  const leftBottom = doc.y;
+  if (coords['organization.address']) doc.text(String(coords['organization.address']), ox, doc.y, { width: ow });
+  if (coords['organization.phone']) doc.text(`Tél. : ${coords['organization.phone']}`, ox, doc.y, { width: ow });
+  doc.text('Gestion du stock informatique - GESTOCK IT', ox, doc.y, { width: ow });
+  const leftBottom = Math.max(doc.y, logoW ? 18 + 44 : 0);
   doc.font('Helvetica-Bold').fontSize(7.5).fillColor(C.grey).text('RAPPORT', left + width * 0.45, 22, { width: width * 0.55, align: 'right', characterSpacing: 1.5 });
   doc.font('Helvetica-Bold').fontSize(17).fillColor(C.ink).text(m.title, left + width * 0.45, doc.y + 1, { width: width * 0.55, align: 'right' });
   doc.font('Helvetica').fontSize(8.5).fillColor(C.navy).text(`Réf. ${reference}`, left + width * 0.45, doc.y + 2, { width: width * 0.55, align: 'right' });

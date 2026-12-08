@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, Building, LogOut, PackageOpen, Wrench } from 'lucide-react';
+import { ArrowRight, Building, LogOut, Wrench } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useBudget } from '@/contexts/BudgetContext';
@@ -8,6 +8,7 @@ import { api } from '@/lib/api';
 import { BUDGET_INFO, BUDGET_TONE, type Budget } from '@/lib/budget';
 import { cn } from '@/lib/utils';
 import { useAllowedBudgets } from '@/hooks/useAllowedBudgets';
+import { BrandLogo } from '@/components/layout/BrandLogo';
 
 interface Figures { articles: number; alerts: number }
 const ICONS = { INVESTISSEMENT: Building, EXPLOITATION: Wrench } as const;
@@ -50,9 +51,7 @@ export function SpaceSelectPage() {
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <header className="flex h-14 items-center gap-2.5 border-b bg-card px-4 md:px-6">
-        <div className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-          <PackageOpen className="size-4.5" />
-        </div>
+        <BrandLogo className="h-9 w-18" />
         <span className="font-semibold tracking-wide">GESTOCK IT</span>
         <Button variant="ghost" size="sm" className="ml-auto text-muted-foreground" onClick={() => void logout()}>
           <LogOut /> Se déconnecter

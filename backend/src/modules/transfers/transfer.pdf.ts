@@ -1,4 +1,5 @@
 import PDFDocument from 'pdfkit';
+import { drawLogo } from '../../utils/pdfLogo';
 import { getSettings } from '../settings/settings.service';
 import type { getTransfer } from './transfers.service';
 
@@ -31,11 +32,14 @@ export async function renderTransferPdf(t: Transfer): Promise<Buffer> {
 
   // --- En-tête
   doc.rect(0, 0, doc.page.width, 8).fill(NAVY);
-  doc.fillColor(NAVY).font('Helvetica-Bold').fontSize(15).text(String(org['organization.name']), left, 28);
+  const logoW = drawLogo(doc, left, 22, 50);
+  const ox = left + (logoW ? logoW + 12 : 0);
+  const ow = width * 0.62 - (ox - left);
+  doc.fillColor(NAVY).font('Helvetica-Bold').fontSize(15).text(String(org['organization.name']), ox, 28, { width: ow });
   doc.fillColor(GREY).font('Helvetica').fontSize(9);
-  if (org['organization.address']) doc.text(String(org['organization.address']));
-  if (org['organization.phone']) doc.text(`Tél. : ${org['organization.phone']}`);
-  doc.text('Gestion du stock informatique - GESTOCK IT');
+  if (org['organization.address']) doc.text(String(org['organization.address']), ox, doc.y, { width: ow });
+  if (org['organization.phone']) doc.text(`Tél. : ${org['organization.phone']}`, ox, doc.y, { width: ow });
+  doc.text('Gestion du stock informatique - GESTOCK IT', ox, doc.y, { width: ow });
 
   doc.font('Helvetica-Bold').fontSize(18).fillColor(INK).text(TITLE, left, 28, { width, align: 'right' });
   doc.font('Helvetica').fontSize(11).fillColor(NAVY).text(`N° ${t.number}`, { width, align: 'right' });

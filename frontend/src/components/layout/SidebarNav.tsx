@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { ChevronRight, PackageOpen, type LucideIcon } from 'lucide-react';
+import { ChevronRight, type LucideIcon } from 'lucide-react';
 import { MENU_ALIASES, menu, tabPermission } from '@/config/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useBudget } from '@/contexts/BudgetContext';
 import { BUDGET_INFO, BUDGET_TONE } from '@/lib/budget';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { BrandLogo } from '@/components/layout/BrandLogo';
 
 interface SidebarNavProps {
   collapsed?: boolean;
@@ -95,9 +96,7 @@ export function SidebarNav({ collapsed = false, onNavigate }: SidebarNavProps) {
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       <div className={cn('flex h-14 shrink-0 items-center gap-2 border-b border-sidebar-border px-4', collapsed && 'justify-center px-0')}>
-        <div className="flex size-8 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
-          <PackageOpen className="size-4.5" />
-        </div>
+        <BrandLogo className={collapsed ? 'h-5 w-10' : 'h-8 w-16'} />
         {!collapsed && (
           <div className="leading-tight">
             <div className="text-sm font-semibold tracking-wide">GESTOCK IT</div>

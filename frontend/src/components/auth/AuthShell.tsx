@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { ArrowDownToLine, ArrowUpFromLine, PackageOpen, ShieldCheck } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, ShieldCheck } from 'lucide-react';
+import { BrandLogo } from '@/components/layout/BrandLogo';
 
 /** Mise en page des écrans d'authentification : panneau de marque + formulaire. */
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
@@ -7,9 +8,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
     <div className="grid min-h-dvh bg-background lg:grid-cols-[1.1fr_1fr]">
       <aside className="relative hidden overflow-hidden bg-sidebar p-10 text-sidebar-foreground lg:flex lg:flex-col">
         <div className="flex items-center gap-2.5">
-          <div className="flex size-9 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
-            <PackageOpen className="size-5" />
-          </div>
+          <BrandLogo className="h-14 w-28 p-1" />
           <span className="text-lg font-semibold tracking-wide">GESTOCK IT</span>
         </div>
 
@@ -40,9 +39,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
       <main className="flex items-center justify-center px-4 py-10 sm:px-8">
         <div className="w-full max-w-sm">
           <div className="mb-8 flex items-center gap-2.5 lg:hidden">
-            <div className="flex size-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              <PackageOpen className="size-5" />
-            </div>
+            <BrandLogo className="h-11 w-22" />
             <span className="text-lg font-semibold tracking-wide">GESTOCK IT</span>
           </div>
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
