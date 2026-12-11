@@ -70,7 +70,7 @@ const present = (m: MovementFull) => ({ ...m, totals: totalsOf(m) });
 async function loadArticles(ids: string[], allowInactive = false) {
   const articles = await prisma.article.findMany({
     where: { id: { in: ids } },
-    select: { id: true, designation: true, status: true, budget: true, storageLocationId: true },
+    select: { id: true, designation: true, status: true, budget: true, storageLocationId: true, createdAt: true },
   });
   const byId = new Map(articles.map((a) => [a.id, a]));
   const missing = ids.filter((id) => !byId.has(id));
@@ -112,6 +112,54 @@ async function linkAttachments(tx: Prisma.TransactionClient, ids: string[], move
   if (count !== ids.length) throw AppError.badRequest('Pièce justificative introuvable ou déjà rattachée à un autre bon');
 }
 
+/**
+ * Reprise d'historique : la chronologie reconstituée de chaque article (stock de départ,
+ * puis tous ses mouvements validés dans l'ordre des dates) ne doit jamais passer sous zéro.
+ * `changes` décrit l'effet de la reprise sur le stock : `delta` est ajouté au mouvement
+ * (création) ou retiré (annulation, `remove`), et le stock de départ absorbe l'inverse.
+ * Appelé dans la transaction, après le verrou des soldes (même ordre que les triggers).
+ */
+async function assertChronology(
+  tx: Prisma.TransactionClient,
+  changes: { articleId: string; date: Date; delta: number }[],
+  remove?: string,
+) {
+  const ids = changes.map((c) => c.articleId).sort();
+  const articles = await tx.$queryRaw<{ id: string; designation: string; initial_stock: number }[]>`
+    SELECT id, designation, initial_stock FROM articles WHERE id IN (${Prisma.join(ids)}) ORDER BY id FOR UPDATE`;
+  const items = await tx.stockMovementItem.findMany({
+    where: { articleId: { in: ids }, movement: { status: 'VALIDE', id: remove ? { not: remove } : undefined } },
+    select: { articleId: true, direction: true, quantity: true, movement: { select: { movementDate: true, createdAt: true } } },
+  });
+  const tz = String(await getSetting('app.timezone'));
+  const day = (d: Date) => new Intl.DateTimeFormat('fr-FR', { timeZone: tz }).format(d);
+
+  for (const c of changes) {
+    const a = articles.find((x) => x.id === c.articleId)!;
+    // Stock de départ recalculé : une entrée reprise le diminue, une sortie reprise l'augmente
+    const start = Number(a.initial_stock) - (remove ? -c.delta : c.delta);
+    const events = items
+      .filter((i) => i.articleId === c.articleId)
+      .map((i) => ({ date: i.movement.movementDate, order: i.movement.createdAt.getTime(), delta: i.direction === 'ENTRANT' ? i.quantity : -i.quantity }));
+    if (!remove) events.push({ date: c.date, order: Number.MAX_SAFE_INTEGER, delta: c.delta });
+    events.sort((x, y) => x.date.getTime() - y.date.getTime() || x.order - y.order);
+
+    let stock = start;
+    let first: { date: Date | null; stock: number } | null = start < 0 ? { date: null, stock: start } : null;
+    for (const e of events) {
+      stock += e.delta;
+      if (!first && stock < 0) first = { date: e.date, stock };
+    }
+    if (first) {
+      throw new AppError(
+        409,
+        `Reprise impossible pour ${a.designation} : le stock reconstitué deviendrait négatif (${first.stock})${first.date ? ` le ${day(first.date)}` : ' au départ'}. Saisissez d'abord les sorties antérieures, puis les entrées, ou vérifiez les quantités et les dates`,
+        'CHRONOLOGIE_NEGATIVE',
+      );
+    }
+  }
+}
+
 interface LineInput { articleId: string; quantity: number; direction: StockDirection; unitPrice?: number | null; observation?: string | null; locationId?: string | null }
 
 interface CreateOptions {
@@ -121,6 +169,8 @@ interface CreateOptions {
   allowInactiveArticles?: boolean;
   /** Emplacement du bon (réception, sortie) : à défaut, celui de chaque article */
   locationId?: string | null;
+  /** Reprise d'historique : le stock actuel ne change pas, le stock de départ est recalculé */
+  historical?: boolean;
 }
 
 /**
@@ -144,6 +194,19 @@ async function createMovement(
   const budget = movementBudget(articles, header.budget ?? undefined);
   assertBudget(actor, budget);
   await assertOpenDate(header.movementDate ?? new Date(), 'un nouveau bon daté de cet exercice');
+  const historical = options.historical === true;
+  if (historical) {
+    if (!header.movementDate) throw AppError.badRequest("La date réelle du mouvement est obligatoire pour une reprise d'historique");
+    // La reprise ne concerne que la période d'avant l'application, pour chaque article
+    const later = [...articles.values()].filter((a) => a.createdAt <= header.movementDate!);
+    if (later.length) {
+      throw new AppError(
+        400,
+        `Reprise d'historique réservée aux mouvements antérieurs à la création de l'article dans l'application : ${later.map((a) => `${a.designation} (créé le ${a.createdAt.toLocaleDateString('fr-FR')})`).join(', ')}. Pour un mouvement postérieur, faites un bon normal`,
+        'REPRISE_TROP_RECENTE',
+      );
+    }
+  }
   const label = LABELS[type];
   // Série propre à chaque budget : BS-BI-2026-00001, BS-BE-2026-00001
   const prefix = `${await getSetting(label.prefix)}-${(await budgetCodes())[budget]}`;
@@ -160,7 +223,11 @@ async function createMovement(
         ORDER BY article_id
         FOR UPDATE`;
       const stockOf = new Map(balances.map((b) => [b.article_id, b.quantity]));
-      const shortages = sorted
+      // Reprise : le stock actuel n'est pas touché, seule la chronologie reconstituée compte
+      if (historical) {
+        await assertChronology(tx, sorted.map((l) => ({ articleId: l.articleId, date, delta: l.direction === 'ENTRANT' ? l.quantity : -l.quantity })));
+      }
+      const shortages = historical ? [] : sorted
         .filter((l) => l.direction === 'SORTANT' && (stockOf.get(l.articleId) ?? 0) < l.quantity)
         .map((l) => {
           const a = articles.get(l.articleId)!;
@@ -175,7 +242,7 @@ async function createMovement(
         );
       }
       // Puis le stock de l'emplacement d'où sort chaque ligne
-      const outgoing = sorted.filter((l) => l.direction === 'SORTANT');
+      const outgoing = historical ? [] : sorted.filter((l) => l.direction === 'SORTANT');
       const here = await lockLocationStock(tx, outgoing.map((l) => ({ articleId: l.articleId, locationId: where.get(l.articleId)! })));
       const placeShort = outgoing
         .filter((l) => here.get(l.articleId, where.get(l.articleId)!) < l.quantity)
@@ -196,6 +263,7 @@ async function createMovement(
           ...header,
           budget,
           movementDate: date,
+          isHistorical: historical,
           number: n,
           type,
           createdById: actor.id,
@@ -214,7 +282,7 @@ async function createMovement(
       for (const item of created.items) {
         await writeAudit({
           actor, client, action: label.action, category: 'MOUVEMENT',
-          description: `${label.name} ${created.number} : ${item.direction === 'ENTRANT' ? '+' : '-'}${item.quantity} ${item.article.unitOfMeasure.abbreviation} - ${item.article.designation}${item.location ? ` (${item.location.name})` : ''}`,
+          description: `${label.name} ${created.number}${historical ? " (reprise d'historique, stock actuel inchangé)" : ''} : ${item.direction === 'ENTRANT' ? '+' : '-'}${item.quantity} ${item.article.unitOfMeasure.abbreviation} - ${item.article.designation}${item.location ? ` (${item.location.name})` : ''}`,
           entityType: 'StockMovement', entityId: created.id, articleId: item.articleId,
           quantityBefore: item.stockBefore, quantityAfter: item.stockAfter,
           movementRef: created.number, reason: created.reason ?? undefined,
@@ -256,7 +324,7 @@ export async function createEntry(input: z.infer<typeof entrySchema>, actor: Aut
     input.attachmentIds,
     actor,
     client,
-    { locationId: input.locationId },
+    { locationId: input.locationId, historical: input.historical },
   );
 }
 
@@ -274,7 +342,7 @@ export async function createExit(input: z.infer<typeof exitSchema>, actor: AuthU
     actor,
     client,
     // Équipements durables : une affectation nominative par unité sortie
-    { after: (tx, created) => createExitAssignments(tx, created, input.lines, t, actor, client), locationId: input.locationId },
+    { after: (tx, created) => createExitAssignments(tx, created, input.lines, t, actor, client), locationId: input.locationId, historical: input.historical },
   );
 }
 
@@ -382,6 +450,12 @@ export async function cancelMovement(id: string, reason: string, actor: AuthUser
   await prisma.$transaction(async (tx) => {
     // Affectations d'équipements du bon : annulées avec lui (ou annulation refusée)
     await onMovementCancel(tx, id, reason, actor);
+    if (m.isHistorical) {
+      // Verrou des soldes puis des articles (ordre des triggers), puis chronologie sans ce bon
+      const ids = [...new Set(m.items.map((i) => i.articleId))].sort();
+      await tx.$queryRaw`SELECT article_id FROM stock_balances WHERE article_id IN (${Prisma.join(ids)}) ORDER BY article_id FOR UPDATE`;
+      await assertChronology(tx, m.items.map((i) => ({ articleId: i.articleId, date: new Date(m.movementDate), delta: i.direction === 'ENTRANT' ? i.quantity : -i.quantity })), id);
+    }
     await tx.stockMovement.update({
       where: { id },
       data: { status: 'ANNULE', cancelledAt: new Date(), cancelledById: actor.id, cancelReason: reason },
@@ -390,10 +464,12 @@ export async function cancelMovement(id: string, reason: string, actor: AuthUser
     const balances = await tx.stockBalance.findMany({ where: { articleId: { in: items.map((i) => i.articleId) } } });
     for (const item of items) {
       const after = balances.find((b) => b.articleId === item.articleId)!.quantity;
-      const delta = item.direction === 'ENTRANT' ? -item.quantity : item.quantity;
+      const delta = m.isHistorical ? 0 : item.direction === 'ENTRANT' ? -item.quantity : item.quantity;
       await writeAudit({
         actor, client, action: 'ANNULATION', category: 'MOUVEMENT', reason,
-        description: `Annulation ${m.number} : ${delta > 0 ? '+' : ''}${delta} - ${item.article.designation}${item.location ? ` (${item.location.name})` : ''}`,
+        description: m.isHistorical
+          ? `Annulation ${m.number} (reprise d'historique, stock actuel inchangé) : ${item.direction === 'ENTRANT' ? '-' : '+'}${item.quantity} - ${item.article.designation}`
+          : `Annulation ${m.number} : ${delta > 0 ? '+' : ''}${delta} - ${item.article.designation}${item.location ? ` (${item.location.name})` : ''}`,
         entityType: 'StockMovement', entityId: id, articleId: item.articleId,
         quantityBefore: after - delta, quantityAfter: after, movementRef: m.number,
       }, tx);

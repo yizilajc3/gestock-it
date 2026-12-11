@@ -22,7 +22,7 @@ export const parseQty = (v: string | undefined) => (v !== undefined && /^\d+$/.t
 export const inventoryGap = (l: EditableLine) => parseQty(l.counted) - l.article.quantity;
 
 /** Contrôle local d'une ligne (l'API refait TOUJOURS le contrôle sous verrou). */
-export function lineProblem(l: EditableLine, mode: LinesMode, inventory = false): string | null {
+export function lineProblem(l: EditableLine, mode: LinesMode, inventory = false, historical = false): string | null {
   if (inventory) {
     const c = parseQty(l.counted);
     if (!Number.isInteger(c)) return 'Quantité comptée requise (entier ≥ 0)';
@@ -32,7 +32,8 @@ export function lineProblem(l: EditableLine, mode: LinesMode, inventory = false)
   const q = parseQty(l.quantity);
   if (!Number.isInteger(q) || q <= 0) return 'Quantité entière > 0 requise';
   const out = mode === 'exit' || (mode === 'adjustment' && l.direction === 'SORTANT');
-  if (out && q > l.article.quantity) return `Stock insuffisant (disponible : ${l.article.quantity})`;
+  // Reprise d'historique : le stock actuel ne bouge pas, l'API contrôle la chronologie
+  if (out && !historical && q > l.article.quantity) return `Stock insuffisant (disponible : ${l.article.quantity})`;
   if (mode === 'entry' && l.unitPrice.trim() && !/^\d+([.,]\d{1,2})?$/.test(l.unitPrice.trim())) return 'Prix invalide (2 décimales max.)';
   return null;
 }

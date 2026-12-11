@@ -34,6 +34,8 @@ export interface Movement {
   /** Budget du bon ; null pour un ancien bon mélangeant les deux budgets */
   budget: Budget | null;
   movementDate: string;
+  /** Reprise d'historique : bon d'avant la mise en service, sans effet sur le stock actuel */
+  isHistorical: boolean;
   invoiceNumber: string | null;
   reason: string | null;
   observation: string | null;

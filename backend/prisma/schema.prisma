@@ -554,6 +554,9 @@ model StockMovement {
   /// Budget du bon (série de numéros propre). NULL = bon antérieur mélangeant les deux budgets
   budget          Budget?
   movementDate    DateTime       @map("movement_date") @db.DateTime(3)
+  /// Reprise d'historique : bon antérieur à la mise en service, qui ne change pas le stock
+  /// actuel mais recalcule le stock de départ de l'article (triggers)
+  isHistorical    Boolean        @default(false) @map("is_historical")
   // --- Entrée ---
   supplierId      String?        @map("supplier_id") @db.Char(36)
   invoiceNumber   String?        @map("invoice_number") @db.VarChar(100)

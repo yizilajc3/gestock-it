@@ -185,7 +185,10 @@ export function MovementsListPage({ type, vouchers, title, description }: Props)
                 ? Array.from({ length: 8 }, (_, i) => <TableRow key={i}><TableCell colSpan={10} className="pl-4"><Skeleton className="h-7 w-full" /></TableCell></TableRow>)
                 : result?.data.map((m) => (
                     <TableRow key={m.id} className={cn('cursor-pointer', m.status === 'ANNULE' && 'opacity-60')} onClick={() => navigate(`/mouvements/${m.id}`)}>
-                      <TableCell className="pl-4 font-mono text-xs font-medium whitespace-nowrap">{m.number}</TableCell>
+                      <TableCell className="pl-4 font-mono text-xs font-medium whitespace-nowrap">
+                        {m.number}
+                        {m.isHistorical && <div className="font-sans text-[11px] font-normal text-muted-foreground">Reprise d&apos;historique</div>}
+                      </TableCell>
                       <TableCell className="text-sm whitespace-nowrap">{fmtDateTime(m.movementDate)}</TableCell>
                       {showType && <TableCell><MovementTypeBadge type={m.type} /></TableCell>}
                       <TableCell className="max-w-72">

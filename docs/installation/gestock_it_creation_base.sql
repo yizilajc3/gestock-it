@@ -72,22 +72,23 @@ CREATE TABLE `_prisma_migrations` (
 
 LOCK TABLES `_prisma_migrations` WRITE;
 /*!40000 ALTER TABLE `_prisma_migrations` DISABLE KEYS */;
-INSERT INTO `_prisma_migrations` (`id`, `checksum`, `finished_at`, `migration_name`, `logs`, `rolled_back_at`, `started_at`, `applied_steps_count`) VALUES ('0977a544-4a67-4f40-8551-94f2badf5692','c009f722ed5a4ae85c3e5e61a8b23f68864aad3944e13e12c41cf5eff0885893','2026-12-10 05:28:11.875','20261125120000_budgets_bi_be',NULL,NULL,'2026-12-10 05:28:11.719',1),
-('1f522702-e8db-4eea-bb46-adf9d73dfb69','3d921e5a8b75b1f5d2f59d5e8f2e720016027abfd74d339ff32a72ce3542106f','2026-12-10 05:28:15.882','20261204090000_sans_codes',NULL,NULL,'2026-12-10 05:28:15.525',1),
-('4798c1bf-496d-472b-a4be-3198eaafbd49','35b15a4979202e9813473902f3f55b45f6a05875978a499a59ecb6375dbb01d7','2026-12-10 05:28:12.041','20261126090000_plan_affectation',NULL,NULL,'2026-12-10 05:28:11.877',1),
-('4d81a58c-8bff-4352-ae30-427d0a09dabb','edd27fa3b6c889035f2e9322ad007f80d5c74ab0cbc896cfbacfbca69c512b28','2026-12-10 05:28:15.524','20261203220000_sans_direction',NULL,NULL,'2026-12-10 05:28:14.576',1),
-('761fa46f-9e04-40f2-9679-4915d1d5b5d4','2d681199cf91367839e729bec73917cb09627db735a249840e600eee612adb98','2026-12-10 05:28:14.575','20261203200000_sauvegardes',NULL,NULL,'2026-12-10 05:28:14.533',1),
-('7d49ade9-a9f7-485a-b8ed-9367f8cd6c8c','76583dca22e8e58f85b654f1b7cfac0e7625e18e1eb95b4ae478f8a8e86a932c','2026-12-10 05:28:11.718','20261120120100_integrite_stock_et_audit',NULL,NULL,'2026-12-10 05:28:11.257',1),
-('a2fd966d-707e-47e3-b0b2-0b8ac2d41517','469c6831bfa71aadbafdff5406962637900cf4561f0dc553ba70577940a419be','2026-12-10 05:28:14.043','20261203120000_equipements_licences',NULL,NULL,'2026-12-10 05:28:13.791',1),
-('a57e3554-8f55-4d74-a430-f3077567b2a5','26a170f620b66f5a2d15ed146ce01731ee25517ae8c65950b03111f45cf258a3','2026-12-10 05:28:13.681','20261203090000_affectations',NULL,NULL,'2026-12-10 05:28:12.500',1),
-('a98edca1-e004-4bf6-9a39-ad39fcab1b55','215173286406ce2c814b822cc08e1b0d39d686d7da1a988b43c656dd5f73dbd2','2026-12-10 05:28:14.498','20261203160000_commandes',NULL,NULL,'2026-12-10 05:28:14.159',1),
-('c5312ce2-cca9-44fc-8d7a-ec8dbf8761c2','a42dfd1e28f222b15b3e1de7bf829a7f808fa1b69bf6392226f4d057703a5e26','2026-12-10 05:28:14.158','20261203140000_valorisation',NULL,NULL,'2026-12-10 05:28:14.044',1),
-('cc94a4af-cdfe-468b-b181-fa4fe69396c8','dddaf331a329fae02b6ac10ace69b5b53ea53ef5495d9a3a5aaf2a8df6e807fc','2026-12-10 05:28:13.790','20261203100000_acces_utilisateurs',NULL,NULL,'2026-12-10 05:28:13.682',1),
-('d4dcd786-6d81-4bbf-9233-ae8506912419','6805097b94b2c92bd797d091851e4177fb24a522a966394c028986ceac4bfd1d','2026-12-10 05:28:14.531','20261203180000_mot_de_passe_oublie',NULL,NULL,'2026-12-10 05:28:14.499',1),
-('e41df5f1-a641-4134-9f13-ab34a3530f4f','6955d2722232beafc13307350a1869b505076f313ddc74ffca289cd27a68bc89','2026-12-10 05:28:16.507','20261204120000_stock_par_emplacement',NULL,NULL,'2026-12-10 05:28:15.883',1),
-('f06d2ea6-a24a-409b-99f0-c4bc479b1f46','ea264d41449d14cb8f507df22964705ae9b85180d7cd5437bea4b10a71566515','2026-12-10 05:28:16.549','20261204150000_sans_matricule',NULL,NULL,'2026-12-10 05:28:16.508',1),
-('f0ba528f-88da-4743-8989-99de9e176bd0','31b34712fabe2231f61bba154832b1c9d79729d69e66be6b3b00b38e1fd43596','2026-12-10 05:28:11.256','20261120120000_schema_initial',NULL,NULL,'2026-12-10 05:28:09.704',1),
-('ff8921b7-0f1b-467b-8e8e-e28a3b5b44ad','247bbad632beb633eda845c17d09e28773fb9132f57367bf264e033ab6c3e728','2026-12-10 05:28:12.499','20261202090000_licences',NULL,NULL,'2026-12-10 05:28:12.042',1);
+INSERT INTO `_prisma_migrations` (`id`, `checksum`, `finished_at`, `migration_name`, `logs`, `rolled_back_at`, `started_at`, `applied_steps_count`) VALUES ('0703774a-556b-42da-9d4d-a7713b81e759','a42dfd1e28f222b15b3e1de7bf829a7f808fa1b69bf6392226f4d057703a5e26','2026-12-11 10:05:50.623','20261203140000_valorisation',NULL,NULL,'2026-12-11 10:05:50.394',1),
+('1aacb842-a991-41ef-b3cf-38c0731188c0','0c6eae952f1c2275f6552b4b37e3d6e330a29e6f7a487805bb56323e0868d592','2026-12-11 10:05:55.617','20261211090000_reprise_historique',NULL,NULL,'2026-12-11 10:05:55.463',1),
+('470ef630-7421-497e-a00f-55200ed3f30c','6955d2722232beafc13307350a1869b505076f313ddc74ffca289cd27a68bc89','2026-12-11 10:05:55.349','20261204120000_stock_par_emplacement',NULL,NULL,'2026-12-11 10:05:54.540',1),
+('5bc5df51-f842-49ab-80dd-61803b1d59dd','dddaf331a329fae02b6ac10ace69b5b53ea53ef5495d9a3a5aaf2a8df6e807fc','2026-12-11 10:05:49.723','20261203100000_acces_utilisateurs',NULL,NULL,'2026-12-11 10:05:49.497',1),
+('5cbd9205-92f2-48d2-858d-5ebaa309e8cd','469c6831bfa71aadbafdff5406962637900cf4561f0dc553ba70577940a419be','2026-12-11 10:05:50.393','20261203120000_equipements_licences',NULL,NULL,'2026-12-11 10:05:49.724',1),
+('7ccddc54-ad08-4ae0-906e-919710dfc361','c009f722ed5a4ae85c3e5e61a8b23f68864aad3944e13e12c41cf5eff0885893','2026-12-11 10:05:47.056','20261125120000_budgets_bi_be',NULL,NULL,'2026-12-11 10:05:46.827',1),
+('7d82f53d-bc4c-46b1-bee2-a1168894a7ca','76583dca22e8e58f85b654f1b7cfac0e7625e18e1eb95b4ae478f8a8e86a932c','2026-12-11 10:05:46.826','20261120120100_integrite_stock_et_audit',NULL,NULL,'2026-12-11 10:05:46.111',1),
+('9776d8d1-c001-4c94-96fc-452ae1eedd63','35b15a4979202e9813473902f3f55b45f6a05875978a499a59ecb6375dbb01d7','2026-12-11 10:05:47.444','20261126090000_plan_affectation',NULL,NULL,'2026-12-11 10:05:47.057',1),
+('9976b98d-4e1f-459b-a56b-92124ddd17a8','247bbad632beb633eda845c17d09e28773fb9132f57367bf264e033ab6c3e728','2026-12-11 10:05:48.561','20261202090000_licences',NULL,NULL,'2026-12-11 10:05:47.446',1),
+('9cced8d7-b243-44d9-9bb2-fd9d2abbaf83','2d681199cf91367839e729bec73917cb09627db735a249840e600eee612adb98','2026-12-11 10:05:51.546','20261203200000_sauvegardes',NULL,NULL,'2026-12-11 10:05:51.462',1),
+('a02d5cf6-adfc-458c-9a10-0987df55cf17','31b34712fabe2231f61bba154832b1c9d79729d69e66be6b3b00b38e1fd43596','2026-12-11 10:05:46.110','20261120120000_schema_initial',NULL,NULL,'2026-12-11 10:05:43.202',1),
+('b1e13fae-798e-4bc6-9e40-5370204f17c7','ea264d41449d14cb8f507df22964705ae9b85180d7cd5437bea4b10a71566515','2026-12-11 10:05:55.462','20261204150000_sans_matricule',NULL,NULL,'2026-12-11 10:05:55.350',1),
+('baf421d7-2335-40ca-9504-5dba4ac5d3cd','215173286406ce2c814b822cc08e1b0d39d686d7da1a988b43c656dd5f73dbd2','2026-12-11 10:05:51.373','20261203160000_commandes',NULL,NULL,'2026-12-11 10:05:50.625',1),
+('bb18e0c2-3dfa-4a18-aa5d-15e7597bcc23','3d921e5a8b75b1f5d2f59d5e8f2e720016027abfd74d339ff32a72ce3542106f','2026-12-11 10:05:54.538','20261204090000_sans_codes',NULL,NULL,'2026-12-11 10:05:53.901',1),
+('bc9c1751-ccbe-4052-b2fe-50b2b404a372','26a170f620b66f5a2d15ed146ce01731ee25517ae8c65950b03111f45cf258a3','2026-12-11 10:05:49.496','20261203090000_affectations',NULL,NULL,'2026-12-11 10:05:48.563',1),
+('e09ebe3b-d930-495c-8cd4-bb667a1261d3','6805097b94b2c92bd797d091851e4177fb24a522a966394c028986ceac4bfd1d','2026-12-11 10:05:51.460','20261203180000_mot_de_passe_oublie',NULL,NULL,'2026-12-11 10:05:51.383',1),
+('fa3b0a0c-5c78-4ebf-8708-144b88b1e1fa','edd27fa3b6c889035f2e9322ad007f80d5c74ab0cbc896cfbacfbca69c512b28','2026-12-11 10:05:53.898','20261203220000_sans_direction',NULL,NULL,'2026-12-11 10:05:51.548',1);
 /*!40000 ALTER TABLE `_prisma_migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -150,11 +151,11 @@ CREATE TABLE `alert_rules` (
 
 LOCK TABLES `alert_rules` WRITE;
 /*!40000 ALTER TABLE `alert_rules` DISABLE KEYS */;
-INSERT INTO `alert_rules` (`id`, `type`, `name`, `description`, `enabled`, `notify_in_app`, `notify_email`, `cron_schedule`, `parameters`, `email_recipients`, `last_run_at`, `created_at`, `updated_at`) VALUES ('540778b9-0ab8-413b-b716-9cb4c64e2931','RAPPORT_PERIODIQUE','Rapport de consommation périodique','Rapport automatique de consommation envoyé tous les 15 jours.',1,1,1,'0 7 1,16 * *','{\"periodDays\":15,\"topArticles\":10}','[]',NULL,'2026-12-10 05:28:18.361','2026-12-10 05:28:18.361'),
-('5494600e-2386-45b5-bef0-9289ea28c8e5','RUPTURE','Rupture de stock','Le stock disponible atteint zéro.',1,1,1,'*/15 * * * *','{}','[]',NULL,'2026-12-10 05:28:18.356','2026-12-10 05:28:18.356'),
-('7695e3f2-10c1-4a5c-a787-b71057d2c09a','FORTE_CONSOMMATION','Forte consommation','Consommables dont les sorties des 15 derniers jours augmentent fortement par rapport aux 15 jours précédents.',1,1,1,'0 7 * * *','{\"periodDays\":15,\"increasePercent\":50,\"minQuantity\":10}','[]',NULL,'2026-12-10 05:28:18.358','2026-12-10 05:28:18.358'),
-('7e189241-f45a-11f1-8b02-f04ea4297433','LICENCE_EXPIRATION','Licence à renouveler','Abonnements dont la date d’expiration approche (ou est dépassée).',1,1,1,'0 7 * * *','{\"daysBefore\": 90}','[]',NULL,'2026-12-10 05:28:12.496','2026-12-10 05:28:12.496'),
-('aecb4494-b7a4-4349-8df3-93bb9d2e673f','STOCK_FAIBLE','Stock faible','Le stock disponible atteint le seuil minimum configuré sur l’article.',1,1,1,'*/30 * * * *','{}','[]',NULL,'2026-12-10 05:28:18.353','2026-12-10 05:28:18.353');
+INSERT INTO `alert_rules` (`id`, `type`, `name`, `description`, `enabled`, `notify_in_app`, `notify_email`, `cron_schedule`, `parameters`, `email_recipients`, `last_run_at`, `created_at`, `updated_at`) VALUES ('08d57cf5-cca7-46fa-a552-2cb6f6814ccf','RUPTURE','Rupture de stock','Le stock disponible atteint zéro.',1,1,1,'*/15 * * * *','{}','[]',NULL,'2026-12-11 10:05:57.210','2026-12-11 10:05:57.210'),
+('333c07ba-f79e-42ae-abda-83d21c403504','RAPPORT_PERIODIQUE','Rapport de consommation périodique','Rapport automatique de consommation envoyé tous les 15 jours.',1,1,1,'0 7 1,16 * *','{\"periodDays\":15,\"topArticles\":10}','[]',NULL,'2026-12-11 10:05:57.215','2026-12-11 10:05:57.215'),
+('360fc7b8-4328-4a78-a71a-84a2828bb14f','STOCK_FAIBLE','Stock faible','Le stock disponible atteint le seuil minimum configuré sur l’article.',1,1,1,'*/30 * * * *','{}','[]',NULL,'2026-12-11 10:05:57.208','2026-12-11 10:05:57.208'),
+('7056b514-f54a-11f1-b69b-f04ea4297433','LICENCE_EXPIRATION','Licence à renouveler','Abonnements dont la date d’expiration approche (ou est dépassée).',1,1,1,'0 7 * * *','{\"daysBefore\": 90}','[]',NULL,'2026-12-11 10:05:48.558','2026-12-11 10:05:48.558'),
+('d77c059b-ff60-466b-8fb0-5d29a3b7dd94','FORTE_CONSOMMATION','Forte consommation','Consommables dont les sorties des 15 derniers jours augmentent fortement par rapport aux 15 jours précédents.',1,1,1,'0 7 * * *','{\"periodDays\":15,\"increasePercent\":50,\"minQuantity\":10}','[]',NULL,'2026-12-11 10:05:57.213','2026-12-11 10:05:57.213');
 /*!40000 ALTER TABLE `alert_rules` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -290,7 +291,7 @@ DELIMITER ;;
 BEFORE UPDATE ON `articles`
 FOR EACH ROW
 BEGIN
-  IF NOT (NEW.`initial_stock` <=> OLD.`initial_stock`) THEN
+  IF NOT (NEW.`initial_stock` <=> OLD.`initial_stock`) AND NOT (@gestock_reprise_historique <=> 1) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'GESTOCK[STOCK_INITIAL_FIGE] Le stock initial ne peut plus être modifié : utilisez une régularisation justifiée';
   END IF;
 END */;;
@@ -635,7 +636,7 @@ CREATE TABLE `email_settings` (
 
 LOCK TABLES `email_settings` WRITE;
 /*!40000 ALTER TABLE `email_settings` DISABLE KEYS */;
-INSERT INTO `email_settings` (`id`, `enabled`, `host`, `port`, `secure`, `username`, `password_encrypted`, `from_name`, `from_email`, `recipients`, `updated_by_id`, `updated_at`) VALUES ('8e9d6e3c-1ddf-42b9-ac85-c1ed627ebf35',0,NULL,587,0,NULL,NULL,'GESTOCK IT',NULL,'[]',NULL,'2026-12-10 05:28:18.389');
+INSERT INTO `email_settings` (`id`, `enabled`, `host`, `port`, `secure`, `username`, `password_encrypted`, `from_name`, `from_email`, `recipients`, `updated_by_id`, `updated_at`) VALUES ('72fa2031-5c29-4db4-a047-1d9327deb633',0,NULL,587,0,NULL,NULL,'GESTOCK IT',NULL,'[]',NULL,'2026-12-11 10:05:57.277');
 /*!40000 ALTER TABLE `email_settings` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -937,45 +938,45 @@ CREATE TABLE `permissions` (
 
 LOCK TABLES `permissions` WRITE;
 /*!40000 ALTER TABLE `permissions` DISABLE KEYS */;
-INSERT INTO `permissions` (`id`, `code`, `module`, `description`) VALUES ('0b052f02-3198-4d89-a958-0bfcabc8d613','referentials.view','Référentiels','Consulter catégories, marques, unités, fournisseurs et emplacements'),
-('0dca19e9-b970-4e08-beef-246889869e06','roles.manage','Administration','Attribuer les rôles et gérer les permissions'),
-('18563fbd-ffe9-44d6-a2f8-4206b8397d76','articles.deactivate','Articles','Activer / désactiver des articles'),
-('2ace53a9-a079-46cb-8e6a-66b9ef9b5144','users.manage','Administration','Créer, modifier et désactiver des utilisateurs'),
-('3863349a-6427-4293-a484-6a592be042db','articles.create','Articles','Créer des articles'),
-('3afd7633-90b1-4403-a898-cb108dd6fbc6','entries.create','Mouvements','Enregistrer des entrées de stock'),
-('40e38176-6c4d-4d4b-a455-4963882bff1a','notifications.view','Alertes','Consulter ses notifications'),
-('5ad8d142-2b57-4202-8a39-d04ec88cf81d','adjustments.create','Mouvements','Effectuer des inventaires et régularisations'),
-('5b048ce9-c22b-4490-b226-9b542aa777a1','articles.update','Articles','Modifier les fiches articles'),
-('5d3955fb-5a54-49dd-a346-915823447295','alerts.configure','Alertes','Configurer les seuils et règles d\'alerte'),
-('5dbd1e17-7106-49b6-9aae-e5ec2a41c76d','categories.manage','Référentiels','Gérer les catégories'),
-('6f91a20f-5e18-4b62-9d71-bd5c7e99a330','brands.manage','Référentiels','Gérer les marques'),
-('747d7475-a83f-42b3-b33c-d60381170738','reports.view','Rapports','Consulter les rapports'),
-('7dd29d24-f45a-11f1-8b02-f04ea4297433','allocations.manage','Affectations','Gérer le plan d\'affectation (prévu par département)'),
-('7e183844-f45a-11f1-8b02-f04ea4297433','licenses.view','Licences','Consulter le registre des licences et leurs attributions'),
-('7e185117-f45a-11f1-8b02-f04ea4297433','licenses.manage','Licences','Gérer les licences et leurs attributions'),
-('7e185185-f45a-11f1-8b02-f04ea4297433','licenses.keys','Licences','Afficher les clés de licence (consultation tracée)'),
-('807c303c-f45a-11f1-8b02-f04ea4297433','transfers.create','Mouvements','Transférer du stock entre emplacements'),
-('80bb6299-dc2d-4928-a36d-b3401bc9ca89','users.view','Administration','Consulter les utilisateurs'),
-('89e56ff2-8e16-46ce-be05-7c11ee99f123','dashboard.view','Tableau de bord','Consulter le tableau de bord'),
-('a6d600b1-0290-475c-b3af-43795e452f0c','articles.view','Articles','Consulter les articles'),
-('acb3b869-8e98-40af-8020-4279068c2c34','organization.manage','Organisation','Gérer départements, unités et services'),
-('ad7a56ff-a8c8-4d09-9178-e236c13af516','beneficiaries.manage','Organisation','Gérer les bénéficiaires'),
-('b553da5f-6e6b-4318-a16c-d5ecb3a5044d','vouchers.view','Mouvements','Consulter et télécharger les bons d\'entrée et de sortie'),
-('b8376382-e68d-411d-b75c-da229b0a4b34','statistics.view','Statistiques','Consulter les statistiques de consommation'),
-('b94220d9-6dc9-4d12-8c98-0c942f0e88fa','storage_locations.manage','Référentiels','Gérer les emplacements de stockage'),
-('c8ddc876-dbe7-40b4-af19-a76b3d8e0fbe','movements.view','Mouvements','Consulter les entrées, sorties et l’historique'),
-('cafb2b96-b4d7-4022-9c35-8ce6d3504f26','beneficiaries.view','Organisation','Consulter les bénéficiaires'),
-('cc0d1ee9-4d8d-4e7a-b2af-2bb6d6c9df27','alerts.view','Alertes','Consulter les alertes'),
-('cf741f60-2788-4ae4-983c-d1f594a388da','movements.cancel','Mouvements','Annuler un mouvement (avec justification)'),
-('d78d1add-9bfe-4df5-8ede-58658c799b37','suppliers.manage','Référentiels','Gérer les fournisseurs'),
-('d8e78a1c-3201-4698-ae97-afc4e6f86e1b','reports.export','Rapports','Exporter les rapports (PDF, Excel)'),
-('db567fbe-34fe-4a24-a163-5ac56b9d2f2f','organization.view','Organisation','Consulter départements, unités et services'),
-('dc77ea1b-7640-42ea-977d-02ee7329170e','settings.manage','Administration','Modifier les paramètres généraux'),
-('de2faec8-dd6c-47a7-9c39-2d71878b0039','exits.create','Mouvements','Enregistrer des sorties de stock'),
-('f3d589f9-e6be-4a80-8e37-9611a4254e98','audit.view','Audit','Consulter les journaux d\'audit'),
-('f76beaac-fd8c-4b83-867d-8500af12f542','units_of_measure.manage','Référentiels','Gérer les unités de mesure'),
-('f7af4f83-b4e3-4f8f-93d1-a9ba4fbd3910','email.manage','Administration','Configurer les paramètres email'),
-('f7dc1945-d15d-4e73-bf13-a41f3a285684','stock.view','Stock','Consulter l\'état du stock');
+INSERT INTO `permissions` (`id`, `code`, `module`, `description`) VALUES ('048a0f3e-1839-46dc-b0ea-d984cbbf830f','alerts.configure','Alertes','Configurer les seuils et règles d\'alerte'),
+('1c390551-300a-4f7b-ba49-8bbdceaced1d','email.manage','Administration','Configurer les paramètres email'),
+('23f35851-d6b5-4689-9bec-aaaa444b1e56','exits.create','Mouvements','Enregistrer des sorties de stock'),
+('2af7995a-5d8b-4384-82f4-1be98a1f028a','roles.manage','Administration','Attribuer les rôles et gérer les permissions'),
+('382794e5-4b3c-4d0d-8585-97ceda084732','adjustments.create','Mouvements','Effectuer des inventaires et régularisations'),
+('42f90551-5666-448d-9761-7ffc790c610b','units_of_measure.manage','Référentiels','Gérer les unités de mesure'),
+('4b7588ef-66b2-4937-85ab-cff4c161f71a','beneficiaries.view','Organisation','Consulter les bénéficiaires'),
+('57d736cc-9b82-40b2-af2e-f6052492189e','brands.manage','Référentiels','Gérer les marques'),
+('58752e4d-1a54-41c6-af4f-0671dc3fe910','entries.create','Mouvements','Enregistrer des entrées de stock'),
+('5dca1104-43b4-4f24-a295-ba587c037b8c','categories.manage','Référentiels','Gérer les catégories'),
+('5e1900dd-598a-4aa5-b6df-8ba9972a0b48','users.view','Administration','Consulter les utilisateurs'),
+('6e872d74-7fe7-4ccd-bca9-b18b0a21e201','notifications.view','Alertes','Consulter ses notifications'),
+('6f7d7ee4-2201-46eb-a6f3-18f16165460d','referentials.view','Référentiels','Consulter catégories, marques, unités, fournisseurs et emplacements'),
+('6fabfefe-f54a-11f1-b69b-f04ea4297433','allocations.manage','Affectations','Gérer le plan d\'affectation (prévu par département)'),
+('70173af2-f752-4efe-8f2c-3c27bf660135','articles.update','Articles','Modifier les fiches articles'),
+('705656c1-f54a-11f1-b69b-f04ea4297433','licenses.view','Licences','Consulter le registre des licences et leurs attributions'),
+('70566737-f54a-11f1-b69b-f04ea4297433','licenses.manage','Licences','Gérer les licences et leurs attributions'),
+('705668c5-f54a-11f1-b69b-f04ea4297433','licenses.keys','Licences','Afficher les clés de licence (consultation tracée)'),
+('72e4f70f-94ac-424c-bc4c-663b743eb5cc','settings.manage','Administration','Modifier les paramètres généraux'),
+('74625c3a-f54a-11f1-b69b-f04ea4297433','transfers.create','Mouvements','Transférer du stock entre emplacements'),
+('74783300-2932-451c-b6c0-20288f829d4d','vouchers.view','Mouvements','Consulter et télécharger les bons d\'entrée et de sortie'),
+('86f13220-0205-46dd-92ff-031d1e556fa4','storage_locations.manage','Référentiels','Gérer les emplacements de stockage'),
+('8929a75c-9b66-4440-8f5b-dcf6c97d32ed','organization.manage','Organisation','Gérer départements, unités et services'),
+('8a03f6d6-8c0f-49c3-8c76-7c5db25a4182','articles.deactivate','Articles','Activer / désactiver des articles'),
+('96b425e7-2ce2-4ad2-9637-8326377b3f91','suppliers.manage','Référentiels','Gérer les fournisseurs'),
+('9b2757fb-2719-4bee-90c2-94d5de548b2d','beneficiaries.manage','Organisation','Gérer les bénéficiaires'),
+('9c99dad0-d36c-44a0-9383-7f52c6439501','users.manage','Administration','Créer, modifier et désactiver des utilisateurs'),
+('9faca2c9-43af-4485-9eb4-49d7f28e3d2d','articles.view','Articles','Consulter les articles'),
+('a1323197-f080-4aa0-a7b9-6b5ec60220b0','statistics.view','Statistiques','Consulter les statistiques de consommation'),
+('b9f126da-6baa-45d0-8314-e3f4e02cae51','articles.create','Articles','Créer des articles'),
+('c335f38a-569d-4ddc-9b57-8a9ecdc7c806','audit.view','Audit','Consulter les journaux d\'audit'),
+('c47706dc-a64c-4734-929a-9f907dd8c219','dashboard.view','Tableau de bord','Consulter le tableau de bord'),
+('c7535e8c-1eef-4d7a-b9ac-f2f9c7a910fa','organization.view','Organisation','Consulter départements, unités et services'),
+('d1b3431c-5177-4b59-b4fd-a194bddfa11d','movements.view','Mouvements','Consulter les entrées, sorties et l’historique'),
+('d5557a46-951e-426f-b4b5-b60e52f29a58','stock.view','Stock','Consulter l\'état du stock'),
+('db9ca169-d612-4968-8c91-50438cd3d105','movements.cancel','Mouvements','Annuler un mouvement (avec justification)'),
+('f0f5b4c8-90b4-4cb4-b931-da2fb333ab75','alerts.view','Alertes','Consulter les alertes'),
+('f3f438de-4d26-432e-8c4d-1aaf867c008f','reports.view','Rapports','Consulter les rapports'),
+('f942089b-ef96-43c5-a1ca-bec605612400','reports.export','Rapports','Exporter les rapports (PDF, Excel)');
 /*!40000 ALTER TABLE `permissions` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1089,90 +1090,90 @@ CREATE TABLE `role_permissions` (
 
 LOCK TABLES `role_permissions` WRITE;
 /*!40000 ALTER TABLE `role_permissions` DISABLE KEYS */;
-INSERT INTO `role_permissions` (`role_id`, `permission_id`, `created_at`) VALUES ('8419cf79-95e3-4b7e-aace-497a5556baf9','0b052f02-3198-4d89-a958-0bfcabc8d613','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','0dca19e9-b970-4e08-beef-246889869e06','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','18563fbd-ffe9-44d6-a2f8-4206b8397d76','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','2ace53a9-a079-46cb-8e6a-66b9ef9b5144','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','3863349a-6427-4293-a484-6a592be042db','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','3afd7633-90b1-4403-a898-cb108dd6fbc6','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','40e38176-6c4d-4d4b-a455-4963882bff1a','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','5ad8d142-2b57-4202-8a39-d04ec88cf81d','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','5b048ce9-c22b-4490-b226-9b542aa777a1','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','5d3955fb-5a54-49dd-a346-915823447295','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','5dbd1e17-7106-49b6-9aae-e5ec2a41c76d','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','6f91a20f-5e18-4b62-9d71-bd5c7e99a330','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','747d7475-a83f-42b3-b33c-d60381170738','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','7dd29d24-f45a-11f1-8b02-f04ea4297433','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','7e183844-f45a-11f1-8b02-f04ea4297433','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','7e185117-f45a-11f1-8b02-f04ea4297433','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','7e185185-f45a-11f1-8b02-f04ea4297433','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','807c303c-f45a-11f1-8b02-f04ea4297433','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','80bb6299-dc2d-4928-a36d-b3401bc9ca89','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','89e56ff2-8e16-46ce-be05-7c11ee99f123','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','a6d600b1-0290-475c-b3af-43795e452f0c','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','acb3b869-8e98-40af-8020-4279068c2c34','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','ad7a56ff-a8c8-4d09-9178-e236c13af516','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','b553da5f-6e6b-4318-a16c-d5ecb3a5044d','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','b8376382-e68d-411d-b75c-da229b0a4b34','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','b94220d9-6dc9-4d12-8c98-0c942f0e88fa','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','c8ddc876-dbe7-40b4-af19-a76b3d8e0fbe','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','cafb2b96-b4d7-4022-9c35-8ce6d3504f26','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','cc0d1ee9-4d8d-4e7a-b2af-2bb6d6c9df27','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','cf741f60-2788-4ae4-983c-d1f594a388da','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','d78d1add-9bfe-4df5-8ede-58658c799b37','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','d8e78a1c-3201-4698-ae97-afc4e6f86e1b','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','db567fbe-34fe-4a24-a163-5ac56b9d2f2f','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','dc77ea1b-7640-42ea-977d-02ee7329170e','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','de2faec8-dd6c-47a7-9c39-2d71878b0039','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','f3d589f9-e6be-4a80-8e37-9611a4254e98','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','f76beaac-fd8c-4b83-867d-8500af12f542','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','f7af4f83-b4e3-4f8f-93d1-a9ba4fbd3910','2026-12-10 05:28:18.341'),
-('8419cf79-95e3-4b7e-aace-497a5556baf9','f7dc1945-d15d-4e73-bf13-a41f3a285684','2026-12-10 05:28:18.341'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','0b052f02-3198-4d89-a958-0bfcabc8d613','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','18563fbd-ffe9-44d6-a2f8-4206b8397d76','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','3863349a-6427-4293-a484-6a592be042db','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','3afd7633-90b1-4403-a898-cb108dd6fbc6','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','40e38176-6c4d-4d4b-a455-4963882bff1a','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','5ad8d142-2b57-4202-8a39-d04ec88cf81d','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','5b048ce9-c22b-4490-b226-9b542aa777a1','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','6f91a20f-5e18-4b62-9d71-bd5c7e99a330','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','747d7475-a83f-42b3-b33c-d60381170738','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','7dd29d24-f45a-11f1-8b02-f04ea4297433','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','7e183844-f45a-11f1-8b02-f04ea4297433','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','7e185117-f45a-11f1-8b02-f04ea4297433','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','7e185185-f45a-11f1-8b02-f04ea4297433','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','807c303c-f45a-11f1-8b02-f04ea4297433','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','89e56ff2-8e16-46ce-be05-7c11ee99f123','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','a6d600b1-0290-475c-b3af-43795e452f0c','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','ad7a56ff-a8c8-4d09-9178-e236c13af516','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','b553da5f-6e6b-4318-a16c-d5ecb3a5044d','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','b8376382-e68d-411d-b75c-da229b0a4b34','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','b94220d9-6dc9-4d12-8c98-0c942f0e88fa','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','c8ddc876-dbe7-40b4-af19-a76b3d8e0fbe','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','cafb2b96-b4d7-4022-9c35-8ce6d3504f26','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','cc0d1ee9-4d8d-4e7a-b2af-2bb6d6c9df27','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','cf741f60-2788-4ae4-983c-d1f594a388da','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','d78d1add-9bfe-4df5-8ede-58658c799b37','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','d8e78a1c-3201-4698-ae97-afc4e6f86e1b','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','db567fbe-34fe-4a24-a163-5ac56b9d2f2f','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','de2faec8-dd6c-47a7-9c39-2d71878b0039','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','f3d589f9-e6be-4a80-8e37-9611a4254e98','2026-12-10 05:28:18.350'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','f7dc1945-d15d-4e73-bf13-a41f3a285684','2026-12-10 05:28:18.350'),
-('cd59af0c-8589-453e-8ca6-a2fac83e2457','0b052f02-3198-4d89-a958-0bfcabc8d613','2026-12-10 05:28:18.346'),
-('cd59af0c-8589-453e-8ca6-a2fac83e2457','40e38176-6c4d-4d4b-a455-4963882bff1a','2026-12-10 05:28:18.346'),
-('cd59af0c-8589-453e-8ca6-a2fac83e2457','747d7475-a83f-42b3-b33c-d60381170738','2026-12-10 05:28:18.346'),
-('cd59af0c-8589-453e-8ca6-a2fac83e2457','7e183844-f45a-11f1-8b02-f04ea4297433','2026-12-10 05:28:18.346'),
-('cd59af0c-8589-453e-8ca6-a2fac83e2457','89e56ff2-8e16-46ce-be05-7c11ee99f123','2026-12-10 05:28:18.346'),
-('cd59af0c-8589-453e-8ca6-a2fac83e2457','a6d600b1-0290-475c-b3af-43795e452f0c','2026-12-10 05:28:18.346'),
-('cd59af0c-8589-453e-8ca6-a2fac83e2457','b553da5f-6e6b-4318-a16c-d5ecb3a5044d','2026-12-10 05:28:18.346'),
-('cd59af0c-8589-453e-8ca6-a2fac83e2457','b8376382-e68d-411d-b75c-da229b0a4b34','2026-12-10 05:28:18.346'),
-('cd59af0c-8589-453e-8ca6-a2fac83e2457','c8ddc876-dbe7-40b4-af19-a76b3d8e0fbe','2026-12-10 05:28:18.346'),
-('cd59af0c-8589-453e-8ca6-a2fac83e2457','cafb2b96-b4d7-4022-9c35-8ce6d3504f26','2026-12-10 05:28:18.346'),
-('cd59af0c-8589-453e-8ca6-a2fac83e2457','cc0d1ee9-4d8d-4e7a-b2af-2bb6d6c9df27','2026-12-10 05:28:18.346'),
-('cd59af0c-8589-453e-8ca6-a2fac83e2457','d8e78a1c-3201-4698-ae97-afc4e6f86e1b','2026-12-10 05:28:18.346'),
-('cd59af0c-8589-453e-8ca6-a2fac83e2457','db567fbe-34fe-4a24-a163-5ac56b9d2f2f','2026-12-10 05:28:18.346'),
-('cd59af0c-8589-453e-8ca6-a2fac83e2457','f3d589f9-e6be-4a80-8e37-9611a4254e98','2026-12-10 05:28:18.346'),
-('cd59af0c-8589-453e-8ca6-a2fac83e2457','f7dc1945-d15d-4e73-bf13-a41f3a285684','2026-12-10 05:28:18.346');
+INSERT INTO `role_permissions` (`role_id`, `permission_id`, `created_at`) VALUES ('6496a8f1-84ec-4428-bc10-6b35e02b6072','23f35851-d6b5-4689-9bec-aaaa444b1e56','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','382794e5-4b3c-4d0d-8585-97ceda084732','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','4b7588ef-66b2-4937-85ab-cff4c161f71a','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','57d736cc-9b82-40b2-af2e-f6052492189e','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','58752e4d-1a54-41c6-af4f-0671dc3fe910','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','6e872d74-7fe7-4ccd-bca9-b18b0a21e201','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','6f7d7ee4-2201-46eb-a6f3-18f16165460d','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','6fabfefe-f54a-11f1-b69b-f04ea4297433','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','70173af2-f752-4efe-8f2c-3c27bf660135','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','705656c1-f54a-11f1-b69b-f04ea4297433','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','70566737-f54a-11f1-b69b-f04ea4297433','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','705668c5-f54a-11f1-b69b-f04ea4297433','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','74625c3a-f54a-11f1-b69b-f04ea4297433','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','74783300-2932-451c-b6c0-20288f829d4d','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','86f13220-0205-46dd-92ff-031d1e556fa4','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','8a03f6d6-8c0f-49c3-8c76-7c5db25a4182','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','96b425e7-2ce2-4ad2-9637-8326377b3f91','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','9b2757fb-2719-4bee-90c2-94d5de548b2d','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','9faca2c9-43af-4485-9eb4-49d7f28e3d2d','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','a1323197-f080-4aa0-a7b9-6b5ec60220b0','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','b9f126da-6baa-45d0-8314-e3f4e02cae51','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','c335f38a-569d-4ddc-9b57-8a9ecdc7c806','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','c47706dc-a64c-4734-929a-9f907dd8c219','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','c7535e8c-1eef-4d7a-b9ac-f2f9c7a910fa','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','d1b3431c-5177-4b59-b4fd-a194bddfa11d','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','d5557a46-951e-426f-b4b5-b60e52f29a58','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','db9ca169-d612-4968-8c91-50438cd3d105','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','f0f5b4c8-90b4-4cb4-b931-da2fb333ab75','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','f3f438de-4d26-432e-8c4d-1aaf867c008f','2026-12-11 10:05:57.205'),
+('6496a8f1-84ec-4428-bc10-6b35e02b6072','f942089b-ef96-43c5-a1ca-bec605612400','2026-12-11 10:05:57.205'),
+('b40861d7-1935-4c1d-bb03-01fe3bde5146','4b7588ef-66b2-4937-85ab-cff4c161f71a','2026-12-11 10:05:57.201'),
+('b40861d7-1935-4c1d-bb03-01fe3bde5146','6e872d74-7fe7-4ccd-bca9-b18b0a21e201','2026-12-11 10:05:57.201'),
+('b40861d7-1935-4c1d-bb03-01fe3bde5146','6f7d7ee4-2201-46eb-a6f3-18f16165460d','2026-12-11 10:05:57.201'),
+('b40861d7-1935-4c1d-bb03-01fe3bde5146','705656c1-f54a-11f1-b69b-f04ea4297433','2026-12-11 10:05:57.201'),
+('b40861d7-1935-4c1d-bb03-01fe3bde5146','74783300-2932-451c-b6c0-20288f829d4d','2026-12-11 10:05:57.201'),
+('b40861d7-1935-4c1d-bb03-01fe3bde5146','9faca2c9-43af-4485-9eb4-49d7f28e3d2d','2026-12-11 10:05:57.201'),
+('b40861d7-1935-4c1d-bb03-01fe3bde5146','a1323197-f080-4aa0-a7b9-6b5ec60220b0','2026-12-11 10:05:57.201'),
+('b40861d7-1935-4c1d-bb03-01fe3bde5146','c335f38a-569d-4ddc-9b57-8a9ecdc7c806','2026-12-11 10:05:57.201'),
+('b40861d7-1935-4c1d-bb03-01fe3bde5146','c47706dc-a64c-4734-929a-9f907dd8c219','2026-12-11 10:05:57.201'),
+('b40861d7-1935-4c1d-bb03-01fe3bde5146','c7535e8c-1eef-4d7a-b9ac-f2f9c7a910fa','2026-12-11 10:05:57.201'),
+('b40861d7-1935-4c1d-bb03-01fe3bde5146','d1b3431c-5177-4b59-b4fd-a194bddfa11d','2026-12-11 10:05:57.201'),
+('b40861d7-1935-4c1d-bb03-01fe3bde5146','d5557a46-951e-426f-b4b5-b60e52f29a58','2026-12-11 10:05:57.201'),
+('b40861d7-1935-4c1d-bb03-01fe3bde5146','f0f5b4c8-90b4-4cb4-b931-da2fb333ab75','2026-12-11 10:05:57.201'),
+('b40861d7-1935-4c1d-bb03-01fe3bde5146','f3f438de-4d26-432e-8c4d-1aaf867c008f','2026-12-11 10:05:57.201'),
+('b40861d7-1935-4c1d-bb03-01fe3bde5146','f942089b-ef96-43c5-a1ca-bec605612400','2026-12-11 10:05:57.201'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','048a0f3e-1839-46dc-b0ea-d984cbbf830f','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','1c390551-300a-4f7b-ba49-8bbdceaced1d','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','23f35851-d6b5-4689-9bec-aaaa444b1e56','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','2af7995a-5d8b-4384-82f4-1be98a1f028a','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','382794e5-4b3c-4d0d-8585-97ceda084732','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','42f90551-5666-448d-9761-7ffc790c610b','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','4b7588ef-66b2-4937-85ab-cff4c161f71a','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','57d736cc-9b82-40b2-af2e-f6052492189e','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','58752e4d-1a54-41c6-af4f-0671dc3fe910','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','5dca1104-43b4-4f24-a295-ba587c037b8c','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','5e1900dd-598a-4aa5-b6df-8ba9972a0b48','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','6e872d74-7fe7-4ccd-bca9-b18b0a21e201','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','6f7d7ee4-2201-46eb-a6f3-18f16165460d','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','6fabfefe-f54a-11f1-b69b-f04ea4297433','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','70173af2-f752-4efe-8f2c-3c27bf660135','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','705656c1-f54a-11f1-b69b-f04ea4297433','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','70566737-f54a-11f1-b69b-f04ea4297433','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','705668c5-f54a-11f1-b69b-f04ea4297433','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','72e4f70f-94ac-424c-bc4c-663b743eb5cc','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','74625c3a-f54a-11f1-b69b-f04ea4297433','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','74783300-2932-451c-b6c0-20288f829d4d','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','86f13220-0205-46dd-92ff-031d1e556fa4','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','8929a75c-9b66-4440-8f5b-dcf6c97d32ed','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','8a03f6d6-8c0f-49c3-8c76-7c5db25a4182','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','96b425e7-2ce2-4ad2-9637-8326377b3f91','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','9b2757fb-2719-4bee-90c2-94d5de548b2d','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','9c99dad0-d36c-44a0-9383-7f52c6439501','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','9faca2c9-43af-4485-9eb4-49d7f28e3d2d','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','a1323197-f080-4aa0-a7b9-6b5ec60220b0','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','b9f126da-6baa-45d0-8314-e3f4e02cae51','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','c335f38a-569d-4ddc-9b57-8a9ecdc7c806','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','c47706dc-a64c-4734-929a-9f907dd8c219','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','c7535e8c-1eef-4d7a-b9ac-f2f9c7a910fa','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','d1b3431c-5177-4b59-b4fd-a194bddfa11d','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','d5557a46-951e-426f-b4b5-b60e52f29a58','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','db9ca169-d612-4968-8c91-50438cd3d105','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','f0f5b4c8-90b4-4cb4-b931-da2fb333ab75','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','f3f438de-4d26-432e-8c4d-1aaf867c008f','2026-12-11 10:05:57.195'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','f942089b-ef96-43c5-a1ca-bec605612400','2026-12-11 10:05:57.195');
 /*!40000 ALTER TABLE `role_permissions` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1192,9 +1193,9 @@ CREATE TABLE `roles` (
 
 LOCK TABLES `roles` WRITE;
 /*!40000 ALTER TABLE `roles` DISABLE KEYS */;
-INSERT INTO `roles` (`id`, `code`, `name`, `description`, `is_system`, `created_at`, `updated_at`) VALUES ('8419cf79-95e3-4b7e-aace-497a5556baf9','SUPER_ADMIN','Super Administrateur','Tous les droits : utilisateurs, rôles, configuration, organisation et référentiels.',1,'2026-12-10 05:28:18.336','2026-12-10 05:28:18.336'),
-('cc693703-de1f-492a-855e-8d90bfa67d9b','GESMAT','Gestionnaire des matériels (GESMAT)','Responsable opérationnel du stock : articles, entrées, sorties, fournisseurs, inventaires.',1,'2026-12-10 05:28:18.348','2026-12-10 05:28:18.348'),
-('cd59af0c-8589-453e-8ca6-a2fac83e2457','ADMIN','Administrateur','Consultation uniquement : tableau de bord, stocks, mouvements, rapports et audits.',1,'2026-12-10 05:28:18.344','2026-12-10 05:28:18.344');
+INSERT INTO `roles` (`id`, `code`, `name`, `description`, `is_system`, `created_at`, `updated_at`) VALUES ('6496a8f1-84ec-4428-bc10-6b35e02b6072','GESMAT','Gestionnaire des matériels (GESMAT)','Responsable opérationnel du stock : articles, entrées, sorties, fournisseurs, inventaires.',1,'2026-12-11 10:05:57.203','2026-12-11 10:05:57.203'),
+('b40861d7-1935-4c1d-bb03-01fe3bde5146','ADMIN','Administrateur','Consultation uniquement : tableau de bord, stocks, mouvements, rapports et audits.',1,'2026-12-11 10:05:57.199','2026-12-11 10:05:57.199'),
+('ce804c80-5ed9-4407-ba87-02c56d30e032','SUPER_ADMIN','Super Administrateur','Tous les droits : utilisateurs, rôles, configuration, organisation et référentiels.',1,'2026-12-11 10:05:57.191','2026-12-11 10:05:57.191');
 /*!40000 ALTER TABLE `roles` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1407,20 +1408,22 @@ DELIMITER ;;
 BEFORE INSERT ON `stock_movement_items`
 FOR EACH ROW
 BEGIN
-  DECLARE v_type   VARCHAR(20);
-  DECLARE v_status VARCHAR(20);
-  DECLARE v_date   DATETIME(3);
-  DECLARE v_number VARCHAR(30);
-  DECLARE v_before INT DEFAULT NULL;
-  DECLARE v_here   INT DEFAULT NULL;
-  DECLARE v_delta  INT;
-  DECLARE v_label  VARCHAR(300);
-  DECLARE v_place  VARCHAR(150);
-  DECLARE v_home   CHAR(36);
-  DECLARE v_msg    VARCHAR(500);
+  DECLARE v_type       VARCHAR(20);
+  DECLARE v_status     VARCHAR(20);
+  DECLARE v_date       DATETIME(3);
+  DECLARE v_number     VARCHAR(30);
+  DECLARE v_historical BOOLEAN DEFAULT FALSE;
+  DECLARE v_initial    INT DEFAULT NULL;
+  DECLARE v_before     INT DEFAULT NULL;
+  DECLARE v_here       INT DEFAULT NULL;
+  DECLARE v_delta      INT;
+  DECLARE v_label      VARCHAR(300);
+  DECLARE v_place      VARCHAR(150);
+  DECLARE v_home       CHAR(36);
+  DECLARE v_msg        VARCHAR(500);
 
-  SELECT m.`type`, m.`status`, m.`movement_date`, m.`number`
-    INTO v_type, v_status, v_date, v_number
+  SELECT m.`type`, m.`status`, m.`movement_date`, m.`number`, m.`is_historical`
+    INTO v_type, v_status, v_date, v_number, v_historical
     FROM `stock_movements` m WHERE m.`id` = NEW.`movement_id`;
 
   IF v_status <> 'VALIDE' THEN
@@ -1446,8 +1449,8 @@ BEGIN
 
   SET v_delta = IF(NEW.`direction` = 'ENTRANT', NEW.`quantity`, -NEW.`quantity`);
 
-  -- Verrou exclusif de la ligne de solde : les sorties concurrentes du même
-  -- article sont sérialisées, la seconde voit le stock déjà diminué.
+  -- Verrou exclusif de la ligne de solde : les mouvements concurrents du même
+  -- article sont sérialisés.
   SELECT b.`quantity` INTO v_before
     FROM `stock_balances` b WHERE b.`article_id` = NEW.`article_id`
     FOR UPDATE;
@@ -1456,46 +1459,65 @@ BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'GESTOCK[ARTICLE_INTROUVABLE] Article introuvable pour ce mouvement';
   END IF;
 
-  IF v_before + v_delta < 0 THEN
-    SELECT LEFT(a.`designation`, 150) INTO v_label FROM `articles` a WHERE a.`id` = NEW.`article_id`;
-    SET v_msg = CONCAT('GESTOCK[STOCK_INSUFFISANT] Stock insuffisant pour ', v_label, ' : disponible ', v_before, ', demandé ', NEW.`quantity`);
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
-  END IF;
-
-  SELECT l.`quantity` INTO v_here
-    FROM `stock_location_balances` l
-   WHERE l.`article_id` = NEW.`article_id` AND l.`location_id` = NEW.`location_id`
-     FOR UPDATE;
-
-  IF COALESCE(v_here, 0) + v_delta < 0 THEN
-    SELECT LEFT(a.`designation`, 120) INTO v_label FROM `articles` a WHERE a.`id` = NEW.`article_id`;
-    SELECT LEFT(s.`name`, 120) INTO v_place FROM `storage_locations` s WHERE s.`id` = NEW.`location_id`;
-    SET v_msg = CONCAT('GESTOCK[STOCK_INSUFFISANT] Stock insuffisant pour ', v_label, ' à l''emplacement ', v_place,
-                       ' : disponible ', COALESCE(v_here, 0), ', demandé ', NEW.`quantity`);
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
-  END IF;
-
-  UPDATE `stock_balances` SET
-    `quantity`          = `quantity` + v_delta,
-    `total_entries`     = `total_entries`     + IF(v_type = 'ENTREE', NEW.`quantity`, 0),
-    `total_exits`       = `total_exits`       + IF(v_type = 'SORTIE', NEW.`quantity`, 0),
-    `total_adjustments` = `total_adjustments` + IF(v_type = 'REGULARISATION', v_delta, 0),
-    `last_movement_at`  = GREATEST(COALESCE(`last_movement_at`, v_date), v_date),
-    `updated_at`        = UTC_TIMESTAMP(3)
-  WHERE `article_id` = NEW.`article_id`;
-
-  -- (UPDATE puis INSERT : la contrainte CHECK s'évalue sur la ligne proposée à l'INSERT)
-  IF v_here IS NULL THEN
-    INSERT INTO `stock_location_balances` (`article_id`, `location_id`, `quantity`, `updated_at`)
-    VALUES (NEW.`article_id`, NEW.`location_id`, v_delta, UTC_TIMESTAMP(3));
+  IF v_historical THEN
+    -- Reprise : le stock actuel ne bouge pas, le stock de départ absorbe le mouvement
+    IF v_type NOT IN ('ENTREE', 'SORTIE') THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'GESTOCK[REPRISE_INVALIDE] Seuls les bons d''entrée et de sortie peuvent être des reprises d''historique';
+    END IF;
+    SELECT a.`initial_stock`, LEFT(a.`designation`, 150) INTO v_initial, v_label
+      FROM `articles` a WHERE a.`id` = NEW.`article_id` FOR UPDATE;
+    IF v_initial - v_delta < 0 THEN
+      SET v_msg = CONCAT('GESTOCK[STOCK_DEPART_NEGATIF] Reprise impossible pour ', v_label, ' : le stock de départ deviendrait négatif (',
+                         v_initial, ' - ', NEW.`quantity`, '). Saisissez d''abord les sorties antérieures');
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
+    END IF;
+    SET @gestock_reprise_historique = 1;
+    UPDATE `articles` SET `initial_stock` = `initial_stock` - v_delta WHERE `id` = NEW.`article_id`;
+    SET @gestock_reprise_historique = NULL;
+    SET NEW.`stock_before` = v_before;
+    SET NEW.`stock_after`  = v_before;
   ELSE
-    UPDATE `stock_location_balances` SET `quantity` = `quantity` + v_delta, `updated_at` = UTC_TIMESTAMP(3)
-     WHERE `article_id` = NEW.`article_id` AND `location_id` = NEW.`location_id`;
-  END IF;
+    IF v_before + v_delta < 0 THEN
+      SELECT LEFT(a.`designation`, 150) INTO v_label FROM `articles` a WHERE a.`id` = NEW.`article_id`;
+      SET v_msg = CONCAT('GESTOCK[STOCK_INSUFFISANT] Stock insuffisant pour ', v_label, ' : disponible ', v_before, ', demandé ', NEW.`quantity`);
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
+    END IF;
 
-  -- Quantités avant / après calculées par la base, jamais fournies par le client
-  SET NEW.`stock_before` = v_before;
-  SET NEW.`stock_after`  = v_before + v_delta;
+    SELECT l.`quantity` INTO v_here
+      FROM `stock_location_balances` l
+     WHERE l.`article_id` = NEW.`article_id` AND l.`location_id` = NEW.`location_id`
+       FOR UPDATE;
+
+    IF COALESCE(v_here, 0) + v_delta < 0 THEN
+      SELECT LEFT(a.`designation`, 120) INTO v_label FROM `articles` a WHERE a.`id` = NEW.`article_id`;
+      SELECT LEFT(s.`name`, 120) INTO v_place FROM `storage_locations` s WHERE s.`id` = NEW.`location_id`;
+      SET v_msg = CONCAT('GESTOCK[STOCK_INSUFFISANT] Stock insuffisant pour ', v_label, ' à l''emplacement ', v_place,
+                         ' : disponible ', COALESCE(v_here, 0), ', demandé ', NEW.`quantity`);
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
+    END IF;
+
+    UPDATE `stock_balances` SET
+      `quantity`          = `quantity` + v_delta,
+      `total_entries`     = `total_entries`     + IF(v_type = 'ENTREE', NEW.`quantity`, 0),
+      `total_exits`       = `total_exits`       + IF(v_type = 'SORTIE', NEW.`quantity`, 0),
+      `total_adjustments` = `total_adjustments` + IF(v_type = 'REGULARISATION', v_delta, 0),
+      `last_movement_at`  = GREATEST(COALESCE(`last_movement_at`, v_date), v_date),
+      `updated_at`        = UTC_TIMESTAMP(3)
+    WHERE `article_id` = NEW.`article_id`;
+
+    -- (UPDATE puis INSERT : la contrainte CHECK s'évalue sur la ligne proposée à l'INSERT)
+    IF v_here IS NULL THEN
+      INSERT INTO `stock_location_balances` (`article_id`, `location_id`, `quantity`, `updated_at`)
+      VALUES (NEW.`article_id`, NEW.`location_id`, v_delta, UTC_TIMESTAMP(3));
+    ELSE
+      UPDATE `stock_location_balances` SET `quantity` = `quantity` + v_delta, `updated_at` = UTC_TIMESTAMP(3)
+       WHERE `article_id` = NEW.`article_id` AND `location_id` = NEW.`location_id`;
+    END IF;
+
+    -- Quantités avant / après calculées par la base, jamais fournies par le client
+    SET NEW.`stock_before` = v_before;
+    SET NEW.`stock_after`  = v_before + v_delta;
+  END IF;
 END */;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
@@ -1551,6 +1573,7 @@ CREATE TABLE `stock_movements` (
   `status` enum('VALIDE','ANNULE') NOT NULL DEFAULT 'VALIDE',
   `budget` enum('INVESTISSEMENT','EXPLOITATION') DEFAULT NULL,
   `movement_date` datetime(3) NOT NULL,
+  `is_historical` tinyint(1) NOT NULL DEFAULT 0,
   `supplier_id` char(36) DEFAULT NULL,
   `invoice_number` varchar(100) DEFAULT NULL,
   `beneficiary_id` char(36) DEFAULT NULL,
@@ -1671,7 +1694,8 @@ BEGIN
 
   -- Annulation : aucune donnée d'origine ne doit changer
   IF NOT (NEW.`number` <=> OLD.`number` AND NEW.`type` <=> OLD.`type` AND NEW.`budget` <=> OLD.`budget`
-      AND NEW.`movement_date` <=> OLD.`movement_date` AND NEW.`supplier_id` <=> OLD.`supplier_id`
+      AND NEW.`movement_date` <=> OLD.`movement_date` AND NEW.`is_historical` <=> OLD.`is_historical`
+      AND NEW.`supplier_id` <=> OLD.`supplier_id`
       AND NEW.`invoice_number` <=> OLD.`invoice_number` AND NEW.`beneficiary_id` <=> OLD.`beneficiary_id`
       AND NEW.`department_id` <=> OLD.`department_id`
       AND NEW.`unit_id` <=> OLD.`unit_id` AND NEW.`service_id` <=> OLD.`service_id` AND NEW.`location` <=> OLD.`location` AND NEW.`purchase_order_id` <=> OLD.`purchase_order_id`
@@ -1707,6 +1731,7 @@ BEGIN
   DECLARE v_place     VARCHAR(150);
   DECLARE v_before    INT;
   DECLARE v_here      INT;
+  DECLARE v_initial   INT;
   DECLARE v_delta     INT;
   DECLARE v_msg       VARCHAR(500);
   DECLARE cur CURSOR FOR
@@ -1728,38 +1753,51 @@ BEGIN
       SET v_delta = IF(v_direction = 'ENTRANT', -v_quantity, v_quantity);
       SELECT b.`quantity` INTO v_before FROM `stock_balances` b WHERE b.`article_id` = v_article FOR UPDATE;
 
-      IF v_before + v_delta < 0 THEN
-        SET v_msg = CONCAT('GESTOCK[ANNULATION_IMPOSSIBLE] Annulation impossible : le stock de ', v_label,
-                           ' deviendrait négatif (disponible ', v_before, ', à retirer ', -v_delta, ')');
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
-      END IF;
-
-      SET v_here = NULL;
-      SELECT l.`quantity` INTO v_here FROM `stock_location_balances` l
-       WHERE l.`article_id` = v_article AND l.`location_id` = v_location FOR UPDATE;
-      -- (aucune ligne : le gestionnaire NOT FOUND a levé v_done, on le rétablit)
-      SET v_done = 0;
-
-      IF COALESCE(v_here, 0) + v_delta < 0 THEN
-        SET v_msg = CONCAT('GESTOCK[ANNULATION_IMPOSSIBLE] Annulation impossible : le stock de ', v_label, ' à l''emplacement ', v_place,
-                           ' deviendrait négatif (disponible ', COALESCE(v_here, 0), ', à retirer ', -v_delta, ')');
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
-      END IF;
-
-      UPDATE `stock_balances` SET
-        `quantity`          = `quantity` + v_delta,
-        `total_entries`     = `total_entries`     - IF(NEW.`type` = 'ENTREE', v_quantity, 0),
-        `total_exits`       = `total_exits`       - IF(NEW.`type` = 'SORTIE', v_quantity, 0),
-        `total_adjustments` = `total_adjustments` + IF(NEW.`type` = 'REGULARISATION', v_delta, 0),
-        `updated_at`        = UTC_TIMESTAMP(3)
-      WHERE `article_id` = v_article;
-
-      IF v_here IS NULL THEN
-        INSERT INTO `stock_location_balances` (`article_id`, `location_id`, `quantity`, `updated_at`)
-        VALUES (v_article, v_location, v_delta, UTC_TIMESTAMP(3));
+      IF NEW.`is_historical` THEN
+        -- Reprise annulée : le stock de départ reprend la quantité
+        SELECT a.`initial_stock` INTO v_initial FROM `articles` a WHERE a.`id` = v_article FOR UPDATE;
+        IF v_initial - v_delta < 0 THEN
+          SET v_msg = CONCAT('GESTOCK[ANNULATION_IMPOSSIBLE] Annulation impossible : le stock de départ de ', v_label,
+                             ' deviendrait négatif (', v_initial, ', à retirer ', v_delta, ')');
+          SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
+        END IF;
+        SET @gestock_reprise_historique = 1;
+        UPDATE `articles` SET `initial_stock` = `initial_stock` - v_delta WHERE `id` = v_article;
+        SET @gestock_reprise_historique = NULL;
       ELSE
-        UPDATE `stock_location_balances` SET `quantity` = `quantity` + v_delta, `updated_at` = UTC_TIMESTAMP(3)
-         WHERE `article_id` = v_article AND `location_id` = v_location;
+        IF v_before + v_delta < 0 THEN
+          SET v_msg = CONCAT('GESTOCK[ANNULATION_IMPOSSIBLE] Annulation impossible : le stock de ', v_label,
+                             ' deviendrait négatif (disponible ', v_before, ', à retirer ', -v_delta, ')');
+          SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
+        END IF;
+
+        SET v_here = NULL;
+        SELECT l.`quantity` INTO v_here FROM `stock_location_balances` l
+         WHERE l.`article_id` = v_article AND l.`location_id` = v_location FOR UPDATE;
+        -- (aucune ligne : le gestionnaire NOT FOUND a levé v_done, on le rétablit)
+        SET v_done = 0;
+
+        IF COALESCE(v_here, 0) + v_delta < 0 THEN
+          SET v_msg = CONCAT('GESTOCK[ANNULATION_IMPOSSIBLE] Annulation impossible : le stock de ', v_label, ' à l''emplacement ', v_place,
+                             ' deviendrait négatif (disponible ', COALESCE(v_here, 0), ', à retirer ', -v_delta, ')');
+          SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
+        END IF;
+
+        UPDATE `stock_balances` SET
+          `quantity`          = `quantity` + v_delta,
+          `total_entries`     = `total_entries`     - IF(NEW.`type` = 'ENTREE', v_quantity, 0),
+          `total_exits`       = `total_exits`       - IF(NEW.`type` = 'SORTIE', v_quantity, 0),
+          `total_adjustments` = `total_adjustments` + IF(NEW.`type` = 'REGULARISATION', v_delta, 0),
+          `updated_at`        = UTC_TIMESTAMP(3)
+        WHERE `article_id` = v_article;
+
+        IF v_here IS NULL THEN
+          INSERT INTO `stock_location_balances` (`article_id`, `location_id`, `quantity`, `updated_at`)
+          VALUES (v_article, v_location, v_delta, UTC_TIMESTAMP(3));
+        ELSE
+          UPDATE `stock_location_balances` SET `quantity` = `quantity` + v_delta, `updated_at` = UTC_TIMESTAMP(3)
+           WHERE `article_id` = v_article AND `location_id` = v_location;
+        END IF;
       END IF;
     END LOOP;
     CLOSE cur;
@@ -2093,7 +2131,7 @@ CREATE TABLE `storage_locations` (
 
 LOCK TABLES `storage_locations` WRITE;
 /*!40000 ALTER TABLE `storage_locations` DISABLE KEYS */;
-INSERT INTO `storage_locations` (`id`, `name`, `description`, `status`, `created_at`, `updated_at`, `is_default`) VALUES ('80603782-f45a-11f1-8b02-f04ea4297433','Magasin principal','Emplacement par défaut créé lors de la mise en place du stock par emplacement','ACTIF','2026-12-10 05:28:16.321','2026-12-10 05:28:16.321',1);
+INSERT INTO `storage_locations` (`id`, `name`, `description`, `status`, `created_at`, `updated_at`, `is_default`) VALUES ('74423976-f54a-11f1-b69b-f04ea4297433','Magasin principal','Emplacement par défaut créé lors de la mise en place du stock par emplacement','ACTIF','2026-12-11 10:05:55.134','2026-12-11 10:05:55.134',1);
 /*!40000 ALTER TABLE `storage_locations` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -2135,17 +2173,17 @@ CREATE TABLE `system_settings` (
 
 LOCK TABLES `system_settings` WRITE;
 /*!40000 ALTER TABLE `system_settings` DISABLE KEYS */;
-INSERT INTO `system_settings` (`key`, `value`, `description`, `updated_by_id`, `updated_at`) VALUES ('app.timezone','\"Africa/Kinshasa\"','Fuseau horaire des rapports et tâches planifiées',NULL,'2026-12-10 05:28:18.384'),
-('documents.adjustmentPrefix','\"RG\"','Préfixe des régularisations',NULL,'2026-12-10 05:28:18.375'),
-('documents.entryPrefix','\"BE\"','Préfixe des bons d\'entrée',NULL,'2026-12-10 05:28:18.372'),
-('documents.exitPrefix','\"BS\"','Préfixe des bons de sortie',NULL,'2026-12-10 05:28:18.373'),
-('documents.transferPrefix','\"TR\"','Préfixe des transferts entre emplacements',NULL,'2026-12-10 05:28:18.377'),
-('organization.address','\"\"','Adresse imprimée sur les documents',NULL,'2026-12-10 05:28:18.367'),
-('organization.name','\"Mon Organisation\"','Nom de l\'organisation affiché sur les bons et rapports',NULL,'2026-12-10 05:28:18.363'),
-('organization.phone','\"\"','Téléphone imprimé sur les documents',NULL,'2026-12-10 05:28:18.370'),
-('security.sessionTimeoutMinutes','30','Déconnexion après inactivité (minutes)',NULL,'2026-12-10 05:28:18.382'),
-('stock.defaultCriticalThreshold','2','Seuil critique proposé à la création d’un article',NULL,'2026-12-10 05:28:18.380'),
-('stock.defaultMinThreshold','5','Seuil minimum proposé à la création d’un article',NULL,'2026-12-10 05:28:18.379');
+INSERT INTO `system_settings` (`key`, `value`, `description`, `updated_by_id`, `updated_at`) VALUES ('app.timezone','\"Africa/Kinshasa\"','Fuseau horaire des rapports et tâches planifiées',NULL,'2026-12-11 10:05:57.266'),
+('documents.adjustmentPrefix','\"RG\"','Préfixe des régularisations',NULL,'2026-12-11 10:05:57.243'),
+('documents.entryPrefix','\"BE\"','Préfixe des bons d\'entrée',NULL,'2026-12-11 10:05:57.238'),
+('documents.exitPrefix','\"BS\"','Préfixe des bons de sortie',NULL,'2026-12-11 10:05:57.240'),
+('documents.transferPrefix','\"TR\"','Préfixe des transferts entre emplacements',NULL,'2026-12-11 10:05:57.255'),
+('organization.address','\"\"','Adresse imprimée sur les documents',NULL,'2026-12-11 10:05:57.233'),
+('organization.name','\"Mon Organisation\"','Nom de l\'organisation affiché sur les bons et rapports',NULL,'2026-12-11 10:05:57.229'),
+('organization.phone','\"\"','Téléphone imprimé sur les documents',NULL,'2026-12-11 10:05:57.236'),
+('security.sessionTimeoutMinutes','30','Déconnexion après inactivité (minutes)',NULL,'2026-12-11 10:05:57.264'),
+('stock.defaultCriticalThreshold','2','Seuil critique proposé à la création d’un article',NULL,'2026-12-11 10:05:57.261'),
+('stock.defaultMinThreshold','5','Seuil minimum proposé à la création d’un article',NULL,'2026-12-11 10:05:57.258');
 /*!40000 ALTER TABLE `system_settings` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

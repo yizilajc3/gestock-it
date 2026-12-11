@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Ban, FileDown, FileText, Loader2, Paperclip } from 'lucide-react';
+import { ArrowLeft, Ban, FileDown, FileText, History, Loader2, Paperclip } from 'lucide-react';
 import { toast } from 'sonner';
 import { Can } from '@/components/auth/RouteGuards';
 import { PageHeader } from '@/components/PageHeader';
@@ -99,11 +99,22 @@ export function MovementDetailPage() {
         }
       />
 
+      {m.isHistorical && (
+        <Alert className="mb-4">
+          <History />
+          <AlertTitle>Reprise d'historique</AlertTitle>
+          <AlertDescription>
+            Mouvement antérieur à la mise en service, saisi avec sa vraie date. Il n'a pas modifié le stock actuel : le stock de départ
+            des articles a été recalculé pour reconstituer leur fiche de stock.
+          </AlertDescription>
+        </Alert>
+      )}
+
       {m.status === 'ANNULE' && (
         <Alert variant="destructive" className="mb-4">
           <Ban />
           <AlertTitle>Bon annulé le {fmtDateTime(m.cancelledAt)} par {m.cancelledBy?.firstName} {m.cancelledBy?.lastName}</AlertTitle>
-          <AlertDescription>Motif : {m.cancelReason}. Le stock a été rétabli ; ce bon n'est plus comptabilisé.</AlertDescription>
+          <AlertDescription>Motif : {m.cancelReason}. {m.isHistorical ? 'Le stock de départ a été rétabli' : 'Le stock a été rétabli'} ; ce bon n'est plus comptabilisé.</AlertDescription>
         </Alert>
       )}
 
@@ -197,7 +208,7 @@ export function MovementDetailPage() {
                   </TableCell>
                   {priced && <TableCell className="text-right tabular-nums">{i.unitPrice !== null ? fmtMoney(Number(i.unitPrice)) : '—'}</TableCell>}
                   {priced && <TableCell className="text-right tabular-nums">{i.unitPrice !== null ? fmtMoney(Number(i.unitPrice) * i.quantity) : '—'}</TableCell>}
-                  <TableCell className="pr-4 text-right text-sm text-muted-foreground tabular-nums">{i.stockBefore} → {i.stockAfter}</TableCell>
+                  <TableCell className="pr-4 text-right text-sm text-muted-foreground tabular-nums">{m.isHistorical ? 'inchangé (reprise)' : `${i.stockBefore} → ${i.stockAfter}`}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

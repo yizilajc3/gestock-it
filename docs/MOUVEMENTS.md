@@ -59,6 +59,30 @@ courants ou saisie libre), observation, lignes (article actif, quantité entièr
 API : `GET/POST /api/exits`, `GET /api/exits/:id`, `GET /api/exits/:id/pdf`,
 `POST /api/exits/:id/cancel`, filtres `beneficiaryId`, `departmentId`, `serviceId`, `articleId`, période.
 
+## Reprise d'historique (mouvements d'avant l'application)
+
+Les articles sont créés avec leur **stock réel du jour** (stock initial). Les entrées et sorties faites
+**avant** la mise en service se saisissent ensuite avec leur vraie date, en cochant
+**« Reprise d'historique »** sur le bon d'entrée ou de sortie.
+
+- **Stock actuel inchangé** : ni le stock total ni celui des emplacements ne bougent.
+- **Stock de départ recalculé** : une entrée reprise diminue le stock initial de l'article, une sortie
+  reprise l'augmente. On a toujours `stock initial + mouvements = stock actuel` (écart nul dans
+  `v_stock_state`), et la fiche de stock reconstitue la chronologie complète.
+- **Numéro dans l'année du bon** : une reprise datée de 2025 reçoit un numéro `BE-…-2025-…`.
+- **Contrôles** :
+  - la date est obligatoire et doit précéder la création de chaque article dans l'application ;
+  - la chronologie reconstituée (stock de départ, puis tous les mouvements dans l'ordre des dates)
+    ne doit jamais passer sous zéro. Code `CHRONOLOGIE_NEGATIVE` sinon.
+    **Conseil : saisir d'abord les sorties antérieures, puis les entrées.**
+  - une reprise ne réceptionne pas de commande fournisseur ; elle respecte la clôture des exercices.
+- **Annulation** : elle rend au stock de départ ce que la reprise lui avait pris, avec le même
+  contrôle de chronologie. Le stock actuel ne change pas.
+- **En base** : colonne `stock_movements.is_historical`. Les triggers `trg_items_apply` et
+  `trg_movements_cancel` ajustent `articles.initial_stock`. Ce champ reste figé pour tout autre usage
+  (`trg_articles_protect`). La marque de reprise est immuable comme le reste du bon.
+- La reprise est signalée dans le journal d'audit, sur le détail du bon, dans l'historique et sur le bon PDF.
+
 ## Régularisations et inventaires
 
 Seule manière de corriger un stock (le stock initial et les bons validés sont immuables).

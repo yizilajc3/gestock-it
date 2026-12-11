@@ -43,6 +43,8 @@ export async function renderVoucherPdf(m: MovementFull): Promise<Buffer> {
   doc.font('Helvetica-Bold').fontSize(18).fillColor('#0f172a').text(TITLES[m.type], left, 28, { width, align: 'right' });
   doc.font('Helvetica').fontSize(11).fillColor(NAVY).text(`N° ${m.number}`, { width, align: 'right' });
   doc.fontSize(9).fillColor(GREY).text(fmtDate(m.movementDate), { width, align: 'right' });
+  // Bon d'avant la mise en service : saisi après coup, sans effet sur le stock actuel
+  if (m.isHistorical) doc.font('Helvetica-Bold').fontSize(8.5).fillColor(NAVY).text("REPRISE D'HISTORIQUE", { width, align: 'right' });
 
   // --- Bloc d'informations
   let y = 105;

@@ -20,10 +20,12 @@ interface Props {
   inventory?: boolean;
   /** Stock des articles dans l'emplacement choisi (sinon : stock total) */
   locationStock?: Map<string, number> | null;
+  /** Reprise d'historique : le stock actuel reste inchangé */
+  historical?: boolean;
   locationName?: string;
 }
 
-export function MovementLinesEditor({ mode, lines: stored, onChange, error, lineErrors = {}, inventory = false, locationStock, locationName }: Props) {
+export function MovementLinesEditor({ mode, lines: stored, onChange, error, lineErrors = {}, inventory = false, locationStock, locationName, historical = false }: Props) {
   // Affichage et contrôles vus depuis l'emplacement choisi ; les lignes gardent l'article d'origine
   const lines = atLocation(stored, locationStock);
   const original = new Map(stored.map((l) => [l.article.id, l.article]));
@@ -75,8 +77,8 @@ export function MovementLinesEditor({ mode, lines: stored, onChange, error, line
           <TableBody>
             {lines.map((l, i) => {
               const { q, out } = effective(l);
-              const after = inventory && Number.isInteger(parseQty(l.counted)) ? parseQty(l.counted) : l.article.quantity + (out ? -q : q);
-              const problem = lineErrors[l.article.id] ?? lineProblem(l, mode, inventory);
+              const after = historical ? l.article.quantity : inventory && Number.isInteger(parseQty(l.counted)) ? parseQty(l.counted) : l.article.quantity + (out ? -q : q);
+              const problem = lineErrors[l.article.id] ?? lineProblem(l, mode, inventory, historical);
               const price = Number(l.unitPrice.replace(',', '.'));
               const gap = inventoryGap(l);
               return (

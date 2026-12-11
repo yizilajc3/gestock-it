@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { FormField } from '@/components/form/FormField';
 import { emptyTarget, targetPayload, targetProblem, TargetPicker, type TargetValue } from '@/components/org/TargetPicker';
 import { PageHeader } from '@/components/PageHeader';
+import { HistoricalToggle } from '@/components/stock/HistoricalToggle';
 import { lineProblem, MovementLinesEditor, toApiLines, type EditableLine } from '@/components/stock/MovementLinesEditor';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -53,6 +54,7 @@ export function ExitFormPage() {
   const planDepartment = params.get('departement') ?? undefined;
   const planYear = params.get('exercice');
   const [date, setDate] = useState(localDateTimeValue(new Date()));
+  const [historical, setHistorical] = useState(false);
   const [target, setTarget] = useState<TargetValue>(emptyTarget(planDepartment ? 'DEPARTEMENT' : 'AGENT', planDepartment ?? ''));
   const [reason, setReason] = useState(planYear ? `Plan d'affectation ${planYear}` : '');
   const [observation, setObservation] = useState('');
@@ -109,8 +111,9 @@ export function ExitFormPage() {
     if (tp) next.target = tp;
     if (reason.trim().length < 3) next.reason = 'Indiquez le motif de la sortie';
     if (!lines.length) next.lines = 'Ajoutez au moins un article';
-    else if (atLocation(lines, locationStock).some((l) => lineProblem(l, 'exit'))) next.lines = 'Corrigez les lignes signalées (quantité ou stock insuffisant)';
+    else if (atLocation(lines, locationStock).some((l) => lineProblem(l, 'exit', false, historical))) next.lines = 'Corrigez les lignes signalées (quantité ou stock insuffisant)';
     if (new Date(date).getTime() > Date.now() + 60_000) next.date = 'La date ne peut pas être dans le futur';
+    else if (historical && new Date(date).getTime() > Date.now() - 60_000) next.date = 'Indiquez la vraie date du mouvement, antérieure à la mise en service';
     setErrors(next);
     setLineErrors({});
     if (Object.keys(next).length) return;
@@ -129,6 +132,7 @@ export function ExitFormPage() {
       const { data } = await api.post<{ data: Movement }>('/exits', {
         budget,
         movementDate: toApiDate(date),
+        historical,
         ...targetPayload(target),
         reason: reason.trim(),
         observation,
@@ -136,7 +140,7 @@ export function ExitFormPage() {
         attachmentIds: files.map((f) => f.id),
         lines: apiLines,
       });
-      toast.success(`Bon de sortie ${data.data.number} validé : stock mis à jour`, {
+      toast.success(historical ? `Reprise ${data.data.number} enregistrée : stock actuel inchangé, stock de départ recalculé` : `Bon de sortie ${data.data.number} validé : stock mis à jour`, {
         action: { label: 'Ouvrir le PDF', onClick: () => void openProtectedFile(`/exits/${data.data.id}/pdf`) },
       });
       navigate(`/mouvements/${data.data.id}`, { replace: true });
@@ -181,6 +185,7 @@ export function ExitFormPage() {
                 lineErrors={lineErrors}
                 locationStock={locationStock}
                 locationName={locationName}
+                historical={historical}
               />
             </CardContent>
           </Card>
@@ -230,7 +235,8 @@ export function ExitFormPage() {
           <Card>
             <CardHeader><CardTitle>Informations du bon</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-              <FormField id="date" label="Date de sortie" required error={errors.date}>
+              <HistoricalToggle kind="exit" checked={historical} onChange={(v) => { setHistorical(v); setErrors((e) => ({ ...e, date: undefined, lines: undefined })); }} />
+              <FormField id="date" label={historical ? 'Date réelle de la sortie' : 'Date de sortie'} required error={errors.date}>
                 <Input id="date" type="datetime-local" value={date} max={localDateTimeValue(new Date())} onChange={(e) => setDate(e.target.value)} />
               </FormField>
               <FormField id="location" label="Sortir du magasin" hint="À défaut, chaque article sort de son emplacement habituel.">

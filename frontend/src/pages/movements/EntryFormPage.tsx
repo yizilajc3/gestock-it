@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { FormField } from '@/components/form/FormField';
 import { PageHeader } from '@/components/PageHeader';
 import { AttachmentUploader, type UploadedFile } from '@/components/stock/AttachmentUploader';
+import { HistoricalToggle } from '@/components/stock/HistoricalToggle';
 import { LocationSelect } from '@/components/stock/LocationSelect';
 import { lineProblem, MovementLinesEditor, toApiLines, type EditableLine } from '@/components/stock/MovementLinesEditor';
 import { Button } from '@/components/ui/button';
@@ -32,6 +33,7 @@ export function EntryFormPage() {
   const { user } = useAuth();
   const options = useReferentialOptions();
   const [date, setDate] = useState(localDateTimeValue(new Date()));
+  const [historical, setHistorical] = useState(false);
   const [supplierId, setSupplierId] = useState('');
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [locationId, setLocationId] = useState('');
@@ -68,6 +70,7 @@ export function EntryFormPage() {
     else if (lines.some((l) => lineProblem(l, 'entry'))) next.lines = 'Corrigez les lignes signalées';
     else if (requirePrice && lines.some((l) => !l.unitPrice.trim())) next.lines = "Indiquez le prix unitaire de chaque ligne : il valorise le stock et les dépenses du budget";
     if (new Date(date).getTime() > Date.now() + 60_000) next.date = 'La date ne peut pas être dans le futur';
+    else if (historical && new Date(date).getTime() > Date.now() - 60_000) next.date = 'Indiquez la vraie date du mouvement, antérieure à la mise en service';
     setErrors(next);
     if (Object.keys(next).length) return;
 
@@ -76,6 +79,7 @@ export function EntryFormPage() {
       const { data } = await api.post<{ data: Movement }>('/entries', {
         budget,
         movementDate: toApiDate(date),
+        historical,
         supplierId,
         purchaseOrderId: order?.id,
         locationId: locationId || undefined,
@@ -84,7 +88,7 @@ export function EntryFormPage() {
         attachmentIds: files.map((f) => f.id),
         lines: toApiLines(lines, 'entry'),
       });
-      toast.success(`Bon d'entrée ${data.data.number} validé : stock mis à jour`, {
+      toast.success(historical ? `Reprise ${data.data.number} enregistrée : stock actuel inchangé, stock de départ recalculé` : `Bon d'entrée ${data.data.number} validé : stock mis à jour`, {
         action: { label: 'Ouvrir le PDF', onClick: () => void openProtectedFile(`/entries/${data.data.id}/pdf`) },
       });
       navigate(`/mouvements/${data.data.id}`, { replace: true });
@@ -121,7 +125,8 @@ export function EntryFormPage() {
               <FormField id="number" label="Numéro du bon">
                 <Input id="number" value="Attribué à la validation (BE-AAAA-00001)" disabled />
               </FormField>
-              <FormField id="date" label="Date d'entrée" required error={errors.date}>
+              <HistoricalToggle kind="entry" checked={historical} disabled={!!order} onChange={(v) => { setHistorical(v); setErrors((e) => ({ ...e, date: undefined })); }} />
+              <FormField id="date" label={historical ? "Date réelle de l'entrée" : "Date d'entrée"} required error={errors.date}>
                 <Input id="date" type="datetime-local" value={date} max={localDateTimeValue(new Date())} onChange={(e) => setDate(e.target.value)} />
               </FormField>
               <FormField id="supplier" label="Fournisseur" required error={errors.supplier}>

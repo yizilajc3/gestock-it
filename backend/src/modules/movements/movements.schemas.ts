@@ -11,6 +11,15 @@ const movementDate = z.coerce
   .refine((d) => !d || d.getTime() <= Date.now() + 5 * 60_000, 'La date ne peut pas être dans le futur')
   .refine((d) => !d || d.getFullYear() >= 2000, 'Date trop ancienne');
 
+/**
+ * Reprise d'historique : bon d'avant la mise en service, saisi avec sa vraie date.
+ * Il ne change pas le stock actuel (le stock de départ de l'article est recalculé).
+ */
+const historical = z.boolean({ message: 'Valeur invalide' }).default(false);
+const historicalNeedsDate = (v: { historical: boolean; movementDate?: Date }, ctx: z.RefinementCtx) => {
+  if (v.historical && !v.movementDate) ctx.addIssue({ code: 'custom', path: ['movementDate'], message: "La date réelle du mouvement est obligatoire pour une reprise d'historique" });
+};
+
 const lineBase = {
   articleId: z.uuid('Article invalide'),
   quantity: z.coerce
@@ -35,6 +44,7 @@ const budget = budgetParam;
 
 export const entrySchema = z.object({
   movementDate,
+  historical,
   budget,
   supplierId: z.uuid('Choisissez le fournisseur'),
   locationId,
@@ -59,6 +69,9 @@ export const entrySchema = z.object({
     .min(1, 'Ajoutez au moins un article')
     .max(200, '200 lignes maximum par bon')
     .refine(uniqueArticles, uniqueMessage),
+}).superRefine((v, ctx) => {
+  historicalNeedsDate(v, ctx);
+  if (v.historical && v.purchaseOrderId) ctx.addIssue({ code: 'custom', path: ['purchaseOrderId'], message: "Une reprise d'historique ne peut pas réceptionner une commande" });
 });
 
 /** Identification facultative d'une unité d'équipement durable (complétable plus tard). */
@@ -70,6 +83,7 @@ export const equipmentIdSchema = z.object({
 export const exitSchema = z
   .object({
     movementDate,
+    historical,
     budget,
     ...targetFields,
     locationId,
@@ -84,7 +98,10 @@ export const exitSchema = z
       .refine(uniqueArticles, uniqueMessage)
       .refine((ls) => ls.every((l) => l.equipment.length <= l.quantity), { message: "Plus d'identifiants d'équipement que d'unités sorties" }),
   })
-  .superRefine(checkTarget);
+  .superRefine((v, ctx) => {
+    checkTarget(v, ctx);
+    historicalNeedsDate(v, ctx);
+  });
 
 export const adjustmentSchema = z.object({
   movementDate,
