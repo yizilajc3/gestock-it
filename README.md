@@ -117,6 +117,7 @@ docker compose --profile full up -d --build
 ```
 
 Procédure complète (HTTPS, mises à jour, exploitation, dépannage) : [docs/INSTALLATION.md](docs/INSTALLATION.md).
+Poste Windows avec XAMPP (lancement automatique) : [procédure Word](docs/installation/Installation-nouveau-poste.docx).
 Serveur Windows (NSSM + IIS) : [procédure Word](docs/installation/Procedure-installation-Windows-Server.docx) et [script SQL de création complète de la base](docs/installation/gestock_it_creation_base.sql).
 Sauvegardes : `./scripts/backup.sh` / `./scripts/restore.sh` (voir [docs/SECURITE.md](docs/SECURITE.md)).
 
