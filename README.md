@@ -53,6 +53,15 @@ Une fois l'installation faite (étapes 1 à 3 ci-dessus), plus besoin de deux te
 |---|---|---|
 | **Développement** | double-clic sur `demarrer.bat`, ou `npm run dev` | http://localhost:5173 (ouverte automatiquement) |
 | **Production / poste de travail** | `npm run build` (une fois, après chaque mise à jour), puis `npm start` | http://localhost:4000 |
+| **Poste de travail avec XAMPP** | double-clic sur `lancer-gestock.bat` | http://localhost:4000 (ouverte automatiquement) |
+
+- `lancer-gestock.bat` démarre MySQL et Apache de XAMPP (`C:\xampp`) s'ils ne tournent pas, compile
+  l'application la première fois, lance `npm start` dans une fenêtre réduite « GESTOCK IT - serveur »
+  (la fermer arrête l'application), attend que l'API réponde, puis ouvre le navigateur. Ce qui tourne
+  déjà n'est pas relancé. Options : `-Xampp D:\xampp`, `-SansApache`, `-SansNavigateur`.
+- **Lancement automatique à l'allumage du PC** (ouverture de session Windows, sans droits administrateur) :
+  `powershell -ExecutionPolicy Bypass -File scripts\demarrage-auto.ps1` ; pour le retirer, ajoutez `-Retirer`.
+  Après une mise à jour (`git pull`), lancez `npm run build` : le lanceur ne recompile que si `dist` est absent.
 
 - `npm run dev` démarre l'API et l'interface ensemble, avec des journaux préfixés `[api]` et
   `[web]`, et ouvre le navigateur dès que l'API répond. Ctrl+C arrête les deux.
